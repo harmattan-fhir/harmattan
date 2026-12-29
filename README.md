@@ -46,7 +46,7 @@ Or build it here with Docker:
 ```bash
 docker build -t harmattan:dev . && docker run --rm --network none harmattan:dev try
 ```
-The installer checks what it downloads and works offline too. If something is wrong, `harmattan doctor --fix` finds it and repairs what it safely can. [Every way to install](docs/install.md)
+It is one program for software in any language. You don't need Go, Java or a FHIR server. The installer checks what it downloads and works offline too. If something is wrong, `harmattan doctor --fix` finds it and repairs what it safely can. [Every way to install](docs/install.md)
 
 ## Use it
 ```bash
@@ -72,6 +72,41 @@ The first runs 46 Nigerian situations. The second checks your own test records. 
 | **Not fully checked** | Harmattan could not tell, so it is never a pass |
 
 An answer is a practice check, not a government certificate. [What the answers mean](docs/answers.md)
+
+## What it checks
+Every record is checked against FHIR R4 first, then against 42 Nigerian rules:
+
+| Area | Rules | For example |
+|---|---|---|
+| [Identity, names and phones](packs/ng/rules.json) | 8 | A national ID with 10 digits. Twins on one phone are flagged, never refused |
+| [Dates](packs/ng/rules.json) | 4 | A birth date in the future |
+| [Places](packs/ng/rules.json) | 4 | A local government area in the wrong state |
+| [Vaccines](packs/ng-immunisation/rules.json) | 7 | A dose dated before birth, or a vaccine that had expired |
+| [Medicines](packs/ng-medicines/rules.json) | 7 | A medicine handed to a different patient |
+| [Insurance claims](packs/ng-insurance/rules.json) | 8 | Cover that belongs to someone else |
+| [Diagnosis and lab codes](packs/ng-codes/rules.json) | 3 | A mistyped LOINC number |
+
+The last rule tells you when a kind of record has no Nigerian rules yet. `harmattan rules` lists them all, each with its reason and source.
+
+**With the national guides:** the drafts of [Nigeria Core](https://github.com/digitalhealth-gov-ng/ng-core/tree/published) 0.1.0 and the [NPHCDA immunisation guide](https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/) 0.9.0 are built in. A record that names one of their profiles is checked against it too. Harmattan works beside your FHIR server and does not replace it.
+
+## Check every pull request
+Save this as `.github/workflows/harmattan.yml`, and put your invented records in `test-records`. Problems show on the lines that caused them.
+
+```yaml
+name: Health records
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm --network none -v "$PWD:/work:ro" -w /work ghcr.io/harmattan-fhir/harmattan:1.0.0 check test-records --github
+```
+
+[The full version, GitLab and Jenkins](deploy/README.md)
 
 ## Find your way in
 | You are | Start with |
@@ -99,7 +134,9 @@ An answer is a practice check, not a government certificate. [What the answers m
 Each asks for sign-in from the first minute. [Setup, updates and backup](docs/install.md)
 
 ## Why it exists
-A record can pass every FHIR check and still be wrong for the patient. A standard server only knows the rules it has been given, and Nigeria's are not among them. Harmattan adds them, and catches the mistake before the record reaches production.
+We tested HAPI FHIR 9.0.0, a widely used open source server, with its default settings. It kept every unusual but real patient, which is right. It also kept 10 of 11 wrong records.
+
+HAPI is not broken. A server only knows the rules it has been given, and nobody had given it Nigeria's.
 
 ## How it is built
 ![How Harmattan is built: five ways in, one core that checks a record against the health standard and the Nigerian rules, and one answer](docs/images/architecture.svg)
