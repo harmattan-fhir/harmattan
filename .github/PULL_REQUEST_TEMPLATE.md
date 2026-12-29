@@ -5,7 +5,8 @@
 ## Source
 <!-- For a rule: the document, version and page. Otherwise delete this. -->
 
-## How you tested it, and what you did not test
+## How it was tested
+<!-- Name anything that was not tested. -->
 
 
 - [ ] Every commit is signed off with `git commit -s`
