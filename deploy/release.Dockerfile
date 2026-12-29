@@ -1,10 +1,10 @@
 # The released images hold the same programs as the release's archives: docker build -f deploy/release.Dockerfile dist
-FROM --platform=$BUILDPLATFORM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS files
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS files
 ARG VERSION TARGETARCH
 ADD harmattan_${VERSION}_linux_${TARGETARCH}.tar.gz /out/
 RUN mkdir /data
 
-FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS ci
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS ci
 COPY --from=files /out/harmattan /usr/local/bin/harmattan
 COPY --from=files /out/LICENSE /out/NOTICE /out/THIRD_PARTY_NOTICES.txt /licenses/
 CMD ["harmattan", "help"]
