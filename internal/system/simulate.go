@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // scene is one bad day at a clinic. docs/clinic-simulator.md says where each expected result comes from.

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/apidoc/apitest"
-	"github.com/ikechukwuifeanyi/harmattan/internal/shared"
-	"github.com/ikechukwuifeanyi/harmattan/internal/usage"
+	"github.com/harmattan-fhir/harmattan/internal/apidoc/apitest"
+	"github.com/harmattan-fhir/harmattan/internal/shared"
+	"github.com/harmattan-fhir/harmattan/internal/usage"
 )
 
 // The contract in api/practice.json and the service must say the same thing.

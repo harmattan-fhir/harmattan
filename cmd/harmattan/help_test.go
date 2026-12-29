@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
 func TestHelpIsAlwaysThere(t *testing.T) {

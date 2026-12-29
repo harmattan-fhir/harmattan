@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/live"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/live"
+	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
 // liveServe checks records passing between systems. Its log is one JSON object a line, on standard output.

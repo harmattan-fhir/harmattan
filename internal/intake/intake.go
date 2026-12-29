@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/privacy"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/privacy"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Limits that keep a hostile or broken file from using up the computer.

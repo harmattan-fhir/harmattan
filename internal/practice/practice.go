@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
 )
 
 type m = map[string]any

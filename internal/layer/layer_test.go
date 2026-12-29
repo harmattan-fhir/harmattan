@@ -11,13 +11,13 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/layer"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
-	"github.com/ikechukwuifeanyi/harmattan/internal/standard"
-	"github.com/ikechukwuifeanyi/harmattan/packs"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/layer"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/standard"
+	"github.com/harmattan-fhir/harmattan/packs"
 )
 
 type m = map[string]any

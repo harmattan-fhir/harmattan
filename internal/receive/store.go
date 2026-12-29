@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
 )
 
 type m = map[string]any

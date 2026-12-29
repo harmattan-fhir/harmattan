@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/feedback"
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
-	"github.com/ikechukwuifeanyi/harmattan/internal/usage"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/feedback"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/usage"
 )
 
 // count keeps local usage counts, and says so the first time.

@@ -16,9 +16,9 @@ COPY --from=files --chown=65532:65532 /data /data
 COPY --from=files /out/LICENSE /out/NOTICE /out/THIRD_PARTY_NOTICES.txt /licenses/
 LABEL org.opencontainers.image.title="Harmattan" \
       org.opencontainers.image.description="FHIR testing, built for Nigeria" \
-      org.opencontainers.image.source="https://github.com/ikechukwuifeanyi/harmattan" \
+      org.opencontainers.image.source="https://github.com/harmattan-fhir/harmattan" \
       org.opencontainers.image.licenses="Apache-2.0" \
-      io.modelcontextprotocol.server.name="io.github.ikechukwuifeanyi/harmattan"
+      io.modelcontextprotocol.server.name="io.github.harmattan-fhir/harmattan"
 USER 65532:65532
 EXPOSE 4880 4890
 ENTRYPOINT ["/harmattan"]

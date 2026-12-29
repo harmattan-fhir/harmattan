@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/packs"
+	"github.com/harmattan-fhir/harmattan/packs"
 )
 
 const good = `# Roadmap

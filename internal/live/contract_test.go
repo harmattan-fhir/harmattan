@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/apidoc/apitest"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/apidoc/apitest"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
 )
 
 // The contract in api/live.json and the service must say the same thing.

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
 // command is one page of help. The first page, every command's page and shell completion are all made from this list.

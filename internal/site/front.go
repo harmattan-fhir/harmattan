@@ -5,7 +5,7 @@ import (
 	"html/template"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/look"
 )
 
 // Menu is the website's own bar. The program has a shorter one.

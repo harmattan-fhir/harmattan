@@ -11,8 +11,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/api"
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/api"
+	"github.com/harmattan-fhir/harmattan/internal/look"
 )
 
 // Names lists the services, in the order to read them.

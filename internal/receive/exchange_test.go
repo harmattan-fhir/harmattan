@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/system"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/system"
 )
 
 func strict(t *testing.T) *lab {

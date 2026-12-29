@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
 )
 
 func call(args ...string) (int, string, string) {

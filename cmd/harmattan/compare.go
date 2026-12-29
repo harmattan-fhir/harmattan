@@ -7,9 +7,9 @@ import (
 	"io"
 	"os"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/diff"
-	"github.com/ikechukwuifeanyi/harmattan/internal/guides"
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/diff"
+	"github.com/harmattan-fhir/harmattan/internal/guides"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
 )
 
 // compareRuns shows what changed between two saved reports.

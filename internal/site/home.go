@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/look"
 )
 
 // Screens are the real product pictures the pages use, taken by brand/src/screens.mjs.

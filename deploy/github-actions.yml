@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 env:
-  HARMATTAN: ghcr.io/ikechukwuifeanyi/harmattan:1.0.0 # works once the first release is out
+  HARMATTAN: ghcr.io/harmattan-fhir/harmattan:1.0.0 # works once the first release is out
 jobs:
   records:
     runs-on: ubuntu-24.04

@@ -15,15 +15,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/api"
-	"github.com/ikechukwuifeanyi/harmattan/deploy"
-	"github.com/ikechukwuifeanyi/harmattan/docs"
-	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/plans"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/api"
+	"github.com/harmattan-fhir/harmattan/deploy"
+	"github.com/harmattan-fhir/harmattan/docs"
+	"github.com/harmattan-fhir/harmattan/internal/changes"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/plans"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Site is one build.

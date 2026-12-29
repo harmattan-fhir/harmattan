@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
+	"github.com/harmattan-fhir/harmattan/internal/changes"
 )
 
 // TestOneVersion fails when any file names a version of Harmattan that differs from the top of the changelog.

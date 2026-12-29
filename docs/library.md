@@ -22,7 +22,7 @@ if !r.Answer.Usable() {
 
 To use your own copy of the project, point your module at it:
 ```bash
-go mod edit -replace github.com/ikechukwuifeanyi/harmattan=../harmattan
+go mod edit -replace github.com/harmattan-fhir/harmattan=../harmattan
 ```
 
 ## What is there
@@ -53,7 +53,7 @@ Pass `AsOf`, or the situations go out of date.
 - **No answer is a certificate.** It is a practice check.
 - **It never repeats what a record says.** `Where` uses the standard's own words. A field the standard does not have is described by its line in `Detail`.
 - **It never changes a record.** `Fix` is advice for a person.
-- **Names stay** through version 1. Nothing is removed or changed without a new major version. A changed rule can still change an answer, and the [changelog](https://github.com/ikechukwuifeanyi/harmattan/blob/main/CHANGELOG.md) lists each one.
+- **Names stay** through version 1. Nothing is removed or changed without a new major version. A changed rule can still change an answer, and the [changelog](https://github.com/harmattan-fhir/harmattan/blob/main/CHANGELOG.md) lists each one.
 - **Two licences come with it.** The code is Apache 2.0. The ward list built into it is CC BY-SA 4.0 and must be credited: see `NOTICE`.
 
 Everything under `internal/` is private, so it can improve without breaking your program.

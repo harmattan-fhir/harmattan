@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
 )
 
 // bundler puts a bundle-only front on the fake server, as Nigeria's draft guide describes.

@@ -13,11 +13,11 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
-	"github.com/ikechukwuifeanyi/harmattan/internal/plans"
-	"github.com/ikechukwuifeanyi/harmattan/internal/site"
+	"github.com/harmattan-fhir/harmattan/internal/changes"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/plans"
+	"github.com/harmattan-fhir/harmattan/internal/site"
 )
 
 func main() {

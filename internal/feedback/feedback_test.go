@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
 )
 
 var loaded = sync.OnceValues(func() (*engine.Engine, error) { return engine.Load() })

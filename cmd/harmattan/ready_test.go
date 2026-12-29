@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/ready"
-	"github.com/ikechukwuifeanyi/harmattan/packs"
+	"github.com/harmattan-fhir/harmattan/internal/ready"
+	"github.com/harmattan-fhir/harmattan/packs"
 )
 
 // saved writes the JSON a command printed to a file.

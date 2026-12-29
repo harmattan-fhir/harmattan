@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/shared"
-	"github.com/ikechukwuifeanyi/harmattan/internal/usage"
+	"github.com/harmattan-fhir/harmattan/internal/shared"
+	"github.com/harmattan-fhir/harmattan/internal/usage"
 )
 
 func TestShared(t *testing.T) {

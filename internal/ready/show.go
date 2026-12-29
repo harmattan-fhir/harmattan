@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
 // StatusWords say how firm a source is.

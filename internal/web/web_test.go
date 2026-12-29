@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/standard"
-	"github.com/ikechukwuifeanyi/harmattan/internal/usage"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/standard"
+	"github.com/harmattan-fhir/harmattan/internal/usage"
 )
 
 var loaded = sync.OnceValues(func() (*engine.Engine, error) { return engine.Load() })

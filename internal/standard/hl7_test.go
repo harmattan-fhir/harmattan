@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/packs"
+	"github.com/harmattan-fhir/harmattan/packs"
 )
 
 // TestOfficialCases compares our accept or reject with the official HL7 checker's saved answers.

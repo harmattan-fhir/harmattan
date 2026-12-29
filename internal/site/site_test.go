@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
-	"github.com/ikechukwuifeanyi/harmattan/internal/plans"
+	"github.com/harmattan-fhir/harmattan/internal/changes"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/plans"
 )
 
 func build(t *testing.T, proof *Proof) (*Site, Files) {

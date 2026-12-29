@@ -10,7 +10,7 @@
 set -eu
 
 main() {
-  releases="${HARMATTAN_FROM:-https://github.com/ikechukwuifeanyi/harmattan/releases}"
+  releases="${HARMATTAN_FROM:-https://github.com/harmattan-fhir/harmattan/releases}"
   to="${HARMATTAN_TO:-$HOME/.local/bin}"
   version=""
   from=""

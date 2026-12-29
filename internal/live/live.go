@@ -21,10 +21,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // MinKey is the shortest key allowed. It guards health records, so it must not be guessable.
@@ -229,7 +229,7 @@ func finding(res rules.Result, f rules.Finding) m {
 	return out
 }
 
-const codes = "https://github.com/ikechukwuifeanyi/harmattan/rules"
+const codes = "https://github.com/harmattan-fhir/harmattan/rules"
 
 func issue(severity, code, say, rule, where string) m {
 	d := m{"text": say}

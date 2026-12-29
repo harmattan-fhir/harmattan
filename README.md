@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ikechukwuifeanyi/harmattan/actions/workflows/ci.yml"><img src="https://github.com/ikechukwuifeanyi/harmattan/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
+  <a href="https://github.com/harmattan-fhir/harmattan/actions/workflows/ci.yml"><img src="https://github.com/harmattan-fhir/harmattan/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache_2.0-46216D" alt="Apache 2.0 licence"></a>
   <img src="https://img.shields.io/badge/FHIR-R4-46216D" alt="FHIR R4">
 </p>
@@ -85,7 +85,7 @@ An answer is a practice check, not a government certificate. [What the answers m
 | Writing Go | [The library](docs/library.md) |
 | A coding agent, or working with one | [The MCP server](docs/agents.md) and [`AGENTS.md`](AGENTS.md) |
 | Learning or teaching FHIR | [Eight short exercises](docs/exercises/README.md) |
-| Working in a clinic | [Tell us what software gets wrong](https://github.com/ikechukwuifeanyi/harmattan/issues/new/choose). No code needed |
+| Working in a clinic | [Tell us what software gets wrong](https://github.com/harmattan-fhir/harmattan/issues/new/choose). No code needed |
 
 ## Deploy it for a team
 | Where | How |
@@ -93,8 +93,8 @@ An answer is a practice check, not a government certificate. [What the answers m
 | A Linux server | `sudo sh server.sh --host check.example.org` |
 | Docker Compose | [`deploy/team.yml`](deploy/team.yml) |
 | Kubernetes | [`deploy/kubernetes.yml`](deploy/kubernetes.yml) |
-| Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/ikechukwuifeanyi/harmattan) |
-| Google Cloud Run | [Run on Google Cloud](https://deploy.cloud.run/?git_repo=https://github.com/ikechukwuifeanyi/harmattan) |
+| Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/harmattan-fhir/harmattan) |
+| Google Cloud Run | [Run on Google Cloud](https://deploy.cloud.run/?git_repo=https://github.com/harmattan-fhir/harmattan) |
 
 Each asks for sign-in from the first minute. [Setup, updates and backup](docs/install.md)
 
