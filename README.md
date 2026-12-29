@@ -113,6 +113,7 @@ Checking works offline. Reports, errors and logs name the part of a record, neve
 The most useful thing you can send is a situation from a Nigerian clinic that Harmattan doesn't cover, with every personal detail changed.
 
 - [How to contribute](CONTRIBUTING.md), with good first tasks. There is no agreement to sign
+- [Roadmap](ROADMAP.md): what comes next, and what each plan waits for
 - [How the project is run](GOVERNANCE.md)
 - [Get help](.github/SUPPORT.md)
 - [Report a security problem](.github/SECURITY.md) privately

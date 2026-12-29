@@ -26,17 +26,6 @@ type Proof struct {
 	Quotes       [][]block
 }
 
-type column struct {
-	Title string
-	Cards []block
-}
-
-var plans = []column{
-	{"In version 1.0", []block{{Title: "Nigeria Core built in", Text: "Referrals, laboratory, pharmacy, insurance and devices, offline"}, {Title: "Medicine and insurance rules", Text: "Dispensing, stock, cover and claims"}, {Title: "Practice exchange", Text: "Downtime, delay and lost answers on demand"}, {Title: "Clinic simulator", Text: "Nine clinic situations from one seed"}, {Title: "Readiness report", Text: "What your software can prove, what failed and what is coming"}, {Title: "Checks for AI agents", Text: "A local MCP server with fixed rules"}, {Title: "Marked lines in the checker", Text: "See exactly where a record goes wrong"}, {Title: "Install, update and repair", Text: "One line to install, one to update, one to find what is wrong"}, {Title: "A page for a team", Text: "On your server, in containers or in the cloud"}}},
-	{"Next", []block{{Title: "A run against the national sandbox", Text: "Test each release where Nigerian systems will connect"}, {Title: "OpenMRS on a running system", Text: "Prove the OpenMRS guide end to end"}, {Title: "Windows in daily use", Text: "Beyond the installer test that runs on every change"}}},
-	{"In planning", []block{{Title: "Maternity records"}, {Title: "Laboratory results and referrals"}, {Title: "HIV, TB and malaria programmes"}, {Title: "A mock insurer that answers claims", Text: "Once a national claim format exists to follow"}, {Title: "NAFDAC and HMO number checks", Text: "Once an official format is public"}, {Title: "Facility numbers", Text: "Once a national format is public"}}},
-}
-
 // front builds the pages about the project itself.
 func (s *Site) front(out Files) error {
 	help := []block{
@@ -48,13 +37,17 @@ func (s *Site) front(out Files) error {
 	if s.Source != "" {
 		help[3] = block{Title: "GitHub issues", Text: "Known problems, ideas and requests from everyone who uses it.", Link: "Go to the issue tracker", Href: strings.TrimSuffix(s.Source, "/") + "/issues", Code: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16v.500"}
 	}
+	plans, err := s.plans()
+	if err != nil {
+		return err
+	}
 	for _, p := range []struct {
 		name, title, about string
 		view               *template.Template
 		with               any
 	}{
 		{"changelog", "Changelog | Harmattan", "What changed in Harmattan, and when: new rules for Nigerian health records, commands and pages.", changelog, s.log()},
-		{"roadmap", "Roadmap | Harmattan", "What Harmattan delivered, what comes next, and what is in planning for Nigerian FHIR testing.", roadmap, plans},
+		{"roadmap", "Roadmap | Harmattan", "What Harmattan builds next for Nigerian FHIR testing, the evidence for it, and what each plan waits for.", roadmap, plans},
 		{"support", "Support | Harmattan", "Get help with Harmattan: search the documentation, understand an answer or report a wrong rule.", support, map[string]any{"Help": help, "Questions": questions}},
 	} {
 		var body bytes.Buffer
@@ -97,8 +90,34 @@ func (s *Site) log() any {
 	return all
 }
 
+// plans turns the roadmap into the page's words and links.
+func (s *Site) plans() (any, error) {
+	type card struct {
+		Title                   string
+		Text, Why, Starts, Help template.HTML
+	}
+	type lane struct {
+		Title, About string
+		Cards        []card
+	}
+	md := &markdown{link: func(to string) (string, bool) { return to, true }}
+	say := func(text string) template.HTML { return template.HTML(md.inline(text)) }
+	var lanes []lane
+	for _, l := range s.Roadmap.Lanes {
+		one := lane{Title: l.Title, About: l.About}
+		for _, c := range l.Cards {
+			one.Cards = append(one.Cards, card{Title: c.Title, Text: say(c.Text), Why: say(c.Why), Starts: say(c.Starts), Help: say(c.Help)})
+		}
+		lanes = append(lanes, one)
+	}
+	if err := md.render(s.Roadmap.Rest); err != nil {
+		return nil, err
+	}
+	return map[string]any{"Lead": s.Roadmap.Lead, "Checked": s.Roadmap.Checked, "Lanes": lanes, "Rest": template.HTML(md.out.String())}, nil
+}
+
 func parse(text string) *template.Template {
-	return template.Must(template.New("front").Funcs(template.FuncMap{"count": func(c []block) int { return len(c) }}).Parse(strings.TrimSpace(text)))
+	return template.Must(template.New("front").Parse(strings.TrimSpace(text)))
 }
 
 var changelog = parse(`
@@ -106,8 +125,9 @@ var changelog = parse(`
 <ol class="log">{{range .}}<li><div class="when"><h2>{{.Title}}</h2><p>{{.When}}</p>{{with .Link}}<p><a href="{{.}}">Download it</a></p>{{end}}</div><span class="knot" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></span><div class="news">{{with .About}}<p>{{.}}</p>{{end}}{{range .Groups}}<h3>{{.Name}}</h3><ul>{{range .News}}<li>{{.}}</li>{{end}}</ul>{{end}}</div></li>{{end}}</ol></main>`)
 
 var roadmap = parse(`
-<main id="main"><header class="title"><h1>Roadmap</h1><p class="lead">What we finished, what we do next, and what waits for evidence. For every change so far, read the <a href="changelog">changelog</a>.</p></header>
-<div class="lanes">{{range .}}<section><h2>{{.Title}} <span>{{count .Cards}}</span></h2><ul>{{range .Cards}}<li><strong>{{.Title}}</strong>{{with .Text}}<p>{{.}}</p>{{end}}</li>{{end}}</ul></section>{{end}}</div><p class="beneath soft">Plans change. This page is for information, not a promise.</p></main>`)
+<main id="main"><header class="title"><h1>Roadmap</h1><p class="lead">{{.Lead}}</p><p class="strip"><span>Sources checked on {{.Checked}}</span><a href="changelog">See what is done</a></p></header>
+<div class="lanes">{{range .Lanes}}<section><h2>{{.Title}} <span>{{len .Cards}}</span></h2><p>{{.About}}</p><ul>{{range .Cards}}<li><h3>{{.Title}}</h3><p>{{.Text}}</p><dl><dt>Why</dt><dd>{{.Why}}</dd>{{with .Starts}}<dt>Starts when</dt><dd>{{.}}</dd>{{end}}{{with .Help}}<dt>How to help</dt><dd>{{.}}</dd>{{end}}</dl></li>{{end}}</ul></section>{{end}}</div>
+<div class="after">{{.Rest}}</div></main>`)
 
 var support = parse(`
 <main id="main"><header class="title"><h1>Need some help?</h1><p class="lead">Search the documentation, <a href="docs/#ask">ask AI</a>, understand an answer, or report a rule that looks wrong.</p>

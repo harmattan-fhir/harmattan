@@ -22,6 +22,7 @@ import (
 	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
 	"github.com/ikechukwuifeanyi/harmattan/internal/look"
 	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
+	"github.com/ikechukwuifeanyi/harmattan/internal/plans"
 	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
 )
 
@@ -41,6 +42,7 @@ type Site struct {
 	pages   []*page
 	files   map[string]string // a source file, and the page or file it becomes under docs/
 	Changes []changes.Release // from CHANGELOG.md
+	Roadmap plans.Roadmap     // from ROADMAP.md
 	Plain   []string          // links that lead to nothing public, shown as plain text
 }
 

@@ -16,6 +16,7 @@ import (
 	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
 	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
 	"github.com/ikechukwuifeanyi/harmattan/internal/look"
+	"github.com/ikechukwuifeanyi/harmattan/internal/plans"
 	"github.com/ikechukwuifeanyi/harmattan/internal/site"
 )
 
@@ -65,7 +66,15 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := site.Site{Engine: e, Version: news[0].Version, Changes: news, Base: *base, Source: *source, Proof: said, Pictures: pictures, Menu: site.Menu, Side: func(root string) []look.Link {
+	written, err = os.ReadFile("ROADMAP.md")
+	if err != nil {
+		log.Fatal(err)
+	}
+	next, err := plans.Parse(string(written))
+	if err != nil {
+		log.Fatal(err)
+	}
+	s := site.Site{Engine: e, Version: news[0].Version, Changes: news, Roadmap: next, Base: *base, Source: *source, Proof: said, Pictures: pictures, Menu: site.Menu, Side: func(root string) []look.Link {
 		start := look.Link{Text: "Get started", Href: root + "docs/start", Here: *source == ""}
 		if *source == "" {
 			return []look.Link{start}
