@@ -13,12 +13,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/privacy"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/privacy"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Limits keep a write-up small enough to paste into an issue.

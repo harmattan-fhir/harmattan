@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 
-	"github.com/ikechukwuifeanyi/harmattan/api"
+	"github.com/harmattan-fhir/harmattan/api"
 )
 
 type m = map[string]any

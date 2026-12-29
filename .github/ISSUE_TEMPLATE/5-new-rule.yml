@@ -1,0 +1,48 @@
+name: A new rule
+description: Something Harmattan should reject or flag for all of Nigeria. You don't have to write the code.
+labels: [rule]
+body:
+  - type: textarea
+    id: find
+    attributes:
+      label: What should it find?
+      placeholder: An address with a local government area but no state
+    validations:
+      required: true
+  - type: dropdown
+    id: answer
+    attributes:
+      label: Reject or flag?
+      description: Reject only when the record is certainly wrong. If a real patient could look like this, flag it.
+      options:
+        - Flag
+        - Reject
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Where is it written down?
+      description: The document, version and page, with a link. If nothing written supports it, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: An invented record that shows the problem
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: fine
+    attributes:
+      label: A similar record that is fine
+      description: It keeps the rule from refusing real patients.
+      render: json
+  - type: checkboxes
+    attributes:
+      label: Patients
+      options:
+        - label: Nothing here comes from a real person's record
+          required: true

@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/problems"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/problems"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 func problem(a rules.Answer, file string) problems.Problem {

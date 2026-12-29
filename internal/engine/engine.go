@@ -15,11 +15,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/layer"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
-	"github.com/ikechukwuifeanyi/harmattan/internal/standard"
-	"github.com/ikechukwuifeanyi/harmattan/packs"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/layer"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/standard"
+	"github.com/harmattan-fhir/harmattan/packs"
 )
 
 // Standard checks one document against the health standard.

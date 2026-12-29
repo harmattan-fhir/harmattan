@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Roles, from the least to the most trusted.

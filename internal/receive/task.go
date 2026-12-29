@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Task is one situation for a person to type into their software.

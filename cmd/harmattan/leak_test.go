@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan"
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/live"
-	"github.com/ikechukwuifeanyi/harmattan/internal/web"
+	"github.com/harmattan-fhir/harmattan"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/live"
+	"github.com/harmattan-fhir/harmattan/internal/web"
 )
 
 // planted holds the mark in every place a sender can write, including the names of fields, slices and kinds.

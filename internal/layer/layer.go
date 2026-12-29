@@ -17,7 +17,7 @@ import (
 
 	"github.com/gofhir/fhirpath"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Most is the largest layer file, in bytes.

@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ikechukwuifeanyi/harmattan/actions/workflows/ci.yml"><img src="https://github.com/ikechukwuifeanyi/harmattan/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
+  <a href="https://github.com/harmattan-fhir/harmattan/actions/workflows/ci.yml"><img src="https://github.com/harmattan-fhir/harmattan/actions/workflows/ci.yml/badge.svg?branch=main" alt="Test status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache_2.0-46216D" alt="Apache 2.0 licence"></a>
   <img src="https://img.shields.io/badge/FHIR-R4-46216D" alt="FHIR R4">
 </p>
@@ -46,7 +46,7 @@ Or build it here with Docker:
 ```bash
 docker build -t harmattan:dev . && docker run --rm --network none harmattan:dev try
 ```
-The installer checks what it downloads and works offline too. If something is wrong, `harmattan doctor --fix` finds it and repairs what it safely can. [Every way to install](docs/install.md)
+It is one program for software in any language. You don't need Go, Java or a FHIR server. The installer checks what it downloads and works offline too. If something is wrong, `harmattan doctor --fix` finds it and repairs what it safely can. [Every way to install](docs/install.md)
 
 ## Use it
 ```bash
@@ -73,6 +73,41 @@ The first runs 46 Nigerian situations. The second checks your own test records. 
 
 An answer is a practice check, not a government certificate. [What the answers mean](docs/answers.md)
 
+## What it checks
+Every record is checked against FHIR R4 first, then against 42 Nigerian rules:
+
+| Area | Rules | For example |
+|---|---|---|
+| [Identity, names and phones](packs/ng/rules.json) | 8 | A national ID with 10 digits. Twins on one phone are flagged, never refused |
+| [Dates](packs/ng/rules.json) | 4 | A birth date in the future |
+| [Places](packs/ng/rules.json) | 4 | A local government area in the wrong state |
+| [Vaccines](packs/ng-immunisation/rules.json) | 7 | A dose dated before birth, or a vaccine that had expired |
+| [Medicines](packs/ng-medicines/rules.json) | 7 | A medicine handed to a different patient |
+| [Insurance claims](packs/ng-insurance/rules.json) | 8 | Cover that belongs to someone else |
+| [Diagnosis and lab codes](packs/ng-codes/rules.json) | 3 | A mistyped LOINC number |
+
+The last rule tells you when a kind of record has no Nigerian rules yet. `harmattan rules` lists them all, each with its reason and source.
+
+**With the national guides:** the drafts of [Nigeria Core](https://github.com/digitalhealth-gov-ng/ng-core/tree/published) 0.1.0 and the [NPHCDA immunisation guide](https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/) 0.9.0 are built in. A record that names one of their profiles is checked against it too. Harmattan works beside your FHIR server and does not replace it.
+
+## Check every pull request
+Save this as `.github/workflows/harmattan.yml`, and put your invented records in `test-records`. Problems show on the lines that caused them.
+
+```yaml
+name: Health records
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker run --rm --network none -v "$PWD:/work:ro" -w /work ghcr.io/harmattan-fhir/harmattan:1.0.0 check test-records --github
+```
+
+[The full version, GitLab and Jenkins](deploy/README.md)
+
 ## Find your way in
 | You are | Start with |
 |---|---|
@@ -85,7 +120,7 @@ An answer is a practice check, not a government certificate. [What the answers m
 | Writing Go | [The library](docs/library.md) |
 | A coding agent, or working with one | [The MCP server](docs/agents.md) and [`AGENTS.md`](AGENTS.md) |
 | Learning or teaching FHIR | [Eight short exercises](docs/exercises/README.md) |
-| Working in a clinic | [Tell us what software gets wrong](https://github.com/ikechukwuifeanyi/harmattan/issues/new/choose). No code needed |
+| Working in a clinic | [Tell us what software gets wrong](https://github.com/harmattan-fhir/harmattan/issues/new/choose). No code needed |
 
 ## Deploy it for a team
 | Where | How |
@@ -93,13 +128,15 @@ An answer is a practice check, not a government certificate. [What the answers m
 | A Linux server | `sudo sh server.sh --host check.example.org` |
 | Docker Compose | [`deploy/team.yml`](deploy/team.yml) |
 | Kubernetes | [`deploy/kubernetes.yml`](deploy/kubernetes.yml) |
-| Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/ikechukwuifeanyi/harmattan) |
-| Google Cloud Run | [Run on Google Cloud](https://deploy.cloud.run/?git_repo=https://github.com/ikechukwuifeanyi/harmattan) |
+| Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/harmattan-fhir/harmattan) |
+| Google Cloud Run | [Run on Google Cloud](https://deploy.cloud.run/?git_repo=https://github.com/harmattan-fhir/harmattan) |
 
 Each asks for sign-in from the first minute. [Setup, updates and backup](docs/install.md)
 
 ## Why it exists
-A record can pass every FHIR check and still be wrong for the patient. A standard server only knows the rules it has been given, and Nigeria's are not among them. Harmattan adds them, and catches the mistake before the record reaches production.
+We tested HAPI FHIR 9.0.0, a widely used open source server, with its default settings. It kept every unusual but real patient, which is right. It also kept 10 of 11 wrong records.
+
+HAPI is not broken. A server only knows the rules it has been given, and nobody had given it Nigeria's.
 
 ## How it is built
 ![How Harmattan is built: five ways in, one core that checks a record against the health standard and the Nigerian rules, and one answer](docs/images/architecture.svg)
@@ -113,6 +150,7 @@ Checking works offline. Reports, errors and logs name the part of a record, neve
 The most useful thing you can send is a situation from a Nigerian clinic that Harmattan doesn't cover, with every personal detail changed.
 
 - [How to contribute](CONTRIBUTING.md), with good first tasks. There is no agreement to sign
+- [Roadmap](ROADMAP.md): what comes next, and what each plan waits for
 - [How the project is run](GOVERNANCE.md)
 - [Get help](.github/SUPPORT.md)
 - [Report a security problem](.github/SECURITY.md) privately

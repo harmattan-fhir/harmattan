@@ -32,7 +32,7 @@ Without Go, use Docker: `docker build -t harmattan:dev .`, then `docker run --rm
 | A programme or state team | Write a [rule pack](docs/rule-packs.md) |
 
 ## Suggest a situation
-Tell us:
+[Fill in the short form](https://github.com/harmattan-fhir/harmattan/issues/new?template=1-situation.yml). It asks:
 - what happened, with every personal detail changed
 - how often you see it
 - what the software did, and what it should have done
@@ -46,6 +46,7 @@ Tell us:
 | `packs/ng-medicines/rules.json`, `packs/ng-insurance/rules.json` | what each medicine and insurance rule says |
 | `packs/ng-codes/rules.json` | what each rule for diagnosis and lab codes says |
 | `packs/ng/requirements.json` | what Nigeria asks of health software, with sources |
+| `ROADMAP.md` | what comes next, with the evidence; the website shows the same page |
 | `packs/ng/seen.txt` | the version of each national guide we last looked at |
 | `packs/example/outreach.json` | an invented programme pack to copy |
 | `packs/ng/reference.json` | states, local government areas and vaccines |
@@ -63,6 +64,8 @@ Tell us:
 
 ## Add a rule
 This is for rules that suit all of Nigeria. A rule for one programme or state goes in its own pack, with no Go code: see `docs/rule-packs.md`.
+
+Not writing the code yourself? [Suggest the rule](https://github.com/harmattan-fhir/harmattan/issues/new?template=5-new-rule.yml) instead.
 
 First decide the answer. **Reject** only when the record is certainly wrong. If a real patient could look like this, **flag** it: a wrong reject can turn someone away.
 

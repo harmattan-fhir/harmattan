@@ -23,17 +23,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/apidoc"
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/practice"
-	"github.com/ikechukwuifeanyi/harmattan/internal/privacy"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
-	"github.com/ikechukwuifeanyi/harmattan/internal/system"
-	"github.com/ikechukwuifeanyi/harmattan/internal/web"
+	"github.com/harmattan-fhir/harmattan/internal/apidoc"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/practice"
+	"github.com/harmattan-fhir/harmattan/internal/privacy"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/system"
+	"github.com/harmattan-fhir/harmattan/internal/web"
 )
 
 //go:embed static

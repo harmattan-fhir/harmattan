@@ -14,12 +14,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
+	"github.com/harmattan-fhir/harmattan/internal/changes"
 )
 
 // files name the version of Harmattan that people copy or see. A test finds any that is missing here.
 var files = []string{
-	"cmd/harmattan/main.go", "Dockerfile", "server.json", "CITATION.cff", "CONTRIBUTING.md", ".github/SECURITY.md", "docs/install.md",
+	"cmd/harmattan/main.go", "Dockerfile", "server.json", "CITATION.cff", "README.md", "CONTRIBUTING.md", ".github/SECURITY.md", "docs/install.md",
 	"deploy/team.yml", "deploy/compose.yml", "deploy/kubernetes.yml", "deploy/github-actions.yml", "deploy/gitlab-ci.yml",
 	"deploy/install.sh", "deploy/install.ps1",
 }
@@ -128,7 +128,7 @@ func notes(root, version string) (string, error) {
 
 ### Get it
 - Already installed: %[2]sharmattan update%[2]s
-- New: [install it](https://harmattan.iexotech.com/docs/install), or pull %[2]sghcr.io/ikechukwuifeanyi/harmattan:%[3]s%[2]s
-- Check a file: %[2]sgh attestation verify <file> --repo ikechukwuifeanyi/harmattan%[2]s
+- New: [install it](https://harmattan.iexotech.com/docs/install), or pull %[2]sghcr.io/harmattan-fhir/harmattan:%[3]s%[2]s
+- Check a file: %[2]sgh attestation verify <file> --repo harmattan-fhir/harmattan%[2]s
 `, r.Text, "`", version), nil
 }

@@ -18,7 +18,7 @@ param(
 function Install-Harmattan {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'
-  $releases = if ($env:HARMATTAN_FROM) { $env:HARMATTAN_FROM } else { 'https://github.com/ikechukwuifeanyi/harmattan/releases' }
+  $releases = if ($env:HARMATTAN_FROM) { $env:HARMATTAN_FROM } else { 'https://github.com/harmattan-fhir/harmattan/releases' }
   $exe = Join-Path $To 'harmattan.exe'
 
   function Get-UserPath { @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }) }

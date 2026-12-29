@@ -57,9 +57,9 @@ The exit code is 1 when something failed and 2 when the reports showed nothing.
 | `REQ-DATA-002` | Medicines can be traced by batch and expiry | Pharmaceutical Products Traceability Regulations 2024, regulations 5 and 12 | Harmattan |
 | `REQ-DATA-003` | People can have mistakes corrected | Data protection directive (GAID) 2025, article 36 | You |
 | `REQ-ORG-001` | A data protection impact assessment is done | Data protection directive (GAID) 2025, article 28 | You |
-| `REQ-ORG-002` | Patients' consent is respected | Nigeria Digital Health Architecture, page 33 | You |
+| `REQ-ORG-002` | Patients' consent is respected | Nigeria Digital Health Architecture, pages 33 and 35 | You |
 | `REQ-ORG-003` | The software passes a security test | Nigeria Digital Health Architecture, page 46 | You |
-| `REQ-ORG-004` | The software is certified to connect | Nigeria Digital Health Architecture, pages 19 and 46 | You |
+| `REQ-ORG-004` | The software is certified to connect | Nigeria Digital Health Architecture, pages 19, 46 and 47 | You |
 
 ## Where it comes from
 Last checked on 29 December 2026. The words above are ours; follow the links for the official text.
@@ -69,11 +69,11 @@ Last checked on 29 December 2026. The words above are ours; follow the links for
 | [Nigeria Digital Health Architecture](https://www.digitalhealth.gov.ng/relevant-documents) | Federal Ministry of Health and Social Welfare | Plan | No date yet |
 | [Nigeria Core 0.1.0](https://github.com/digitalhealth-gov-ng/ng-core/tree/published) | Nigeria Digital in Health Initiative | Draft | No date yet |
 | [Data protection directive (GAID) 2025](https://ndpc.gov.ng/wp-content/uploads/2025/07/NDP-ACT-GAID-2025-MARCH-20TH.pdf) | Nigeria Data Protection Commission | In force | Now |
-| [Pharmaceutical Products Traceability Regulations 2024](https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Regulations/REGULATIONS_2021/NAFDAC-Pharmaceutical-Products-Traceability-Regulations-2024.pdf) | NAFDAC | In force | 1 January 2027, as reported by [GS1 Nigeria, 11 December 2026](https://gs1ng.org/2026/12/11/nafdac-reaffirms-pharmaceutical-traceability-implementation-timelines-at-stakeholders-sensitization-meeting/) |
+| [Pharmaceutical Products Traceability Regulations 2024](https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Regulations/REGULATIONS_2021/NAFDAC-Pharmaceutical-Products-Traceability-Regulations-2024.pdf) | NAFDAC | In force | 1 January 2027, as reported by [NAFDAC directive, July 2026](https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Regulatory_Directive/2025-2030/Regulatory-Directive-on-the-Enforcement-of-the-Pharmaceutical-Products-Traceability-Regulations-2024.pdf) |
 | [National Telemedicine Guidelines 2026](https://fmino.gov.ng/national-council-on-health-approves-2026-national-telemedicine-guidelines/) | National Council on Health | Approved | No date yet |
-| [National Guideline for Cloud Computing in Nigeria 2026](https://nitda.gov.ng/documents/national-guideline-for-cloud-computing-in-nigeria) | NITDA | Approved | 1 January 2027, as reported by [Legal 500](https://www.legal500.com/intelligence/nigeria/government-public-sector/nigeria-strengthens-cloud-governance-and-sovereign-cloud-development) |
-| [National Software Quality Assurance Framework](https://cioafrica.co/nigeria-to-require-independent-software-testing-for-government-it-projects-from-2027/) | NITDA | Approved | Second quarter of 2027, as reported by [CIO Africa](https://cioafrica.co/nigeria-to-require-independent-software-testing-for-government-it-projects-from-2027/) |
-| [National E-Health Bill 2026 (SB 758)](https://placng.org/i/wp-content/uploads/2026/07/Senate-order-paper-Wednesday-8th-July-2026.pdf) | Senate of Nigeria | Bill, not law | No date yet |
+| [National Guideline for Cloud Computing in Nigeria 2026](https://nitda.gov.ng/documents/national-guideline-for-cloud-computing-in-nigeria) | NITDA | Approved | 1 January 2027, as reported by [NITDA guideline, section 5](https://nitda.gov.ng/docs/national-guideline-for-cloud-computing-in-nigeria.pdf) |
+| [National Software Quality Assurance Framework](https://nitda.gov.ng/docs/national-software-testing-guideline.pdf) | NITDA | Approved | Second quarter of 2027, as reported by [CIO Africa](https://cioafrica.co/nigeria-to-require-independent-software-testing-for-government-it-projects-from-2027/) |
+| [E-Health (Establishment) Bill, 2026 (SB 758)](https://placng.org/i/wp-content/uploads/2026/07/Senate-order-paper-Wednesday-8th-July-2026.pdf) | Senate of Nigeria | Bill, not law | No date yet |
 
 Only sources with a row in the first table are tested. The others are listed so that you can see them coming.
 

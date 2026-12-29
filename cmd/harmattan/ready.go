@@ -6,11 +6,11 @@ import (
 	"io"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/ready"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
-	"github.com/ikechukwuifeanyi/harmattan/packs"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/ready"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/packs"
 )
 
 // readiness compares saved reports with what Nigeria asks of health software.

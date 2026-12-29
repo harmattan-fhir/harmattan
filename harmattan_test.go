@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 var loaded = sync.OnceValues(func() (*harmattan.Checker, error) { return harmattan.New(harmattan.Options{}) })

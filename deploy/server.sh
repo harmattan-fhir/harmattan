@@ -33,7 +33,7 @@ main() {
   if [ ! -f "$installer" ]; then
     installer=$(mktemp)
     trap 'rm -f "$installer"' EXIT
-    curl -fsSL --proto-redir '=https' -o "$installer" "${HARMATTAN_FROM:-https://github.com/ikechukwuifeanyi/harmattan/releases}/latest/download/install.sh" ||
+    curl -fsSL --proto-redir '=https' -o "$installer" "${HARMATTAN_FROM:-https://github.com/harmattan-fhir/harmattan/releases}/latest/download/install.sh" ||
       stop "cannot get install.sh. Without internet, put it beside this file and use --from <folder>"
   fi
   # Before an update, save the users and history, and keep the program that works.

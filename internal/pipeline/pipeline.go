@@ -8,9 +8,9 @@ import (
 	"io"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/problems"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/problems"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Shown is how many problems of each level are marked on the page. The rest are counted.

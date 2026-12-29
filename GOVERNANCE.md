@@ -13,6 +13,7 @@ Harmattan is small, so its rules are short.
 ## How decisions are made
 - Small changes are decided in the pull request.
 - Larger ones start as an issue, so that people can object before the work is done. The reason for a lasting decision is written in [`docs/adr/`](docs/adr).
+- What comes next, and why, is in the [roadmap](ROADMAP.md).
 - We look for agreement. When there is none, the maintainers decide and say why.
 - A rule about care needs a source. Popularity isn't one.
 

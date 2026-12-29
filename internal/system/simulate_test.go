@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
 )
 
 // careful is a small server that does everything the simulator asks, except the one fault we give it.

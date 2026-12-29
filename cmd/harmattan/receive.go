@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/receive"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/receive"
+	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
 // receiveServe runs the practice server until it is stopped. "receive" then reports what the software sent;

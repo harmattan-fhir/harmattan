@@ -7,8 +7,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/pipeline"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/pipeline"
+	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
 // Headline says the outcome in one line.

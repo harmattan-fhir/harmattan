@@ -37,7 +37,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: harmattan
-          image: ghcr.io/ikechukwuifeanyi/harmattan:1.0.0
+          image: ghcr.io/harmattan-fhir/harmattan:1.0.0
           env:
             - name: HARMATTAN_FIRST_PASSWORD
               valueFrom:

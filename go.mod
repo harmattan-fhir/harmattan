@@ -1,4 +1,4 @@
-module github.com/ikechukwuifeanyi/harmattan
+module github.com/harmattan-fhir/harmattan
 
 go 1.26.12
 

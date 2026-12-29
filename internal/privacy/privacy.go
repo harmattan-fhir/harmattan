@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // InventedTag marks a record made by Harmattan.

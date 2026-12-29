@@ -12,9 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/changes"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/plans"
 )
 
 func build(t *testing.T, proof *Proof) (*Site, Files) {
@@ -23,7 +24,15 @@ func build(t *testing.T, proof *Proof) (*Site, Files) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Site{Engine: e, Version: "test", Base: "https://harmattan.example.org", Menu: Menu, Proof: proof, Pictures: map[string][]byte{}, Changes: []changes.Release{{Version: "1.2.0", Date: "2027-02-03", About: "Hello.", Groups: []changes.Group{{Name: "Fixed", News: []string{"A `thing` & more."}}}}}, Side: func(root string) []look.Link {
+	b, err := os.ReadFile("../../ROADMAP.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	next, err := plans.Parse(string(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &Site{Engine: e, Version: "test", Roadmap: next, Base: "https://harmattan.example.org", Menu: Menu, Proof: proof, Pictures: map[string][]byte{}, Changes: []changes.Release{{Version: "1.2.0", Date: "2027-02-03", About: "Hello.", Groups: []changes.Group{{Name: "Fixed", News: []string{"A `thing` & more."}}}}}, Side: func(root string) []look.Link {
 		return []look.Link{{Text: "Get started", Href: root + "docs/start"}}
 	}}
 	for _, n := range Screens {

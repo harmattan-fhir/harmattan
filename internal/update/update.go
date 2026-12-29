@@ -23,7 +23,7 @@ import (
 )
 
 // Releases is where published releases are.
-const Releases = "https://github.com/ikechukwuifeanyi/harmattan/releases"
+const Releases = "https://github.com/harmattan-fhir/harmattan/releases"
 
 const largest = 200 << 20 // no release is near this size
 

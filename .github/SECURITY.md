@@ -24,9 +24,9 @@ A release stops getting fixes on the day the next one comes out. Moving up withi
 ## Check a release
 Every release lists the checksum of each file in `SHA256SUMS`, and carries a signed record of the workflow that built it:
 ```bash
-gh attestation verify harmattan_1.0.0_linux_amd64.tar.gz --repo ikechukwuifeanyi/harmattan
+gh attestation verify harmattan_1.0.0_linux_amd64.tar.gz --repo harmattan-fhir/harmattan
 ```
-The images have one too: `gh attestation verify oci://ghcr.io/ikechukwuifeanyi/harmattan:1.0.0 --repo ikechukwuifeanyi/harmattan`.
+The images have one too: `gh attestation verify oci://ghcr.io/harmattan-fhir/harmattan:1.0.0 --repo harmattan-fhir/harmattan`.
 
 ## The libraries we use
 - Few, listed in `go.mod` with their licences in `THIRD_PARTY_NOTICES.txt`. A new one needs a reason.

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 var day = time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)

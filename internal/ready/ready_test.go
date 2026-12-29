@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/intake"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/report"
-	"github.com/ikechukwuifeanyi/harmattan/internal/system"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/report"
+	"github.com/harmattan-fhir/harmattan/internal/system"
 )
 
 type m = map[string]any
@@ -283,7 +283,7 @@ func TestShow(t *testing.T) {
 		if strings.Contains(s, "SECRET") {
 			t.Errorf("%s repeats a name", name)
 		}
-		for _, want := range []string{"NG-PLACE-002", report.NotACertificate, "GS1 Nigeria"} {
+		for _, want := range []string{"NG-PLACE-002", report.NotACertificate, "NAFDAC directive"} {
 			if !strings.Contains(s, want) {
 				t.Errorf("%s lacks %q", name, want)
 			}

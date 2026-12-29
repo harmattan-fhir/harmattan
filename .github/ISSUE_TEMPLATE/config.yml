@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: A security problem, or real patient data
-    url: https://github.com/ikechukwuifeanyi/harmattan/security/advisories/new
+    url: https://github.com/harmattan-fhir/harmattan/security/advisories/new
     about: Report it privately. Please do not open an issue.

@@ -33,9 +33,9 @@
    "status": "in_force",
    "date": "2024-10",
    "from": "2027-01-01",
-   "reported": "GS1 Nigeria, 11 December 2026",
-   "reportedLink": "https://gs1ng.org/2026/12/11/nafdac-reaffirms-pharmaceutical-traceability-implementation-timelines-at-stakeholders-sensitization-meeting/",
-   "note": "NAFDAC starts enforcing medicine tracing, with narcotics and controlled medicines first."
+   "reported": "NAFDAC directive, July 2026",
+   "reportedLink": "https://nafdac.gov.ng/wp-content/uploads/Files/Resources/Regulatory_Directive/2025-2030/Regulatory-Directive-on-the-Enforcement-of-the-Pharmaceutical-Products-Traceability-Regulations-2024.pdf",
+   "note": "From 1 January 2027, NAFDAC won't approve or renew products with narcotics or controlled substances that don't meet its tracing rules. Maternal, newborn and child products, antibiotics and antimalarials follow in 2028, and all finished medicines in 2029. The tracing rules themselves already apply."
   },
   {
    "id": "telemedicine",
@@ -54,26 +54,26 @@
    "status": "approved",
    "date": "2026-08",
    "from": "2027-01-01",
-   "reported": "Legal 500",
-   "reportedLink": "https://www.legal500.com/intelligence/nigeria/government-public-sector/nigeria-strengthens-cloud-governance-and-sovereign-cloud-development",
-   "note": "For software that federal bodies use. Harmattan does not test it."
+   "reported": "NITDA guideline, section 5",
+   "reportedLink": "https://nitda.gov.ng/docs/national-guideline-for-cloud-computing-in-nigeria.pdf",
+   "note": "For federal bodies, their contractors, and cloud and data centre providers in Nigeria. Some rules reach providers that support regulated sectors. Harmattan does not test it."
   },
   {
    "id": "quality",
    "title": "National Software Quality Assurance Framework",
    "owner": "NITDA",
-   "link": "https://cioafrica.co/nigeria-to-require-independent-software-testing-for-government-it-projects-from-2027/",
+   "link": "https://nitda.gov.ng/docs/national-software-testing-guideline.pdf",
    "status": "approved",
    "date": "2026-07",
    "from": "2027-04-01",
    "when": "Second quarter of 2027",
    "reported": "CIO Africa",
    "reportedLink": "https://cioafrica.co/nigeria-to-require-independent-software-testing-for-government-it-projects-from-2027/",
-   "note": "For government software. It asks for tests by an independent body, which Harmattan is not."
+   "note": "Its testing guideline covers all software used in Nigeria and asks for tests by a licensed independent body, which Harmattan is not. NITDA has set no start date there. The 2027 date is reported for federal projects."
   },
   {
    "id": "ehealth-bill",
-   "title": "National E-Health Bill 2026 (SB 758)",
+   "title": "E-Health (Establishment) Bill, 2026 (SB 758)",
    "owner": "Senate of Nigeria",
    "link": "https://placng.org/i/wp-content/uploads/2026/07/Senate-order-paper-Wednesday-8th-July-2026.pdf",
    "status": "bill",
@@ -340,7 +340,7 @@
    "title": "Medicines can be traced by batch and expiry",
    "source": "nafdac",
    "place": "regulations 5 and 12",
-   "how": "Check a MedicationDispense with the medicine it points to.",
+   "how": "Check a MedicationDispense with the medicine it points to. The rules also ask for a serial number, which Harmattan does not check yet.",
    "kinds": [
     "MedicationDispense"
    ],
@@ -362,14 +362,14 @@
    "title": "A data protection impact assessment is done",
    "source": "gaid",
    "place": "article 28",
-   "how": "Keep the finished assessment and its date.",
+   "how": "Keep the assessment, signed by a certified data protection officer, and proof that it was filed with the Commission.",
    "yours": true
   },
   {
    "code": "REQ-ORG-002",
    "title": "Patients' consent is respected",
    "source": "ndha",
-   "place": "page 33",
+   "place": "pages 33 and 35",
    "how": "Show how a patient agrees to share, refuses, or changes their mind.",
    "yours": true
   },
@@ -385,7 +385,7 @@
    "code": "REQ-ORG-004",
    "title": "The software is certified to connect",
    "source": "ndha",
-   "place": "pages 19 and 46",
+   "place": "pages 19, 46 and 47",
    "how": "The certificate comes from the national programme. We found no way to apply for it yet.",
    "yours": true
   }

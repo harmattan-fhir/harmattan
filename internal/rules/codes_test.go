@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
 )
 
 type rec = map[string]any

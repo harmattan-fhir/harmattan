@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/web"
+	"github.com/harmattan-fhir/harmattan/internal/web"
 )
 
 func patient(t *testing.T) (place, string) {

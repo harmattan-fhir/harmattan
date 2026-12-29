@@ -1,15 +1,15 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.ikechukwuifeanyi/harmattan",
+  "name": "io.github.harmattan-fhir/harmattan",
   "title": "Harmattan",
   "description": "Check FHIR R4 health records against the standard and real Nigerian situations. Offline.",
   "version": "1.0.0",
   "websiteUrl": "https://harmattan.iexotech.com",
-  "repository": { "url": "https://github.com/ikechukwuifeanyi/harmattan", "source": "github" },
+  "repository": { "url": "https://github.com/harmattan-fhir/harmattan", "source": "github" },
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/ikechukwuifeanyi/harmattan:1.0.0",
+      "identifier": "ghcr.io/harmattan-fhir/harmattan:1.0.0",
       "transport": { "type": "stdio" },
       "runtimeArguments": [
         { "type": "named", "name": "--network", "value": "none", "description": "It needs no network" },

@@ -43,7 +43,7 @@ Checksums are still checked. For containers, carry the image as a file with `doc
 ## On a Linux server
 This suits a server in your own building, or any provider that gives you a Linux machine, in Nigeria or elsewhere. It needs systemd, which Ubuntu, Debian and Red Hat have.
 ```bash
-curl -fsSLO https://github.com/ikechukwuifeanyi/harmattan/releases/latest/download/server.sh
+curl -fsSLO https://github.com/harmattan-fhir/harmattan/releases/latest/download/server.sh
 ```
 ```bash
 sudo sh server.sh --host check.example.org
@@ -84,8 +84,8 @@ It runs as an ordinary user with a read-only file system. Keep it at one copy, b
 ## On a cloud platform
 | Platform | Start |
 |---|---|
-| Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/ikechukwuifeanyi/harmattan) |
-| Google Cloud Run | [Run on Google Cloud](https://deploy.cloud.run/?git_repo=https://github.com/ikechukwuifeanyi/harmattan) |
+| Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/harmattan-fhir/harmattan) |
+| Google Cloud Run | [Run on Google Cloud](https://deploy.cloud.run/?git_repo=https://github.com/harmattan-fhir/harmattan) |
 
 The platform makes the first password for you. Find `HARMATTAN_FIRST_PASSWORD` in the service's settings and sign in as `manager`.
 
@@ -93,7 +93,7 @@ Any other platform that runs containers needs the same few settings:
 
 | Setting | Value |
 |---|---|
-| Image | `ghcr.io/ikechukwuifeanyi/harmattan:1.0.0`, or build the `Dockerfile` |
+| Image | `ghcr.io/harmattan-fhir/harmattan:1.0.0`, or build the `Dockerfile` |
 | `HARMATTAN_FIRST_PASSWORD` | At least 32 characters, kept as a secret. `openssl rand -hex 32` makes one |
 | `HARMATTAN_PAGE_HOST` | The name people open, such as `check.example.org` |
 | `PORT` | Most platforms set it. Otherwise 4880 |
@@ -113,7 +113,7 @@ Without a first password the image answers only at `localhost`, so it can't open
 
 Harmattan never looks for updates by itself. `harmattan update --check` asks, and ends with exit code 1 when there is a newer release, so a scheduled job can tell you. To hear of releases, choose Watch, Custom, Releases on the GitHub page.
 
-A new version can change answers, because rules change. After an update, Harmattan lists the rules that were added, removed or changed, and the [changelog](https://github.com/ikechukwuifeanyi/harmattan/blob/main/CHANGELOG.md) explains why.
+A new version can change answers, because rules change. After an update, Harmattan lists the rules that were added, removed or changed, and the [changelog](https://github.com/harmattan-fhir/harmattan/blob/main/CHANGELOG.md) explains why.
 
 ### Look after a team page
 | Task | With the server script | With containers |

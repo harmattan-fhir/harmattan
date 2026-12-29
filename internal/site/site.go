@@ -15,14 +15,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ikechukwuifeanyi/harmattan/api"
-	"github.com/ikechukwuifeanyi/harmattan/deploy"
-	"github.com/ikechukwuifeanyi/harmattan/docs"
-	"github.com/ikechukwuifeanyi/harmattan/internal/changes"
-	"github.com/ikechukwuifeanyi/harmattan/internal/engine"
-	"github.com/ikechukwuifeanyi/harmattan/internal/look"
-	"github.com/ikechukwuifeanyi/harmattan/internal/patients"
-	"github.com/ikechukwuifeanyi/harmattan/internal/rules"
+	"github.com/harmattan-fhir/harmattan/api"
+	"github.com/harmattan-fhir/harmattan/deploy"
+	"github.com/harmattan-fhir/harmattan/docs"
+	"github.com/harmattan-fhir/harmattan/internal/changes"
+	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/plans"
+	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
 
 // Site is one build.
@@ -41,6 +42,7 @@ type Site struct {
 	pages   []*page
 	files   map[string]string // a source file, and the page or file it becomes under docs/
 	Changes []changes.Release // from CHANGELOG.md
+	Roadmap plans.Roadmap     // from ROADMAP.md
 	Plain   []string          // links that lead to nothing public, shown as plain text
 }
 

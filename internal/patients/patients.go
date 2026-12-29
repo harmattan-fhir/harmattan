@@ -11,7 +11,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/ikechukwuifeanyi/harmattan/internal/privacy"
+	"github.com/harmattan-fhir/harmattan/internal/privacy"
 )
 
 type m = map[string]any
@@ -107,7 +107,7 @@ func bundle(records []m) m {
 }
 
 func meta(profile string) m {
-	return m{"lastUpdated": "2026-12-28T09:00:00+01:00", "profile": []any{"https://nphcda.gov.ng/ig/StructureDefinition/" + profile}, "tag": []any{m{"system": "https://github.com/ikechukwuifeanyi/harmattan/tags", "code": privacy.InventedTag}}}
+	return m{"lastUpdated": "2026-12-28T09:00:00+01:00", "profile": []any{"https://nphcda.gov.ng/ig/StructureDefinition/" + profile}, "tag": []any{m{"system": "https://github.com/harmattan-fhir/harmattan/tags", "code": privacy.InventedTag}}}
 }
 
 func id(kind, value string) m {
