@@ -7,7 +7,9 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - **The middle number** is for new features, and for any change to a rule. A changed rule can change an answer, so each one is listed under Rules.
 - **The first number** changes only when a command, a report field, an HTTP call or a name in the Go library is removed or works differently.
 
-## 1.0.0 - Unreleased
+## Unreleased
+
+## 1.0.0 - 2026-12-29
 
 The first release.
 
