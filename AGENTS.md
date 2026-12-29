@@ -34,5 +34,5 @@ Follow `CONTRIBUTING.md`, which has a map of the folders. `docs/README.md` lists
 - Never mark a rule as clinically reviewed. Only a named clinician can.
 - Reports and errors must never repeat a value from a record. Tests check this.
 - A change people will notice goes in `CHANGELOG.md`.
-- Commits need a person's sign-off, `git commit -s`. Never sign off as yourself, and never add an AI tool as a co-author.
+- Commits need a person's sign-off, `git commit -s`. Never sign off as yourself, and never name yourself as an author or co-author. A contributor writes their own commit messages, pull request descriptions and comments.
 - Run `gofmt`, `go vet ./...` and `go test -race ./...`.

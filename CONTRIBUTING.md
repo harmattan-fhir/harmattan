@@ -148,8 +148,15 @@ Signed-off-by: Ada Okafor <ada@example.org>
 ```
 `git commit -s` adds it for you. Forgot? `git rebase --signoff main` adds it to every commit on your branch, then push again with `git push --force-with-lease`. A check on the pull request says which commits lack one. The email becomes public, so use GitHub's private address if you prefer.
 
+Anyone named as a co-author signs off too.
+
 ### Use of AI tools
-You can use them. You must understand, test and be able to explain every line you send, because the sign-off is yours. Say in the pull request which tool you used and what it did. Don't add an AI tool as an author, a co-author or the one who signed off. `AGENTS.md` has the rules for agents.
+You can use them. You are responsible for all of it, so understand, test and be able to explain every line you send.
+
+- Write your commit messages, your pull request description and your comments yourself, in your own words. Don't let an AI agent write or post them for you.
+- Never name an AI tool as an author, a co-author or the one who signed off.
+
+`AGENTS.md` has the rules for agents.
 
 ## What happens next
 | Step | Who | What they look at |
