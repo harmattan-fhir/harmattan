@@ -99,9 +99,7 @@ An answer is a practice check, not a government certificate. [What the answers m
 Each asks for sign-in from the first minute. [Setup, updates and backup](docs/install.md)
 
 ## Why it exists
-On 28 December 2026 we tested HAPI FHIR 9.0.0, a widely used open source server, with its default settings. It kept every unusual but real patient, which is right. It also kept 10 of 11 wrong records.
-
-HAPI is not broken. A server only knows the rules it has been given, and nobody had given it Nigeria's.
+A record can pass every FHIR check and still be wrong for the patient. A standard server only knows the rules it has been given, and Nigeria's are not among them. Harmattan adds them, and catches the mistake before the record reaches production.
 
 ## How it is built
 ![How Harmattan is built: five ways in, one core that checks a record against the health standard and the Nigerian rules, and one answer](docs/images/architecture.svg)

@@ -13,7 +13,7 @@
 /* On documentation pages the bar starts from the left and carries the tools */
 .public:has(.ver){display:flex;gap:10px}.public:has(.ver) nav{margin-right:auto}.public .ver{margin:0 4px 0 6px}.public .ver summary{font-size:14.5px}
 /* Notice */
-.notice{position:fixed;z-index:20;left:50%;top:30px;translate:-50% 0;width:min(916px,calc(100vw - 32px));background:light-dark(#FFF,#1C1922);border-radius:14px;padding:30px;box-shadow:0 0 0 1px var(--hair),0 14px 44px rgb(22 10 36/.24);font-size:15.5px;line-height:1.55}
+.notice{position:fixed;z-index:20;left:50%;bottom:24px;translate:-50% 0;width:min(916px,calc(100vw - 32px));background:light-dark(#FFF,#1C1922);border-radius:14px;padding:30px;box-shadow:0 0 0 1px var(--hair),0 14px 44px rgb(22 10 36/.24);font-size:15.5px;line-height:1.55}
 .notice p{margin:0 0 12px}.notice strong{font-weight:660}.acts{display:flex;justify-content:flex-end;align-items:center;gap:8px}.acts button{min-height:44px;min-width:150px;text-align:center;border-radius:22px;font-size:15px;font-weight:560}
 .acts .link{min-width:0;text-decoration:underline;text-underline-offset:.22em;margin-right:14px;color:var(--action)}.acts .yes{background:var(--action);color:var(--on-action)}.acts .yes:hover{background:color-mix(in oklab,var(--action) 86%,var(--ink))}.acts .no{box-shadow:inset 0 0 0 1px var(--action);color:var(--action)}.acts .no:hover{background:var(--haze)}
 .more{border-top:1px solid var(--hair);padding:12px 0 6px;margin-top:4px}.more .tick{display:flex;align-items:center;gap:12px;min-height:44px;margin:0;font-weight:500;cursor:pointer}.more input{width:20px;height:20px;accent-color:var(--action)}
@@ -26,6 +26,6 @@ html:not(.js) .sitebar.public{flex-wrap:wrap}html:not(.js) .public nav{order:3;f
 @media(max-width:380px){.public .ver{display:none}}
 @media(max-width:350px){.public:has(.ver){padding:0 12px!important;gap:4px}.public:has(.ver) .home svg{height:17px}.public .tool.ask,.public .tool.seek{width:34px}}
 @media(max-width:760px){.pill:not(.night){display:none}
-.notice{top:auto;bottom:12px;padding:20px;font-size:15px}.acts{flex-wrap:wrap}.acts button{flex:1;min-width:0}.acts .link{flex:0 0 100%;order:3;margin:0}}
+.notice{bottom:12px;padding:20px;font-size:15px}.acts{flex-wrap:wrap}.acts button{flex:1;min-width:0}.acts .link{flex:0 0 100%;order:3;margin:0}}
 @media(forced-colors:active){.pill,.acts button{border:1px solid ButtonText}}
 @media print{.notice{display:none!important}}

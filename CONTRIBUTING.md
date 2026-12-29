@@ -4,7 +4,7 @@ Harmattan helps health software handle real Nigerian patients. You can help with
 
 There is no agreement to sign. You keep the copyright in your work, share it under the project's Apache 2.0 licence, and [sign off](#sign-your-work) each commit.
 
-## Three rules that never bend
+## Three rules that keep patients safe
 1. **Invented patients only.** Never put a real person's record, or part of one, in code, tests, screenshots or messages. Hiding the name isn't enough.
 2. **Never quote a record back.** Reports and errors name the part, such as `birthDate`, never what it says.
 3. **"Could not check" is never a pass.**
@@ -137,7 +137,7 @@ To check Nigeria's own examples, set `CORE_EXAMPLES` to a folder of the example 
 1. **Open an issue first** for a new rule, a new library or anything large. Small fixes can come straight in.
 2. **Fork the repository** and make a branch for one change.
 3. **Commit with a sign-off:** `git commit -s`.
-4. **Open a pull request.** Say what changed, why, its source and how you tested it. Say what you didn't test.
+4. **Open a pull request.** Say what changed, why, and how it was tested.
 
 A new library needs a reason: what it does, its licence, and why we shouldn't write that part ourselves.
 
@@ -150,11 +150,8 @@ Signed-off-by: Ada Okafor <ada@example.org>
 
 Anyone named as a co-author signs off too.
 
-### Use of AI tools
-You can use them. You are responsible for all of it, so understand, test and be able to explain every line you send.
-
-- Write your commit messages, your pull request description and your comments yourself, in your own words. Don't let an AI agent write or post them for you.
-- Never name an AI tool as an author, a co-author or the one who signed off.
+### Using AI tools
+AI tools are welcome. Whoever merges a change should be able to understand it, so keep it clear and describe it in your own words, including the commit messages. The work is yours, so it carries your name rather than the tool's.
 
 `AGENTS.md` has the rules for agents.
 

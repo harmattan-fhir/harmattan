@@ -12,7 +12,7 @@ harmattan simulate https://test.example.org/fhir --test-system
 - 10.66% of 1.52 million fingerprinted records in Nigeria's HIV repository were duplicates ([study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12380403/)).
 
 ## What a standard server does
-We tried these cases on HAPI FHIR 9.0.0, a common open-source server, with default settings, on 28 December 2026.
+HAPI FHIR 9.0.0, a common open-source server, with its default settings:
 
 | Case | Plain request | With the standard's safety feature |
 |---|---|---|
