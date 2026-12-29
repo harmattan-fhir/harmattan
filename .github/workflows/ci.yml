@@ -84,9 +84,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
-    # Intel, because GitHub often has no free Apple silicon Mac. apple-silicon.yml covers those.
-    runs-on: ${{ matrix.os == 'macos-15' && 'macos-15-intel' || matrix.os }}
+        os: [ubuntu-24.04, windows-2025] # mac.yml does the same on macOS
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

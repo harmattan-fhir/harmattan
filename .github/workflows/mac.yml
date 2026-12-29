@@ -1,7 +1,11 @@
-# Installs Harmattan on an Apple silicon Mac. It never holds up a merge, because GitHub often has none free:
+# Installs Harmattan on a Mac: Intel on every change, Apple silicon every Monday or by hand.
+# It is apart from ci.yml because GitHub often has no free Mac, and then cancels the job before it starts:
 # https://github.com/actions/runner-images/issues/15291
-name: apple-silicon
+name: mac
 on:
+  push:
+    branches: [main]
+  pull_request:
   schedule:
     - cron: "11 6 * * 1"
   workflow_dispatch:
@@ -9,13 +13,18 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   GOTOOLCHAIN: local
   HARMATTAN_COUNTS: "off"
 
 jobs:
   install:
-    runs-on: macos-15
+    name: install (macos-15)
+    runs-on: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'macos-15' || 'macos-15-intel' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,8 +35,7 @@ jobs:
           go-version-file: go.mod
       - name: Install, try and remove
         run: |
-          test "$(uname -m)" = arm64
-          PLATFORMS=darwin/arm64 sh deploy/release.sh 0.0.1 dist
+          sh deploy/release.sh 0.0.1 dist
           sh dist/install.sh --from dist --to "$RUNNER_TEMP/bin"
           "$RUNNER_TEMP/bin/harmattan" try
           sh dist/install.sh --uninstall --to "$RUNNER_TEMP/bin"

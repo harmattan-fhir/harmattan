@@ -227,3 +227,30 @@ func TestInstallScriptIsSafeWhenCutShort(t *testing.T) {
 		t.Error("it wrote something", left)
 	}
 }
+
+// macOS stops a program that a browser or app downloaded, so the installer says why and how to go on.
+func TestAMacCopyFromABrowser(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("only macOS marks downloaded files")
+	}
+	usb := t.TempDir()
+	for name, data := range release(t, "1.2.3") {
+		if err := os.WriteFile(filepath.Join(usb, name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	marked := filepath.Join(usb, "harmattan_1.2.3_darwin_"+runtime.GOARCH+".tar.gz")
+	if out, err := exec.Command("xattr", "-w", "com.apple.quarantine", "0083;00000000;Safari;", marked).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	m := machine{t, t.TempDir(), ""}
+	if out, err := m.run("--from", usb); err == nil || !strings.Contains(out, "xattr -d com.apple.quarantine") {
+		t.Fatalf("the installer did not explain the block: %v\n%s", err, out)
+	}
+	if out, err := exec.Command("xattr", "-d", "com.apple.quarantine", marked).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if out, err := m.run("--from", usb); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+}

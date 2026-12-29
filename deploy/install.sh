@@ -82,6 +82,9 @@ main() {
 
   tar -xzf "$work/$file" -C "$work" harmattan || stop "the archive could not be opened"
   chmod 755 "$work/harmattan"
+  if [ "$os" = darwin ] && [ -n "$from" ] && xattr -p com.apple.quarantine "$work/harmattan" >/dev/null 2>&1; then
+    stop "macOS blocks this copy because a browser or app downloaded it. Install with curl, as at the top of this script. Or, if you trust where it came from, run: xattr -d com.apple.quarantine \"$from/$file\" and try again"
+  fi
   said=$("$work/harmattan" version 2>&1) || stop "the program will not run from $to. If that disk refuses to run programs, choose another folder with --to. It said: $said"
   mv -f "$work/harmattan" "$to/harmattan"
 
