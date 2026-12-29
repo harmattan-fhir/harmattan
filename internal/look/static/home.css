@@ -5,7 +5,10 @@
 .front h3{font-weight:430;font-size:clamp(24px,2.15vw,30px);line-height:1.12;letter-spacing:-.028em;margin:0 0 14px;text-wrap:balance}
 .front .main,.front .quiet{min-height:44px;padding:0 22px;font-size:15.5px;border-radius:12px}.front .quiet{background:var(--card);box-shadow:0 0 0 1px var(--hair),0 1px 3px rgb(22 10 36/.08)}
 .hero{margin:0 var(--edge);padding:clamp(56px,6.7vw,96px) 0 clamp(200px,23vw,330px);text-align:center}.front .lead{font-size:18px;line-height:1.5;margin:22px auto 0;max-width:560px;color:var(--soft)}.go{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:26px 0 0}.lone{padding-bottom:120px}
-.first{max-width:600px;margin:30px auto 0;text-align:left}.hero .beneath{margin:12px auto 0;font-size:14.5px}
+.first{max-width:600px;margin:30px auto 0;text-align:left}
+/* Beside the short commands, so it never covers the long one. On a phone it has a row of its own. */
+.first .copy{top:auto;bottom:8px;right:8px}.first:has(.copy) pre{padding-right:20px}@media(max-width:600px){.first:has(.copy) pre{padding-bottom:56px}}
+.hero .beneath{margin:12px auto 0;font-size:14.5px}
 /* The product, as it really looks */
 .app-shot{margin:calc(-1*clamp(200px,23vw,330px) + 48px) var(--edge) 0;position:relative;border-radius:12px;overflow:hidden;background:#0F0D13;box-shadow:0 0 0 1px light-dark(rgb(30 13 48/.2),#312C3A),0 34px 70px rgb(34 14 58/.2)}.app-shot img{display:block;width:100%;height:auto}
 .part{margin:0 var(--edge);padding:104px 0 0}.mid{text-align:center}.under{margin:14px auto 0;max-width:62ch;color:var(--soft);font-size:17px}

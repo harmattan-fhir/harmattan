@@ -6,6 +6,7 @@
 .public .ends{justify-content:flex-end}.public .theme{width:36px;min-height:36px;border-radius:10px;color:var(--soft)}.public .theme:hover{color:var(--ink);background:var(--haze)}.public .theme svg{width:17px;height:17px}
 .pill{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:10px;font-size:14.5px;font-weight:560;text-decoration:none;white-space:nowrap;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 1px 3px rgb(22 10 36/.1);transition:box-shadow .15s}.pill:hover{box-shadow:0 0 0 1px var(--soft),0 1px 3px rgb(22 10 36/.1)}
 .pill.night{background:light-dark(#1E0D30,#B6A2F2);color:light-dark(#FFF,#0F0D13);box-shadow:none}.pill.night:hover{background:light-dark(#46216D,#C8B9F7)}
+.pill.repo{gap:8px;padding:0 13px 0 11px;background:light-dark(#1F2328,#25222C);color:#FFF;box-shadow:0 0 0 1px light-dark(#1F2328,#3B3745)}.pill.repo:hover{background:light-dark(#32383F,#322E3B)}.repo svg{width:17px;height:17px;fill:currentColor}
 .drop{position:relative}.drop>button{display:flex;align-items:center;gap:6px}.drop svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:1.5;transition:rotate .15s}.drop.on svg{rotate:180deg}
 .drop .list{position:absolute;left:50%;top:calc(100% - 2px);translate:-50% 0;width:212px;padding:8px;border-radius:14px;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 24px 48px rgb(22 10 36/.16);visibility:hidden;opacity:0;transition:opacity .12s,visibility .12s}
 .drop.on .list,html:not(.js) .drop:hover .list,html:not(.js) .drop:focus-within .list{visibility:visible;opacity:1}.public .list a{padding:0 12px;min-height:38px;border-radius:9px}.public .list a:hover{background:var(--haze)}
@@ -25,7 +26,7 @@ html:not(.js) .sitebar.public{flex-wrap:wrap}html:not(.js) .public nav{order:3;f
 @media(max-width:760px){:root{--bar:60px}.public:has(.ver) .pill{display:none}.public:has(.ver) .ends{gap:2px}.public:has(.ver) .home svg{height:19px}.public .ver{margin:0}.public .ver summary{padding:0 6px}.public .ver summary svg{display:none}.public .tool{box-shadow:none}}
 @media(max-width:380px){.public .ver{display:none}}
 @media(max-width:350px){.public:has(.ver){padding:0 12px!important;gap:4px}.public:has(.ver) .home svg{height:17px}.public .tool.ask,.public .tool.seek{width:34px}}
-@media(max-width:760px){.pill:not(.night){display:none}
+@media(max-width:760px){.pill:not(.night,.repo){display:none}
 .notice{bottom:12px;padding:20px;font-size:15px}.acts{flex-wrap:wrap}.acts button{flex:1;min-width:0}.acts .link{flex:0 0 100%;order:3;margin:0}}
 @media(forced-colors:active){.pill,.acts button{border:1px solid ButtonText}}
 @media print{.notice{display:none!important}}

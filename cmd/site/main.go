@@ -79,7 +79,7 @@ func main() {
 		if *source == "" {
 			return []look.Link{start}
 		}
-		return []look.Link{start, {Text: "GitHub", Href: *source, Here: true}}
+		return []look.Link{start, {Text: "Star", Href: *source, Repo: true}}
 	}}
 	files, err := s.Public()
 	if err != nil {

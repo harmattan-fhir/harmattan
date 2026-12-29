@@ -258,6 +258,22 @@ func TestHomeShowsTheFirstRun(t *testing.T) {
 	}
 }
 
+// Open source sites link to their code with GitHub's logo, and the name says where the link goes.
+func TestTheRepositoryButton(t *testing.T) {
+	s, _ := build(t, nil)
+	s.Side = func(string) []look.Link {
+		return []look.Link{{Text: "Star", Href: "https://code.example.org/harmattan", Repo: true}}
+	}
+	s.pages = nil
+	f, err := s.Public()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(f["index.html"]), `<a class="pill repo" href="https://code.example.org/harmattan" aria-label="Star Harmattan on GitHub"><svg `) {
+		t.Error("the repository button has no logo or no clear name")
+	}
+}
+
 // The published site says nothing about who uses Harmattan until there is proof to show.
 func TestNoProofUnlessGiven(t *testing.T) {
 	_, plain := build(t, nil)
