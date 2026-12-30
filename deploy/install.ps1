@@ -103,10 +103,16 @@ function Install-Harmattan {
     $began = [Diagnostics.Stopwatch]::StartNew(); $last = -1000
     [Console]::Write("$e[?25l" + (Get-Picture 0 0 0 0 $false))
     try {
-      $answer = [Net.WebRequest]::Create($url).GetResponse()
+      $ask = [Net.WebRequest]::Create($url)
+      $wait = $ask.BeginGetResponse($null, $null)
+      while (-not $wait.AsyncWaitHandle.WaitOne(100)) {
+        if ($began.Elapsed.TotalSeconds -ge 100) { $ask.Abort(); throw 'the server did not answer in 100 seconds' }
+        $n++; [Console]::Write("$e[8A" + (Get-Picture 0 0 0 $n $false))
+      }
+      $answer = $ask.EndGetResponse($wait)
       $in = $answer.GetResponseStream(); $to = [IO.File]::Create($file); $some = New-Object byte[] 65536
       do {
-        # Waiting in short steps keeps the dust moving, and lets Ctrl+C through, on a slow line.
+        # Short waits, here and above, keep the dust moving and let Ctrl+C through.
         $read = $in.ReadAsync($some, 0, $some.Length)
         while (-not $read.Wait(100)) { $n++; [Console]::Write("$e[8A" + (Get-Picture $got $answer.ContentLength $began.Elapsed.TotalSeconds $n $false)) }
         $to.Write($some, 0, $read.Result); $got += $read.Result

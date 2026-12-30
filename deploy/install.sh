@@ -54,6 +54,7 @@ main() {
   # Work beside the final place, so the last step is one move and a power cut leaves the old copy or the new one.
   work=$(mktemp -d "$to/.harmattan-XXXXXX" 2>/dev/null) || stop "cannot write in $to. Choose a folder you own with --to"
   pid=""
+  drawing=""
   trap 'leave' EXIT
   trap 'exit 130' HUP INT TERM
 
@@ -141,12 +142,13 @@ stop() {
   exit 1
 }
 
+# show_cursor never fails, because the terminal may be gone and the folder must still be removed.
+show_cursor() { printf '\033[?25h\n' >&2 2>/dev/null || true; }
+
 # leave stops a download that is still running, shows the cursor again and removes the working folder.
 leave() {
-  if [ -n "$pid" ]; then
-    kill "$pid" 2>/dev/null || true
-    printf '\033[?25h' >&2
-  fi
+  if [ -n "$pid" ]; then kill "$pid" 2>/dev/null || true; fi
+  if [ -n "$drawing" ]; then show_cursor; fi
   rm -rf "$work"
 }
 
@@ -197,6 +199,7 @@ get() {
     esac
   elif has wget; then
     say "Getting ${1##*/}"
+    case "$1" in *.tar.gz) say "On a slow connection this can take several minutes." ;; esac
     wget -q -O "$2" "$1" || stop "cannot get $1. Check the internet connection and the version. Without internet, use --from <folder>"
   else
     stop "this needs curl or wget. Install one, or copy the release files here and use --from <folder>"
@@ -220,6 +223,7 @@ fetch() {
   pid=$!
   began=$(date +%s)
   frame=0
+  drawing=yes
   printf '\033[?25l' >&2
   while kill -0 "$pid" 2>/dev/null; do
     draw "$2" ""
@@ -230,7 +234,8 @@ fetch() {
   wait "$pid" || ended=$?
   pid=""
   if [ "$ended" = 0 ]; then draw "$2" yes; fi
-  printf '\033[?25h\n' >&2
+  show_cursor
+  drawing=""
   return "$ended"
 }
 
@@ -251,7 +256,7 @@ draw() {
       if (!top) return "\033[38;5;" low "m▄\033[0m"
       return "\033[38;5;" top ";48;5;" low "m▀\033[0m"
     }
-    FNR == NR && FILENAME != "-" { if (tolower($1) == "content-length:" && $2 + 0 > 0) total = $2 + 0; next }
+    FNR == NR && FILENAME != "-" { if ($1 ~ /^HTTP\//) total = 0; if (tolower($1) == "content-length:" && $2 + 0 > 0) total = $2 + 0; next }
     { got = $5 }
     END {
       wide = 26; high = 16
