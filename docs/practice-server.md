@@ -14,6 +14,8 @@ It is the same server as `harmattan receive`, opened on its control page. `recei
 
 Both guides are drafts, so a real exchange may differ. Test against its own sandbox too when you have one.
 
+To try it without any software, open **Try it from a terminal** on the page and copy the command.
+
 ## The exchange, at `/fhir`
 - **Takes** single records, transactions and batches. A transaction is kept whole or not at all.
 - **Versions** every record (ETag). A change made from an old version is refused (`If-Match`, 412).
@@ -28,7 +30,7 @@ Other software can use any IP address, `localhost`, a one-word name such as a co
 It holds 2,000 records or 64 MB, and a bundle can have 2,000 entries.
 
 ## Sign-in
-Off at first. When on, `/fhir` needs a token from `/auth/token`, which lasts 5 minutes. `/fhir/.well-known/smart-configuration` describes it.
+Off at first. When on, `/fhir` needs a token from `/auth/token`, which lasts 5 minutes. `/fhir/.well-known/smart-configuration` describes it. In the [demo](demo-clinic.md), both are under `/exchange`.
 1. **Practice password:** client `practice-app`, secret `practice-only`. It is public on purpose. Never reuse it.
 2. **Signed key**, as SMART Backend Services asks: paste your *public* key (JWK, RS384 or ES384) on the control page. The server checks the signature, who it is from and for, the time limit, and that it was not used before.
 
@@ -51,6 +53,8 @@ Each lasts for the next few requests, or until switched off.
 `harmattan practice --in-front-of http://localhost:8080/fhir --test-system` passes requests on to a system you name, with the same faults and log. Strict, sign-in and the facility list belong to that system then, so ours are off. If that system answers with links to its own address, software that follows them goes around the faults.
 
 ## Request log
+Each request is one line: when, what was asked, the kinds of record sent, the answer and how long it took. A line opens to say what the answer means, the fault that was on, each rule with its fix, and whether sending it again is safe. Requests that failed or were flagged open by themselves; when the same one is repeated, only the first does.
+
 The last 200 requests: time, kind of request, status, how long, which fault, whether it was guarded, and which rules spoke. Never an address, search value or anything a record says.
 
 ## Reset

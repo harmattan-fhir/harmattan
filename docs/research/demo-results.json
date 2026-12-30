@@ -1,0 +1,874 @@
+{
+  "passed": 104,
+  "results": [
+    {
+      "what": "An ordinary child is registered",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "A baby three days old has no name and no ID",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "NG-NAME-003"
+      ]
+    },
+    {
+      "what": "Someone uses a single name",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "NG-NAME-002"
+      ]
+    },
+    {
+      "what": "One person is registered twice, with the names swapped",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "NG-NAME-004"
+      ]
+    },
+    {
+      "what": "A digit is missing from the national ID",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-ID-001"
+      ]
+    },
+    {
+      "what": "The clinic asks the exchange who it already knows",
+      "pass": true,
+      "answer": "accept",
+      "state": "found",
+      "rules": []
+    },
+    {
+      "what": "A vaccine dose is given",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "A dose is copied from a paper card with no lot number",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "NG-VAX-005"
+      ]
+    },
+    {
+      "what": "A dose comes from an expired batch",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-VAX-002"
+      ]
+    },
+    {
+      "what": "A medicine is prescribed and handed over",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "A medicine barcode is mistyped",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-MED-001"
+      ]
+    },
+    {
+      "what": "A blood test comes back",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "A blood test comes back for the baby with no name",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "NG-NAME-003",
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "A blood test has a mistyped code",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "NG-LAB-002",
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "A child is referred to a hospital",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "An insurance claim goes to the HMO",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "An outreach team uploads 20 vaccinated children at once",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "The clinic software keeps the national ID as a number",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-ID-001"
+      ]
+    },
+    {
+      "what": "The clinic software sends the wrong state",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-PLACE-002"
+      ]
+    },
+    {
+      "what": "The clinic software writes dates day first",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-DATE-004",
+        "FHIR-004"
+      ]
+    },
+    {
+      "what": "The clinic software dates a dose before the birth",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-VAX-004"
+      ]
+    },
+    {
+      "what": "The clinic software gives one patient's medicine to another",
+      "pass": true,
+      "answer": "reject",
+      "state": "staff",
+      "rules": [
+        "NG-MED-006"
+      ]
+    },
+    {
+      "what": "The clinic software adds up a claim wrongly",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "NG-INS-004"
+      ]
+    },
+    {
+      "what": "The exchange is down, then comes back",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "The exchange is too busy to answer",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "The line drops before anything is saved",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "The exchange saves the visit, but the answer is lost",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "The answer is lost, and the clinic forgets to ask for one copy",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "An ordinary child with an ordinary dose",
+      "pass": true,
+      "answer": "accept",
+      "state": "checked",
+      "rules": []
+    },
+    {
+      "what": "A baby who has no name yet",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-NAME-001"
+      ]
+    },
+    {
+      "what": "An adult who uses one name",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-NAME-002"
+      ]
+    },
+    {
+      "what": "An unknown patient",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-NAME-003"
+      ]
+    },
+    {
+      "what": "One woman registered twice, with her names swapped and spelt differently",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-NAME-004"
+      ]
+    },
+    {
+      "what": "A patient with no ID at all",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-ID-002"
+      ]
+    },
+    {
+      "what": "Twins who share their mother's phone",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-PHONE-002"
+      ]
+    },
+    {
+      "what": "A phone number with a digit missing",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-PHONE-001"
+      ]
+    },
+    {
+      "what": "Someone who knows only their birth year",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-DATE-003"
+      ]
+    },
+    {
+      "what": "A birth year typed as 1888",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-DATE-002"
+      ]
+    },
+    {
+      "what": "A national ID with 10 digits",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-ID-001"
+      ]
+    },
+    {
+      "what": "A national ID with a letter in it",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-ID-001"
+      ]
+    },
+    {
+      "what": "An Enugu area placed in Kaduna",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-PLACE-002"
+      ]
+    },
+    {
+      "what": "A state that does not exist",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-PLACE-001",
+        "FHIR-005"
+      ]
+    },
+    {
+      "what": "A local government area that does not exist",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-PLACE-003",
+        "FHIR-005"
+      ]
+    },
+    {
+      "what": "A ward from Abuja placed in Lagos",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-PLACE-004"
+      ]
+    },
+    {
+      "what": "A child born in 2031",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-DATE-001"
+      ]
+    },
+    {
+      "what": "A date written day first",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-DATE-004",
+        "FHIR-004"
+      ]
+    },
+    {
+      "what": "An old paper card with no lot number or expiry",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-VAX-005"
+      ]
+    },
+    {
+      "what": "A vaccine given after it expired",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-VAX-002"
+      ]
+    },
+    {
+      "what": "A dose dated 2031",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-VAX-003"
+      ]
+    },
+    {
+      "what": "A dose given before the child was born",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-VAX-004"
+      ]
+    },
+    {
+      "what": "A vaccine that does not exist",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-VAX-001",
+        "FHIR-005"
+      ]
+    },
+    {
+      "what": "A third dose with no first or second",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-VAX-006"
+      ]
+    },
+    {
+      "what": "One dose written down by two clinics",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-VAX-007"
+      ]
+    },
+    {
+      "what": "A medicine prescribed and handed over the same day",
+      "pass": true,
+      "answer": "accept",
+      "state": "checked",
+      "rules": []
+    },
+    {
+      "what": "A medicine barcode number with one digit wrong",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-MED-001"
+      ]
+    },
+    {
+      "what": "A medicine handed over after it expired",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-MED-002"
+      ]
+    },
+    {
+      "what": "A medicine marked as handed over in 2031",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-MED-003"
+      ]
+    },
+    {
+      "what": "A medicine handed over in the night, with the prescription written next day",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-MED-004"
+      ]
+    },
+    {
+      "what": "A medicine with no batch number or expiry date",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-MED-005"
+      ]
+    },
+    {
+      "what": "One patient's medicine recorded against another",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-MED-006"
+      ]
+    },
+    {
+      "what": "A prescription that does not say how to take the medicine",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-MED-007"
+      ]
+    },
+    {
+      "what": "An ordinary clinic visit claimed from an HMO",
+      "pass": true,
+      "answer": "accept",
+      "state": "checked",
+      "rules": []
+    },
+    {
+      "what": "A claim made on another person's insurance",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-INS-001"
+      ]
+    },
+    {
+      "what": "Treatment after the insurance ended",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-INS-002"
+      ]
+    },
+    {
+      "what": "Nine tablets at 50 naira, claimed as 540",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-INS-003"
+      ]
+    },
+    {
+      "what": "A claim total with two digits swapped",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-INS-004"
+      ]
+    },
+    {
+      "what": "A claim written in dollars",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-INS-005"
+      ]
+    },
+    {
+      "what": "A claim line that points to a diagnosis nobody added",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-INS-006"
+      ]
+    },
+    {
+      "what": "A claim that does not say what was wrong",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-INS-007"
+      ]
+    },
+    {
+      "what": "A claim for treatment planned for 2031",
+      "pass": true,
+      "answer": "reject",
+      "state": "checked",
+      "rules": [
+        "NG-INS-008"
+      ]
+    },
+    {
+      "what": "A diagnosis written only in words",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-DIAG-001"
+      ]
+    },
+    {
+      "what": "A blood test named only in words",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-LAB-001"
+      ]
+    },
+    {
+      "what": "A blood test whose LOINC number has two digits swapped",
+      "pass": true,
+      "answer": "flag",
+      "state": "checked",
+      "rules": [
+        "NG-LAB-002",
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "A record Harmattan has no Nigerian rules for",
+      "pass": true,
+      "answer": "not_checked",
+      "state": "checked",
+      "rules": [
+        "NG-KIND-001"
+      ]
+    },
+    {
+      "what": "Registration for invented patient 1 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Vaccine dose for invented patient 2 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Medicine for invented patient 3 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Insurance claim for invented patient 4 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Blood test for invented patient 5 (seed 7)",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "Referral for invented patient 6 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Registration for invented patient 7 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Vaccine dose for invented patient 8 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Medicine for invented patient 9 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Insurance claim for invented patient 10 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Blood test for invented patient 11 (seed 7)",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "Referral for invented patient 12 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Registration for invented patient 13 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Vaccine dose for invented patient 14 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Medicine for invented patient 15 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Insurance claim for invented patient 16 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Blood test for invented patient 17 (seed 7)",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "Referral for invented patient 18 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Registration for invented patient 19 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Vaccine dose for invented patient 20 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Medicine for invented patient 21 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Insurance claim for invented patient 22 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Blood test for invented patient 23 (seed 7)",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "Referral for invented patient 24 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Registration for invented patient 25 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Vaccine dose for invented patient 26 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Medicine for invented patient 27 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Insurance claim for invented patient 28 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    },
+    {
+      "what": "Blood test for invented patient 29 (seed 7)",
+      "pass": true,
+      "answer": "flag",
+      "state": "sent",
+      "rules": [
+        "FHIR-012"
+      ]
+    },
+    {
+      "what": "Referral for invented patient 30 (seed 7)",
+      "pass": true,
+      "answer": "accept",
+      "state": "sent",
+      "rules": []
+    }
+  ],
+  "rules": "ng-national 1.0.0 + ng-immunisation 1.0.0 + ng-medicines 1.0.0 + ng-insurance 1.0.0 + ng-codes 1.0.0",
+  "rulesId": "8076999e74f3ab1c",
+  "schemaVersion": 1,
+  "tool": "harmattan 1.0.0-dev",
+  "total": 104
+}

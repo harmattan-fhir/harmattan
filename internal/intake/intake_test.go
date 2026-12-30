@@ -89,3 +89,28 @@ func TestCrowdedFilesAreRefusedEarly(t *testing.T) {
 		t.Error("took three records, two of them inside the first")
 	}
 }
+
+func TestOtherKindsOfFile(t *testing.T) {
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"a.xml": "<Patient xmlns=\"http://hl7.org/fhir\">\n<name><family value=\"Okafor\"/></name>\n<gender value=\"x\"/></Patient>",
+		"b.csv": "Surname,Sex\nOkafor,F\nBello,M\n", "pom.xml": "<project/>", "costs.csv": "item,price\npen,2\n", "notes.txt": "hello",
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, err := Paths([]string{dir})
+	if err != nil || len(b.Records) != 3 || len(b.Left) != 2 || len(b.Notes) != 1 {
+		t.Fatal(err, b.Records, b.Left, b.Notes)
+	}
+	if got := b.Docs[0].Locate([]string{"gender", "name[0].family", "birthDate"}); got[0].Line != 3 || got[1].Line != 2 || got[2].Line != 1 {
+		t.Error(got)
+	}
+	if got := b.Docs[2].Locate([]string{"name[0]"}); got[0].Line != 3 || !strings.HasSuffix(b.Records[2].Name, "b.csv, row 3") {
+		t.Error(got, b.Records[2].Name)
+	}
+	if _, err := Paths([]string{filepath.Join(dir, "costs.csv")}); err == nil {
+		t.Error("a file named by itself was skipped without a word")
+	}
+}

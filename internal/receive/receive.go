@@ -53,26 +53,29 @@ type Server struct {
 	current string
 	arrived []string // what came since the current situation began
 	store   *store
-	notes   []string
+	notes   []Note
+	from    string // who sent the request being answered
 	desk    *practice.Exchange
+	demo    func(here, root string) []look.Link
 	front   *url.URL // another test system that answers instead of this server
 	Log     io.Writer
 }
 
 // Options says how a run starts.
 type Options struct {
-	Hosts  []string // names for the page, besides this computer's own
-	Strict bool     // refuse wrong records
-	Front  *url.URL // pass requests on to this test system instead of answering them
+	Hosts  []string                            // names for the page, besides this computer's own
+	Strict bool                                // refuse wrong records
+	Menu   func(here, root string) []look.Link // set when this is the demo clinic's exchange
+	Front  *url.URL                            // pass requests on to this test system instead of answering them
 }
 
 // New prepares a run.
 func New(version string, e *engine.Engine, o Options, now time.Time) *Server {
-	return &Server{version: version, engine: e, hosts: append([]string{"127.0.0.1", "localhost", "::1"}, o.Hosts...), started: now, tasks: tasks(e.Pack), results: map[string]system.Test{}, store: newStore(), desk: practice.New(o.Strict && o.Front == nil, time.Now), front: o.Front}
+	return &Server{version: version, engine: e, hosts: append([]string{"127.0.0.1", "localhost", "::1"}, o.Hosts...), started: now, tasks: tasks(e.Pack), results: map[string]system.Test{}, store: newStore(), desk: practice.New(o.Strict && o.Front == nil, time.Now), front: o.Front, demo: o.Menu}
 }
 
-// reset forgets everything but how the run was started.
-func (s *Server) reset() {
+// Reset forgets everything but how the run was started.
+func (s *Server) Reset() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.results, s.current, s.arrived, s.store, s.notes = map[string]system.Test{}, "", nil, newStore(), nil
@@ -82,16 +85,45 @@ func (s *Server) reset() {
 // Handler serves the practice FHIR server at /fhir, and the page and its calls beside it.
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
+	s.take(func(path string, h http.Handler) { mux.Handle(path, h) })
+	mux.Handle("/", s.guard(s.Page()))
+	return web.Calm(s.Log, mux)
+}
+
+// take adds the addresses that software uses: the FHIR server and its sign-in.
+func (s *Server) take(add func(string, http.Handler)) {
 	var exchange http.Handler = http.HandlerFunc(s.fhir)
 	if s.front != nil {
 		exchange = s.pass()
 	} else {
-		mux.HandleFunc("POST /auth/token", s.desk.Token)
-		mux.HandleFunc("GET /fhir/.well-known/smart-configuration", s.desk.Discovery)
+		add("POST /auth/token", s.nearby(http.HandlerFunc(s.desk.Token)))
+		add("GET /fhir/.well-known/smart-configuration", http.HandlerFunc(s.desk.Discovery))
 	}
 	exchange = s.nearby(s.desk.Wrap("/fhir", exchange))
-	mux.Handle("/fhir", exchange)
-	mux.Handle("/fhir/", exchange)
+	add("/fhir", exchange)
+	add("/fhir/", exchange)
+}
+
+// Fault is what is switched on to go wrong, in words, or "".
+func (s *Server) Fault() string {
+	code := s.desk.State()["fault"]
+	for _, f := range practice.Faults {
+		if f.Code == code {
+			return f.Title
+		}
+	}
+	return ""
+}
+
+// Held is how many records the exchange has.
+func (s *Server) Held() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.store.count()
+}
+
+// Page serves the pages and their calls, without the guard. In the demo it takes records too.
+func (s *Server) Page() http.Handler {
 	page := http.NewServeMux()
 	look.Mount(page)
 	for _, name := range []string{"receive.js", "receive.css", "practice.js"} {
@@ -100,10 +132,15 @@ func (s *Server) Handler() http.Handler {
 			_, _ = w.Write(own(name))
 		})
 	}
+	if s.demo != nil { // records from the page and from the person's own software, beside the clinic's
+		s.take(func(path string, h http.Handler) {
+			page.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) { h.ServeHTTP(w, practice.Under(r, "/exchange")) })
+		})
+	}
 	typed := s.show("typed", "Test software that sends", "index.html", "receive.js")
 	faults := s.show("faults", "Practice exchange", "practice.html", "practice.js")
 	page.HandleFunc("GET /practice.html", faults)
-	if s.front != nil { // the situations need our own server to look at what arrived
+	if s.front != nil || s.demo != nil { // the situations need our own server to look at what arrived
 		typed = faults
 	}
 	page.HandleFunc("GET /{$}", typed)
@@ -112,7 +149,7 @@ func (s *Server) Handler() http.Handler {
 	page.HandleFunc("POST /api/test/done", act(s.state, func(in input) error { return s.done(in.Stopped) }))
 	page.HandleFunc("GET /api/practice", func(w http.ResponseWriter, _ *http.Request) { reply(w, http.StatusOK, s.controls()) })
 	page.HandleFunc("POST /api/practice", act(s.controls, s.switches))
-	page.HandleFunc("POST /api/practice/reset", act(s.controls, func(struct{}) error { s.reset(); return nil }))
+	page.HandleFunc("POST /api/practice/reset", act(s.controls, func(struct{}) error { s.Reset(); return nil }))
 	page.HandleFunc("GET /report.json", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = s.Report().JSON(w)
@@ -123,8 +160,7 @@ func (s *Server) Handler() http.Handler {
 	})
 	page.HandleFunc("GET /openapi.json", apidoc.JSON("receive"))
 	page.HandleFunc("GET /api.html", apidoc.Page("receive", s.menu("api")))
-	mux.Handle("/", s.guard(page))
-	return web.Calm(s.Log, mux)
+	return page
 }
 
 // own is one of this package's files.
@@ -137,6 +173,9 @@ func own(name string) []byte {
 }
 
 func (s *Server) menu(here string) []look.Link {
+	if s.demo != nil {
+		return s.demo("exchange", "../")
+	}
 	list := []look.Link{{Text: "Typed situations", Href: "./", Here: here == "typed"}, {Text: "Break the exchange", Href: "practice.html", Here: here == "faults"}, {Text: "API", Href: "api.html", Here: here == "api"}}
 	if s.front != nil {
 		list = list[1:]
@@ -146,6 +185,9 @@ func (s *Server) menu(here string) []look.Link {
 
 func (s *Server) show(here, title, body, script string) http.HandlerFunc {
 	p := look.Page{Title: title + " | Harmattan", Class: "app", Home: "./", Menu: s.menu(here), Body: template.HTML(own(body)), Styles: []string{"receive.css"}, Scripts: []string{script}}
+	if s.demo != nil {
+		p.Home, p.Data = "../", map[string]string{"demo": "yes"}
+	}
 	return func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_ = p.Write(w)
@@ -196,11 +238,22 @@ func act[T any](show func() any, do func(T) error) http.HandlerFunc {
 // controls is what the control page shows.
 func (s *Server) controls() any {
 	c := s.desk.State()
+	about := map[string][2]string{} // the title and the fix of each rule in the log
+	for _, e := range c["log"].([]practice.Entry) {
+		for _, code := range e.Rules {
+			r, ok := s.engine.Pack.Find(code)
+			if !ok {
+				r = s.engine.FHIR().Get(code)
+			}
+			about[code] = [2]string{r.Title, r.Fix}
+		}
+	}
+	c["rules"] = about
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	c["records"], c["notes"], c["inFrontOf"] = s.store.count(), slices.Clone(s.notes), ""
 	if s.notes == nil {
-		c["notes"] = []string{}
+		c["notes"] = []Note{}
 	}
 	if s.front != nil {
 		c["inFrontOf"] = s.front.Redacted()
@@ -278,7 +331,7 @@ func (s *Server) Report() *system.Report {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p := s.engine.Pack
-	rep := &system.Report{SchemaVersion: 1, Tool: "harmattan " + s.version, Pack: p.Title(), RulesID: p.ID(), Address: report.Sender, How: "typed in by a person or a script", Started: s.started.UTC().Format(time.RFC3339), Notes: slices.Clone(s.notes), Left: []string{}, Notice: report.NotACertificate}
+	rep := &system.Report{SchemaVersion: 1, Tool: "harmattan " + s.version, Pack: p.Title(), RulesID: p.ID(), Address: report.Sender, How: "typed in by a person or a script", Started: s.started.UTC().Format(time.RFC3339), Notes: s.said(), Left: []string{}, Notice: report.NotACertificate}
 	if rep.Notes == nil {
 		rep.Notes = []string{}
 	}
@@ -426,10 +479,26 @@ func (s *Server) check(got map[string][]m) []rules.Finding {
 	return out
 }
 
+// Note is something noticed about how one sender sends.
+type Note struct {
+	From string `json:"from"`
+	Text string `json:"text"`
+}
+
 func (s *Server) note(text string) {
-	if !slices.Contains(s.notes, text) {
-		s.notes = append(s.notes, text)
+	if n := (Note{s.from, text}); !slices.Contains(s.notes, n) {
+		s.notes = append(s.notes, n)
 	}
+}
+
+// said gives the notes for a report, which is about one sender.
+func (s *Server) said() (out []string) {
+	for _, n := range s.notes {
+		if !slices.Contains(out, n.Text) {
+			out = append(out, n.Text)
+		}
+	}
+	return out
 }
 
 // fhir answers the software under test, the way Nigeria's draft guide describes the national server,
@@ -443,7 +512,7 @@ func (s *Server) fhir(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.store.base = "http://" + r.Host + "/fhir/"
+	s.store.base, s.from = practice.Base(r), practice.Sender(r)
 	steps := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/fhir"), "/"), "/")
 	if last := steps[len(steps)-1]; strings.HasPrefix(last, "$submit-ngimm-") {
 		steps = steps[:len(steps)-1]
@@ -504,7 +573,7 @@ func (s *Server) fhir(w http.ResponseWriter, r *http.Request) {
 			answer(w, one.status, one.why())
 			return
 		}
-		h.Set("Location", "/fhir/"+one.location+"/_history/"+fmt.Sprint(s.store.versions[one.location]))
+		h.Set("Location", s.store.base+one.location+"/_history/"+fmt.Sprint(s.store.versions[one.location]))
 		h.Set("ETag", s.store.etag(one.location))
 		answer(w, one.status, s.store.records[one.location])
 	default:
@@ -825,7 +894,7 @@ func (s *Server) search(w http.ResponseWriter, kind string, q url.Values) {
 		list = nil
 	}
 	for _, at := range list {
-		entries = append(entries, m{"fullUrl": "/fhir/" + at, "resource": s.store.records[at], "search": m{"mode": "match"}})
+		entries = append(entries, m{"fullUrl": s.store.base + at, "resource": s.store.records[at], "search": m{"mode": "match"}})
 	}
 	if entries != nil {
 		b["entry"] = entries

@@ -2,7 +2,6 @@
 package engine
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -110,7 +109,11 @@ func (e *Engine) Check(ctx context.Context, b intake.Batch, now time.Time) []rul
 	}
 	close(next)
 	wg.Wait()
-	met := map[int]bool{} // patients already compared with what a link demands
+	type demand struct {
+		patient int
+		profile string
+	}
+	met := map[demand]string{} // what stops each patient from meeting what a link demands, or ""
 	for i, doc := range b.Docs {
 		var own *rules.Result // the bundle itself: its faults, or the national guide it names
 		if doc.Bundle {
@@ -156,16 +159,18 @@ func (e *Engine) Check(ctx context.Context, b intake.Batch, now time.Time) []rul
 					}
 				}
 			}
-			if is.Want != "" && is.Path == "Immunization.patient" {
-				if at := linked(b.Records, doc, to); at >= 0 {
-					ok, done := met[at]
+			if is.Want != "" {
+				if at := linked(b.Records, doc, to, is.Path); at >= 0 {
+					d := demand{at, is.Want}
+					lacks, done := met[d]
 					if !done {
-						ok = e.onlyExcused(ctx, b.Records[at].Data, is.Want, &results[at])
-						met[at] = ok
+						lacks = e.lacks(ctx, b.Records, doc, at, is.Want, &results[at])
+						met[d] = lacks
 					}
-					if ok {
+					if lacks == "" {
 						continue // the patient's own flag already says it
 					}
+					is.Detail += ". Look at its " + lacks
 				}
 			}
 			if r := &results[to]; !e.excused(r, is) {
@@ -229,10 +234,9 @@ func (e *Engine) guided(d map[string]any) string {
 	return ""
 }
 
-// linked finds the one patient a dose points to, held in the same document. It gives -1 when unsure.
-func linked(all []rules.Record, doc intake.Doc, dose int) int {
-	link, _ := all[dose].Data["patient"].(map[string]any)
-	ref, _ := link["reference"].(string)
+// linked finds the one patient a link points to, held in the same document. It gives -1 when unsure.
+func linked(all []rules.Record, doc intake.Doc, from int, path string) int {
+	ref := linkAt(all[from].Data, path)
 	if ref == "" {
 		return -1
 	}
@@ -248,7 +252,7 @@ func linked(all []rules.Record, doc intake.Doc, dose int) int {
 		return true
 	}
 	if inside, ok := strings.CutPrefix(ref, "#"); ok {
-		for i := dose + 1; i < len(all) && all[i].Parent == all[dose].Name; i++ {
+		for i := from + 1; i < len(all) && all[i].Parent == all[from].Name; i++ {
 			if !match(i, inside != "" && all[i].Data["id"] == inside) {
 				return -1
 			}
@@ -256,39 +260,115 @@ func linked(all []rules.Record, doc intake.Doc, dose int) int {
 		return at
 	}
 	for _, i := range doc.Entries {
-		id, _ := all[i].Data["id"].(string)
-		if !match(i, all[i].URL == ref || (id != "" && ref == "Patient/"+id)) {
+		if !match(i, answers(all[i], ref)) {
 			return -1
 		}
 	}
 	return at
 }
 
-// onlyExcused reports whether a patient misses what the guide demands only in ways we already flag.
-// When in doubt it says no, and the link stays rejected.
-func (e *Engine) onlyExcused(ctx context.Context, patient map[string]any, want string, r *rules.Result) bool {
-	as := maps.Clone(patient)
-	meta, _ := patient["meta"].(map[string]any)
+// answers reports whether a link means this record.
+func answers(r rules.Record, ref string) bool {
+	kind, _ := r.Data["resourceType"].(string)
+	id, _ := r.Data["id"].(string)
+	return r.URL == ref || (id != "" && ref == kind+"/"+id)
+}
+
+// linkAt gives the link at a place such as Appointment.participant[1].actor, or "".
+func linkAt(record map[string]any, path string) string {
+	var here any = record
+	steps := strings.Split(path, ".")
+	for _, step := range steps[1:] {
+		name, rest, many := strings.Cut(step, "[")
+		m, _ := here.(map[string]any)
+		here = m[name]
+		if many {
+			list, _ := here.([]any)
+			n, err := strconv.Atoi(strings.TrimSuffix(rest, "]"))
+			if err != nil || n < 0 || n >= len(list) {
+				return ""
+			}
+			here = list[n]
+		}
+	}
+	m, _ := here.(map[string]any)
+	ref, _ := m["reference"].(string)
+	return ref
+}
+
+// lacks names the first part that keeps a patient from what the guide demands, or "" when every part missing
+// is one we already flag. When in doubt it names the patient, and the link stays rejected.
+func (e *Engine) lacks(ctx context.Context, all []rules.Record, doc intake.Doc, at int, want string, r *rules.Result) string {
+	as := maps.Clone(all[at].Data)
+	meta, _ := as["meta"].(map[string]any)
 	if meta = maps.Clone(meta); meta == nil {
 		meta = map[string]any{}
 	}
 	meta["profile"] = []any{want}
 	as["meta"] = meta
-	raw, err := json.Marshal(as)
-	if err != nil || bytes.Contains(raw, []byte(`"reference":`)) {
-		return false // its own links cannot be followed from here
+	entry := func(url string, data map[string]any) map[string]any {
+		x := map[string]any{"resource": data}
+		if url != "" {
+			x["fullUrl"] = url
+		}
+		return x
+	}
+	// The patient's own links, such as to a clinic, are judged too, so what they point to comes along.
+	entries := []any{entry(all[at].URL, as)}
+	to := links(as, nil)
+	if len(to) > 20 {
+		return "Patient" // no ordinary patient has so many, and each costs a search
+	}
+	for _, ref := range to {
+		for _, i := range doc.Entries {
+			if i != at && answers(all[i], ref) {
+				entries = append(entries, entry(all[i].URL, all[i].Data))
+				break
+			}
+		}
+	}
+	raw, err := json.Marshal(map[string]any{"resourceType": "Bundle", "type": "collection", "entry": entries})
+	if err != nil {
+		return "Patient"
 	}
 	some := false
 	for _, is := range e.Standard.Check(ctx, raw) {
-		if e.fhir.Get(is.Code).Answer == rules.Flag {
+		if is.Code == "FHIR-011" {
+			return "Patient"
+		}
+		path, mine := strings.CutPrefix(is.Path, "Bundle.entry[0].resource")
+		if !mine || (path != "" && path[0] != '.') || e.fhir.Get(is.Code).Answer == rules.Flag {
 			continue
 		}
+		is.Part = strings.Replace(is.Part, "Bundle.entry.resource", "Patient", 1)
 		if !e.excused(r, is) {
-			return false
+			return "Patient" + path
 		}
 		some = true
 	}
-	return some
+	if !some {
+		return "Patient"
+	}
+	return ""
+}
+
+// links gathers every link in a record.
+func links(v any, found []string) []string {
+	switch v := v.(type) {
+	case map[string]any:
+		for k, x := range v {
+			if ref, ok := x.(string); ok && k == "reference" && !slices.Contains(found, ref) {
+				found = append(found, ref)
+			} else {
+				found = links(x, found)
+			}
+		}
+	case []any:
+		for _, x := range v {
+			found = links(x, found)
+		}
+	}
+	return found
 }
 
 // excused reports whether a Nigerian rule already speaks for a part that only the draft guide demands.

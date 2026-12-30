@@ -7,6 +7,7 @@ The evidence behind Harmattan's rules and design. All of it was read or run on 2
 | [Running systems](running-systems.md) | How health systems are tested and watched, and what we measured on HAPI FHIR and OpenHIM |
 | [Medicines and insurance](medicines-and-insurance.md) | What Nigerian sources say about medicines, claims and the national guides |
 | [`reality-check/`](reality-check) | 20 invented records and what HL7's checker said about each. The tests in `internal/engine` use the same records |
+| [`demo-results.json`](demo-results.json) | How each scenario in the [demo clinic](../demo-clinic.md) ended |
 | [`checker-comparison/`](checker-comparison) | The program and results behind [decision 0001](../adr/0001-standard-checker.md) |
 
 ## The reality check

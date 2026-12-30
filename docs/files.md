@@ -1,0 +1,50 @@
+# File types
+
+Harmattan reads records in the files people really keep them in.
+
+| File | What Harmattan does |
+|---|---|
+| FHIR JSON (`.json`, `.ndjson`) | Checks it as it is |
+| FHIR XML (`.xml`) | Reads the same record in FHIR's other main format, then checks it. Problems point to the line in your XML |
+| CSV and Excel (`.csv`, `.tsv`, `.xlsx`) | Reads a patient or vaccine register, makes a FHIR record from each person's rows, then checks them. Problems point to the row |
+
+In the checker, choose **Open a file**, drop a file on the page, or paste rows straight from Excel. In a terminal:
+```bash
+harmattan check register.csv
+```
+
+## Registers
+Give each person or dose its own row, with headings. This is a whole register:
+```csv
+Card No,Surname,First name,Date of birth,Sex,State,LGA,Phone,Vaccine,Date given,Batch,Expiry
+C-0412,Okafor,Adaeze,01/02/2026,F,Enugu,Aninri,08000000101,Penta 1,15/03/2026,INVENTED-1,31/12/2027
+C-0413,Bello,Musa,03/02/2026,M,Kaduna,Aninri,08000000102,BCG,04/02/2026,INVENTED-2,31/12/2027
+```
+The second row is refused: Aninri is in Enugu, not Kaduna.
+
+| About | Headings it knows, among others |
+|---|---|
+| The person | Card No, Name, Surname, First name, Middle name, Date of birth, Sex, NIN, Phone |
+| Where they live | State, LGA, Ward, Address, Village |
+| One dose in each row | Vaccine, Dose, Date given, Batch, Expiry |
+| One column for each vaccine, with the date in it | BCG, OPV 0, Penta 1, PCV 1, Rota 1, IPV 1, MR 1, Yellow fever and the others |
+
+- Titles above the headings are fine. In Excel, the first sheet with headings it knows is read.
+- Dates are read with the day first, as Nigeria writes them. Excel's own dates are read exactly.
+- Rows are joined as one person only when the card number, national ID, or full name and birth date match, and so does everything else about them.
+- Any column it can't read is named, so you know what was not checked.
+- Nothing is corrected. A date or number that makes no sense stays as it was typed, so the check finds it.
+
+This checks the register, not your software's own FHIR. To test your software, check the FHIR it sends.
+
+## Files it can't read
+| File | What to do |
+|---|---|
+| HL7 version 2, CDA | Turn it into FHIR with your integration engine, then check what comes out. That conversion is where mistakes happen |
+| PDF, photo or scan | Export the data from the software that made it, or type it into a register |
+| Older Excel (`.xls`), or one with a password | Save it as `.xlsx` or CSV |
+| FHIR in Turtle | Save it as JSON or XML |
+
+Two limits in XML: Harmattan doesn't check the order of the elements, and it refuses a file with a document type, as FHIR does.
+
+Files are read on your own computer, up to 20 MB each. Use invented patients only.

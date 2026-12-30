@@ -2,6 +2,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"encoding/json"
@@ -19,6 +20,7 @@ import (
 	"github.com/harmattan-fhir/harmattan/internal/apidoc"
 	"github.com/harmattan-fhir/harmattan/internal/engine"
 	"github.com/harmattan-fhir/harmattan/internal/feedback"
+	"github.com/harmattan-fhir/harmattan/internal/files"
 	"github.com/harmattan-fhir/harmattan/internal/intake"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
@@ -31,7 +33,7 @@ import (
 )
 
 //go:embed static
-var files embed.FS
+var static embed.FS
 
 const policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
@@ -43,6 +45,7 @@ type Config struct {
 	Counts  usage.Store
 	Desk    *shared.Desk // set for a shared install: people sign in, and what they do is written down
 	Docs    http.Handler // the documentation, at /docs/
+	Demo    http.Handler // the demo clinic and its exchange, at /clinic/ and /exchange/; never on a shared install
 	Hosts   []string     // other names a shared install is opened under
 	Log     io.Writer    // where a fault in our own code is noted; nil means nowhere
 	slots   chan struct{}
@@ -69,10 +72,11 @@ type Checked struct {
 	report.Report
 	Invented bool             `json:"invented"`
 	Lines    map[string][]int `json:"lines"`
+	Starts   []int            `json:"starts"` // the line each result's record starts on
 }
 
 // Paths lists every call, for the documentation test.
-var Paths = []string{"GET /api/situations", "POST /api/check", "GET /api/rules", "GET /api/rules/{code}", "GET /api/rules/{code}/example", "POST /api/wrong-rule", "GET /api/patients", "GET /api/counts", "DELETE /api/counts", "GET /api/history", "GET /openapi.json", "GET /api.html"}
+var Paths = []string{"GET /api/situations", "POST /api/check", "POST /api/read", "GET /api/rules", "GET /api/rules/{code}", "GET /api/rules/{code}/example", "POST /api/wrong-rule", "GET /api/patients", "GET /api/counts", "DELETE /api/counts", "GET /api/history", "GET /openapi.json", "GET /api.html"}
 
 // Handler answers the page and its calls.
 func Handler(c Config) http.Handler {
@@ -85,12 +89,22 @@ func Handler(c Config) http.Handler {
 			_, _ = w.Write(own(name))
 		})
 	}
-	mux.HandleFunc("GET /{$}", show(look.Page{Title: "Check a record | Harmattan", Class: "app", Menu: Menu("check", ""), Body: template.HTML(own("index.html")), Scripts: []string{"app.js"}}))
-	mux.HandleFunc("GET /history.html", show(look.Page{Title: "Who did what | Harmattan", Menu: Menu("history", ""), Body: template.HTML(own("history.html")), Scripts: []string{"history.js"}}))
+	menu := Menu
+	if c.Demo != nil {
+		menu = DemoMenu
+		mux.Handle("/clinic/", c.Demo)
+		mux.Handle("/exchange/", c.Demo)
+	}
+	front := look.Page{Title: "Check a record | Harmattan", Class: "app", Menu: menu("check", ""), Body: template.HTML(own("index.html")), Scripts: []string{"app.js"}}
+	if c.Docs != nil { // search and Ask AI read the documentation
+		front.Version, front.Styles, front.Scripts = look.Short(c.Version), []string{"docs.css"}, append(front.Scripts, "docs.js")
+	}
+	mux.HandleFunc("GET /{$}", Show(front))
+	mux.HandleFunc("GET /history.html", Show(look.Page{Title: "Who did what | Harmattan", Menu: menu("history", ""), Body: template.HTML(own("history.html")), Scripts: []string{"history.js"}}))
 	if c.Docs != nil {
 		mux.Handle("GET /docs/", c.Docs)
 	}
-	for i, h := range []http.HandlerFunc{c.situations, c.check, c.rules, c.rule, c.example, c.wrong, c.patients, c.counts, c.clear, c.history, apidoc.JSON("practice"), apidoc.Page("practice", Menu("api", ""))} {
+	for i, h := range []http.HandlerFunc{c.situations, c.check, c.read, c.rules, c.rule, c.example, c.wrong, c.patients, c.counts, c.clear, c.history, apidoc.JSON("practice"), apidoc.Page("practice", menu("api", ""))} {
 		mux.HandleFunc(Paths[i], h)
 	}
 	page := c.guard(c.signIn(mux))
@@ -119,7 +133,7 @@ func Calm(log io.Writer, next http.Handler) http.Handler {
 			if log != nil {
 				fmt.Fprintf(log, "Harmattan broke while answering, and gave no answer (%T). Please report it, without the record.\n", p)
 			}
-			fail(w, http.StatusInternalServerError, "Harmattan broke while answering. Nothing was checked.")
+			Fail(w, http.StatusInternalServerError, "Harmattan broke while answering. Nothing was checked.")
 		}()
 		next.ServeHTTP(w, r)
 	})
@@ -127,7 +141,7 @@ func Calm(log io.Writer, next http.Handler) http.Handler {
 
 // own is one of this package's files.
 func own(name string) []byte {
-	b, err := files.ReadFile("static/" + name)
+	b, err := static.ReadFile("static/" + name)
 	if err != nil {
 		panic("missing built-in file " + name) // a build mistake, caught by the tests
 	}
@@ -142,8 +156,16 @@ func Menu(here, root string) []look.Link {
 	}
 }
 
-func show(p look.Page) http.HandlerFunc {
-	p.Home = p.Root + "./"
+// DemoMenu also leads to the demo clinic and its exchange.
+func DemoMenu(here, root string) []look.Link {
+	return slices.Insert(Menu(here, root), 1, look.Link{Text: "Demo clinic", Href: root + "clinic/", Here: here == "clinic"}, look.Link{Text: "Exchange", Href: root + "exchange/", Here: here == "exchange"})
+}
+
+// Show answers with a page.
+func Show(p look.Page) http.HandlerFunc {
+	if p.Home == "" {
+		p.Home = p.Root + "./"
+	}
 	return func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_ = p.Write(w)
@@ -155,13 +177,17 @@ func (c Config) situations(w http.ResponseWriter, _ *http.Request) {
 	for _, s := range patients.Situations() {
 		out = append(out, situation{s.Code, s.Title, s.Area(), s.Expect, patients.AsOf.Format(time.DateOnly), s.Text()})
 	}
-	send(w, http.StatusOK, out)
+	Send(w, http.StatusOK, out)
 }
 
-// read takes a JSON body. Another website cannot send this type without asking first, and we never say yes.
-func read(w http.ResponseWriter, r *http.Request, most int64) ([]byte, bool) {
-	if r.Header.Get("Content-Type") != "application/json" {
-		fail(w, http.StatusUnsupportedMediaType, "Send it as application/json.")
+// Read takes a JSON body. Another website cannot send this type without asking first, and we never say yes.
+func Read(w http.ResponseWriter, r *http.Request, most int64) ([]byte, bool) {
+	return body(w, r, "application/json", most)
+}
+
+func body(w http.ResponseWriter, r *http.Request, kind string, most int64) ([]byte, bool) {
+	if r.Header.Get("Content-Type") != kind {
+		Fail(w, http.StatusUnsupportedMediaType, "Send it as "+kind+".")
 		return nil, false
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, most))
@@ -170,9 +196,9 @@ func read(w http.ResponseWriter, r *http.Request, most int64) ([]byte, bool) {
 	}
 	var big *http.MaxBytesError
 	if errors.As(err, &big) {
-		fail(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("That is over %d %s. Split it into smaller files.", size(most), unit(most)))
+		Fail(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("That is over %d %s. Split it into smaller files.", size(most), unit(most)))
 	} else {
-		fail(w, http.StatusBadRequest, "The record did not arrive in full. Try again.")
+		Fail(w, http.StatusBadRequest, "The record did not arrive in full. Try again.")
 	}
 	return nil, false
 }
@@ -199,10 +225,65 @@ func (c Config) day(w http.ResponseWriter, r *http.Request) (time.Time, bool) {
 	}
 	day, err := time.Parse(time.DateOnly, s)
 	if err != nil {
-		fail(w, http.StatusBadRequest, "Write asOf as year-month-day.")
+		Fail(w, http.StatusBadRequest, "Write asOf as year-month-day.")
 		return day, false
 	}
 	return day.Add(12 * time.Hour), true
+}
+
+// turn waits for a place among the few checks that run at once. done gives it back.
+func (c Config) turn(w http.ResponseWriter, r *http.Request) bool {
+	wait := time.NewTimer(patience)
+	defer wait.Stop()
+	select {
+	case c.slots <- struct{}{}:
+		return true
+	case <-wait.C:
+		_, _ = io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, intake.MaxFile)) // or a sender who is not done sees a dropped line, not this answer
+		w.Header().Set("Retry-After", "5")
+		Fail(w, http.StatusServiceUnavailable, "Too many checks at once. Try again shortly.")
+	case <-r.Context().Done(): // the reader has gone
+	}
+	return false
+}
+
+func (c Config) done() { <-c.slots }
+
+// read turns a FHIR XML file, or a register in CSV or Excel, into FHIR JSON for the page to show and check.
+func (c Config) read(w http.ResponseWriter, r *http.Request) {
+	if !c.turn(w, r) {
+		return
+	}
+	defer c.done()
+	file := intake.MaxFile
+	if c.Desk != nil {
+		file = intake.SharedFile
+	}
+	raw, ok := body(w, r, "application/octet-stream", int64(file))
+	if !ok {
+		return
+	}
+	f, err := files.Read("", raw)
+	if err != nil {
+		Fail(w, http.StatusBadRequest, "This file is "+err.Error()+".")
+		return
+	}
+	out := struct {
+		Record string   `json:"record"`
+		Note   string   `json:"note"`
+		Rows   []string `json:"rows"` // where each record came from, such as "row 3"
+	}{string(raw), f.Note, []string{}}
+	if !f.JSON {
+		all := make([][]byte, len(f.Docs))
+		for i, d := range f.Docs {
+			all[i] = d.Raw
+			if d.Label != "" {
+				out.Rows = append(out.Rows, d.Label)
+			}
+		}
+		out.Record = string(bytes.Join(all, []byte("\n")))
+	}
+	Send(w, http.StatusOK, out)
 }
 
 func (c Config) check(w http.ResponseWriter, r *http.Request) {
@@ -210,30 +291,21 @@ func (c Config) check(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	wait := time.NewTimer(patience)
-	defer wait.Stop()
-	select {
-	case c.slots <- struct{}{}:
-		defer func() { <-c.slots }()
-	case <-wait.C:
-		_, _ = io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, intake.MaxFile)) // or a sender who is not done sees a dropped line, not this answer
-		w.Header().Set("Retry-After", "5")
-		fail(w, http.StatusServiceUnavailable, "Too many checks at once. Try again shortly.")
+	if !c.turn(w, r) {
 		return
-	case <-r.Context().Done():
-		return // the reader has gone
 	}
+	defer c.done()
 	file, records := intake.MaxFile, mostRecords
 	if c.Desk != nil {
 		file, records = intake.SharedFile, intake.SharedMost
 	}
-	raw, ok := read(w, r, int64(file))
+	raw, ok := Read(w, r, int64(file))
 	if !ok {
 		return
 	}
 	b := intake.Batch{Invented: true, Most: records}
 	if err := b.Add("Your record", raw); err != nil {
-		fail(w, http.StatusBadRequest, err.Error()+".")
+		Fail(w, http.StatusBadRequest, err.Error()+".")
 		return
 	}
 	start := time.Now()
@@ -245,12 +317,30 @@ func (c Config) check(w http.ResponseWriter, r *http.Request) {
 	rep.Warning = privacy.Check(b.Records).Warning()
 	if c.Desk != nil { // an answer nobody can trace is not given
 		if err := c.Desk.Checked(who(r), c.Engine.Pack.ID(), results, c.Clock()); err != nil {
-			fail(w, http.StatusInternalServerError, "The history cannot be written, so no answer is given.")
+			Fail(w, http.StatusInternalServerError, "The history cannot be written, so no answer is given.")
 			return
 		}
 	}
 	c.Counts.Add("page", c.Version, c.Engine.Pack, results, time.Since(start), c.Clock())
-	send(w, http.StatusOK, Checked{rep, b.Invented, lines(rep, b)})
+	Send(w, http.StatusOK, Checked{rep, b.Invented, lines(rep, b), starts(results, b)})
+}
+
+// starts says where each record begins in the text that was sent. Each document is read once.
+func starts(results []rules.Result, b intake.Batch) []int {
+	at, byDoc := make([]int, len(results)), map[int][]int{}
+	for i, r := range results {
+		byDoc[r.Doc] = append(byDoc[r.Doc], i)
+	}
+	for doc, list := range byDoc {
+		paths := make([]string, len(list))
+		for j, i := range list {
+			paths[j] = results[i].Base
+		}
+		for j, spot := range b.Docs[doc].Locate(paths) {
+			at[list[j]] = spot.Line
+		}
+	}
+	return at
 }
 
 // lines says where each rule's findings are in the text that was sent. It holds positions only.
@@ -268,7 +358,7 @@ func lines(r report.Report, b intake.Batch) map[string][]int {
 }
 
 func (c Config) rules(w http.ResponseWriter, _ *http.Request) {
-	send(w, http.StatusOK, rules.Save(c.Engine.Pack, c.Engine.FHIR()))
+	Send(w, http.StatusOK, rules.Save(c.Engine.Pack, c.Engine.FHIR()))
 }
 
 func (c Config) rule(w http.ResponseWriter, r *http.Request) {
@@ -277,19 +367,19 @@ func (c Config) rule(w http.ResponseWriter, r *http.Request) {
 		one, ok = c.Engine.FHIR().Find(r.PathValue("code"))
 	}
 	if !ok {
-		fail(w, http.StatusNotFound, "There is no rule with that code.")
+		Fail(w, http.StatusNotFound, "There is no rule with that code.")
 		return
 	}
-	send(w, http.StatusOK, one)
+	Send(w, http.StatusOK, one)
 }
 
 func (c Config) example(w http.ResponseWriter, r *http.Request) {
 	doc, err := feedback.Start(c.Engine, r.PathValue("code"))
 	if err != nil {
-		fail(w, http.StatusNotFound, "There is no rule with that code.")
+		Fail(w, http.StatusNotFound, "There is no rule with that code.")
 		return
 	}
-	send(w, http.StatusOK, doc)
+	Send(w, http.StatusOK, doc)
 }
 
 func (c Config) wrong(w http.ResponseWriter, r *http.Request) {
@@ -297,22 +387,22 @@ func (c Config) wrong(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	raw, ok := read(w, r, 128<<10)
+	raw, ok := Read(w, r, 128<<10)
 	if !ok {
 		return
 	}
 	var in feedback.Input
 	if json.Unmarshal(raw, &in) != nil {
-		fail(w, http.StatusBadRequest, "That is not valid JSON.")
+		Fail(w, http.StatusBadRequest, "That is not valid JSON.")
 		return
 	}
 	out, err := feedback.Write(r.Context(), c.Version, c.Engine, in, now)
 	if err != nil {
 		say := err.Error()
-		fail(w, http.StatusBadRequest, strings.ToUpper(say[:1])+say[1:]+".")
+		Fail(w, http.StatusBadRequest, strings.ToUpper(say[:1])+say[1:]+".")
 		return
 	}
-	send(w, http.StatusOK, out)
+	Send(w, http.StatusOK, out)
 }
 
 func (c Config) patients(w http.ResponseWriter, r *http.Request) {
@@ -325,36 +415,36 @@ func (c Config) patients(w http.ResponseWriter, r *http.Request) {
 		seed, bad = strconv.ParseUint(s, 10, 64)
 	}
 	if err != nil || bad != nil || n < 1 || n > 1000 {
-		fail(w, http.StatusBadRequest, "Ask for n from 1 to 1000, and a whole number as the seed.")
+		Fail(w, http.StatusBadRequest, "Ask for n from 1 to 1000, and a whole number as the seed.")
 		return
 	}
 	raw, err := patients.Bundle(n, seed)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "The patients could not be made.")
+		Fail(w, http.StatusInternalServerError, "The patients could not be made.")
 		return
 	}
-	send(w, http.StatusOK, json.RawMessage(raw))
+	Send(w, http.StatusOK, json.RawMessage(raw))
 }
 
 func (c Config) counts(w http.ResponseWriter, _ *http.Request) {
 	got, err := c.Counts.Read()
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "The usage counts cannot be read.")
+		Fail(w, http.StatusInternalServerError, "The usage counts cannot be read.")
 		return
 	}
-	send(w, http.StatusOK, got)
+	Send(w, http.StatusOK, got)
 }
 
 func (c Config) clear(w http.ResponseWriter, r *http.Request) {
 	if c.Desk != nil {
 		if err := c.Desk.Did(who(r), "cleared the counts", c.Clock()); err != nil {
-			fail(w, http.StatusInternalServerError, "The history cannot be written, so nothing was cleared.")
+			Fail(w, http.StatusInternalServerError, "The history cannot be written, so nothing was cleared.")
 			return
 		}
 	}
 	if c.Counts.Path() != "" {
 		if err := c.Counts.Clear(); err != nil {
-			fail(w, http.StatusInternalServerError, "The usage counts cannot be cleared.")
+			Fail(w, http.StatusInternalServerError, "The usage counts cannot be cleared.")
 			return
 		}
 	}
@@ -369,7 +459,14 @@ func (c Config) guard(next http.Handler) http.Handler {
 			host = strings.Trim(r.Host, "[]")
 		}
 		if host != "127.0.0.1" && host != "localhost" && host != "::1" && !slices.Contains(c.Hosts, host) {
-			fail(w, http.StatusForbidden, "Harmattan only answers on localhost.")
+			const why = "Harmattan only answers on localhost."
+			if strings.HasPrefix(r.URL.Path, "/exchange/fhir") { // software there expects a FHIR answer
+				w.Header().Set("Content-Type", "application/fhir+json")
+				w.WriteHeader(http.StatusForbidden)
+				_ = json.NewEncoder(w).Encode(map[string]any{"resourceType": "OperationOutcome", "issue": []any{map[string]any{"severity": "error", "code": "forbidden", "details": map[string]any{"text": why}}}})
+				return
+			}
+			Fail(w, http.StatusForbidden, why)
 			return
 		}
 		Secure(w.Header())
@@ -392,11 +489,11 @@ func (c Config) signIn(next http.Handler) http.Handler {
 		role := c.Desk.Who(name, pass)
 		if role == "" {
 			w.Header().Set("WWW-Authenticate", `Basic realm="Harmattan", charset="UTF-8"`)
-			fail(w, http.StatusUnauthorized, "Sign in with the name and password you were given.")
+			Fail(w, http.StatusUnauthorized, "Sign in with the name and password you were given.")
 			return
 		}
 		if role != shared.Manager && (r.URL.Path == "/api/history" || r.URL.Path == "/api/counts") {
-			fail(w, http.StatusForbidden, "Only a manager can see this.")
+			Fail(w, http.StatusForbidden, "Only a manager can see this.")
 			return
 		}
 		w.Header().Set("X-Harmattan-Role", role) // the page shows managers a link to the history
@@ -406,15 +503,15 @@ func (c Config) signIn(next http.Handler) http.Handler {
 
 func (c Config) history(w http.ResponseWriter, _ *http.Request) {
 	if c.Desk == nil {
-		fail(w, http.StatusNotFound, "Only a shared install keeps history.")
+		Fail(w, http.StatusNotFound, "Only a shared install keeps history.")
 		return
 	}
 	list, broken, err := c.Desk.History(500)
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "The history cannot be read.")
+		Fail(w, http.StatusInternalServerError, "The history cannot be read.")
 		return
 	}
-	send(w, http.StatusOK, map[string]any{"events": list, "unreadable": broken})
+	Send(w, http.StatusOK, map[string]any{"events": list, "unreadable": broken})
 }
 
 // Secure sets the headers every page of ours carries.
@@ -426,12 +523,14 @@ func Secure(h http.Header) {
 	h.Set("Cache-Control", "no-store")
 }
 
-func send(w http.ResponseWriter, status int, v any) {
+// Send answers with JSON.
+func Send(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v) // the reader has gone; nobody is left to tell
 }
 
-func fail(w http.ResponseWriter, status int, msg string) {
-	send(w, status, map[string]string{"error": msg})
+// Fail answers with what went wrong, in words of ours.
+func Fail(w http.ResponseWriter, status int, msg string) {
+	Send(w, status, map[string]string{"error": msg})
 }

@@ -34,7 +34,7 @@ func TestContract(t *testing.T) {
 		method, _, _ := strings.Cut(route, " ")
 		r := httptest.NewRequest(method, "http://localhost:4880"+path, strings.NewReader(body))
 		if method == "POST" && want != http.StatusUnsupportedMediaType {
-			r.Header.Set("Content-Type", "application/json")
+			r.Header.Set("Content-Type", map[bool]string{true: "application/octet-stream", false: "application/json"}[path == "/api/read"])
 		}
 		if want == http.StatusForbidden {
 			r.Host = "evil.example"
@@ -63,6 +63,10 @@ func TestContract(t *testing.T) {
 	saw("POST /api/check", "/api/check", "{", 400)
 	saw("POST /api/check", "/api/check", "{}", 415)
 	saw("POST /api/check", "/api/check", strings.Repeat(" ", 21<<20), 413)
+	saw("POST /api/read", "/api/read", "Surname,Sex\nOkafor,F\n", 200)
+	saw("POST /api/read", "/api/read", "%PDF", 400)
+	saw("POST /api/read", "/api/read", "{}", 415)
+	saw("POST /api/read", "/api/read", strings.Repeat(" ", 21<<20), 413)
 	saw("GET /api/rules", "/api/rules", "", 200)
 	saw("GET /api/rules/{code}", "/api/rules/NG-ID-001", "", 200)
 	saw("GET /api/rules/{code}", "/api/rules/FHIR-001", "", 200)

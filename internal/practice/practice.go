@@ -45,18 +45,32 @@ var Faults = []Fault{
 const (
 	late  = 8 * time.Second
 	never = 50 * time.Second // the server's own limit is a little longer
-	most  = 200
+	most  = 200              // for each sender, so a busy clinic never pushes out what your own app sent
 )
+
+// From is the header the demo clinic uses to say who it is. Everything else is somebody's own app.
+const From = "X-Harmattan-From"
+
+func sender(r *http.Request) string {
+	from := r.Header.Get(From)
+	r.Header.Del(From) // it is ours, and goes no further
+	if from == "clinic" {
+		return from
+	}
+	return "app"
+}
 
 // Entry is one request, without anything a record or an address says.
 type Entry struct {
 	N       int      `json:"n"`
 	At      string   `json:"at"`
+	From    string   `json:"from"` // clinic or app
 	Method  string   `json:"method"`
 	Path    string   `json:"path"`
 	Sent    string   `json:"sent"`
 	Guarded bool     `json:"guarded"` // it carried If-None-Exist or If-Match
 	Status  int      `json:"status"`  // 0 when no answer was given
+	Size    int      `json:"size"`    // in bytes
 	Millis  int64    `json:"millis"`
 	Fault   string   `json:"fault"`
 	Rules   []string `json:"rules"`
@@ -179,6 +193,14 @@ func Spoke(r *http.Request, codes ...string) {
 	}
 }
 
+// Sender says who a request came from, once Wrap has seen it.
+func Sender(r *http.Request) string {
+	if e, _ := r.Context().Value(spoken{}).(*Entry); e != nil {
+		return e.From
+	}
+	return "app"
+}
+
 // watch notes the status an answer carries.
 type watch struct {
 	http.ResponseWriter
@@ -209,7 +231,7 @@ func (x *Exchange) Wrap(base string, next http.Handler) http.Handler {
 			return
 		}
 		start := x.now()
-		e := &Entry{At: start.UTC().Format(time.RFC3339), Method: verb(r.Method), Path: place(strings.TrimPrefix(r.URL.Path, base)), Guarded: r.Header.Get("If-None-Exist") != "" || r.Header.Get("If-Match") != "", Rules: []string{}}
+		e := &Entry{From: sender(r), At: start.UTC().Format(time.RFC3339), Method: verb(r.Method), Path: place(strings.TrimPrefix(r.URL.Path, base)), Guarded: r.Header.Get("If-None-Exist") != "" || r.Header.Get("If-Match") != "", Rules: []string{}}
 		see := &watch{ResponseWriter: w}
 		defer func() {
 			e.Status, e.Millis = see.status, x.now().Sub(start).Milliseconds()
@@ -227,6 +249,7 @@ func (x *Exchange) Wrap(base string, next http.Handler) http.Handler {
 				say(see, http.StatusBadRequest, "structure", "That is not the shape of a health record.")
 				return
 			}
+			e.Size = len(raw)
 			e.describe(raw)
 			r.Body = io.NopCloser(bytes.NewReader(raw))
 		}
@@ -274,8 +297,17 @@ func (x *Exchange) add(e Entry) {
 	defer x.mu.Unlock()
 	x.n++
 	e.N = x.n
-	if x.log = append(x.log, e); len(x.log) > most {
-		x.log = slices.Delete(x.log, 0, len(x.log)-most)
+	x.log = append(x.log, e)
+	same := func(o Entry) bool { return o.From == e.From }
+	n := 0
+	for _, o := range x.log {
+		if same(o) {
+			n++
+		}
+	}
+	if n > most {
+		i := slices.IndexFunc(x.log, same)
+		x.log = slices.Delete(x.log, i, i+1)
 	}
 }
 
@@ -286,7 +318,8 @@ func verb(s string) string {
 	return "OTHER"
 }
 
-var kinds = []string{"Patient", "Immunization", "Bundle", "Organization", "Location", "Practitioner", "PractitionerRole", "Encounter", "Observation", "RelatedPerson", "Provenance", "MeasureReport", "AllergyIntolerance", "Condition"}
+var kinds = []string{"Patient", "Immunization", "Bundle", "Organization", "Location", "Practitioner", "PractitionerRole", "Encounter", "Observation", "RelatedPerson", "Provenance", "MeasureReport", "AllergyIntolerance", "Condition",
+	"Medication", "MedicationRequest", "MedicationDispense", "MedicationStatement", "MedicationAdministration", "Claim", "ClaimResponse", "Coverage", "DiagnosticReport", "ServiceRequest", "Specimen", "Procedure", "Consent", "Appointment", "Device", "DocumentReference", "Composition", "Task", "CarePlan", "EpisodeOfCare", "QuestionnaireResponse"}
 
 func kind(s string) string {
 	if slices.Contains(kinds, s) {

@@ -1,4 +1,10 @@
-.connect{flex-wrap:wrap}.connect code{background:var(--haze);border-radius:6px;padding:8px 12px;font-size:14px;overflow-wrap:anywhere}
+.step{margin:26px 0 34px}.step h2{margin:0 0 12px;font-size:20px}.step>details summary,.source details summary,.signed details summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:560}
+.choose{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--haze);width:fit-content;max-width:100%}.choose [role=tab]{min-height:40px;padding:6px 16px;border-radius:9px;font-size:15px;font-weight:560;color:var(--soft);background:none}.choose [role=tab]:hover{color:var(--ink)}.choose [role=tab][aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}.choose [hidden]{display:none}.choose .many{display:inline-block;margin-left:8px;min-width:24px;padding:0 7px;border-radius:12px;background:color-mix(in oklab,var(--ink) 9%,transparent);font-size:13px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums}@media(max-width:760px){.choose{width:auto}.choose [role=tab]{flex:1 1 auto;padding:6px 8px;text-align:center}}
+.source{padding:16px 0 0}.source p{margin:0 0 12px;max-width:68ch}.source label{font-weight:400;color:var(--soft);font-size:15px;margin:0 0 8px}.source textarea{min-height:210px;font:13.5px/1.6 var(--mono)}.source .bar{margin:12px 0 0}
+.live,.address{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.live span[role]{flex:1 1 260px;min-height:1.5em}.address code{flex:1 1 280px;background:var(--haze);border-radius:9px;padding:11px 14px;font-size:14.5px;overflow-wrap:anywhere}
+.step .code pre{white-space:pre-wrap;overflow-wrap:anywhere;padding-right:84px}#reply .cause{border:0;padding:14px 0 0;margin:0}
+.state{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;margin:0 0 14px;border-radius:12px;background:color-mix(in oklab,var(--tone) 10%,var(--bg));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--tone) 34%,var(--bg))}.state.accept{--tone:var(--accept)}.state.flag{--tone:var(--flag)}.state .shape{width:18px;height:18px;flex:none;margin-top:3px}.state p{margin:0;line-height:1.5}
+.traffic{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-bottom:12px}.traffic h2{margin:0}.traffic small{font-size:15px;font-weight:440;color:var(--soft);margin-left:4px}.traffic .tally{flex:1;border:0;padding:0}#log .cols{top:-22px}@media(max-width:760px){.traffic .tally{order:3;flex:0 0 100%}.traffic h2{flex:1}}#log{--cols:82px minmax(110px,170px) minmax(0,1fr) 176px 70px}#log .who{font:600 13.5px/1.6 var(--mono);background:none;padding:0}
 .status{align-items:center}.status strong{color:var(--ink)}.status .quiet{min-height:36px;padding:4px 12px}
 .ask{font-size:19px;max-width:52ch;margin:8px 0 20px}#now h2{font-size:26px;font-weight:600;letter-spacing:-.02em}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;max-width:900px}
@@ -12,9 +18,9 @@
 .bar{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 0}.said{font-size:18px;max-width:56ch}
 #now .cause{border:0;padding:0}#now .cause h2{margin:0 0 10px}
 #notes{padding-left:20px;max-width:68ch}#notes:empty{display:none}
-.controls{padding:16px 14px 28px!important}.controls h3{padding:22px 0 4px}#faults{margin:12px -6px 0}
+.controls{padding:16px 14px 28px!important}.controls h3{padding:22px 0 6px;font-size:16px;font-weight:650;color:var(--ink)}#faults{margin:0 -6px 16px}.controls h3:first-child{padding-top:0}#own h3{padding-top:26px}.controls .about{margin:-6px 0 8px 32px;font-size:14.5px;color:var(--soft);line-height:1.45}
 .tick{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;font-weight:400;cursor:pointer}.tick input{width:20px;height:20px;accent-color:var(--action);flex:none;margin:0}
-.gap{margin:32px 0 10px}.wide{max-width:64ch}#auth{border-top:1px solid var(--line);padding:20px 0 0;margin:24px 0 0;max-width:68ch}#auth h2{margin:0 0 8px}#auth code{overflow-wrap:anywhere}
-#log td{font-size:15px}
-@media(max-width:760px){.connect h1{flex:0 0 100%}.work.two .controls{max-height:none}}
+.gap{margin:32px 0 10px}.wide{max-width:64ch}#auth ol{padding-left:20px;margin:0 0 8px;line-height:1.6;max-width:900px}#auth li+li{margin-top:12px}#auth .code{margin:10px 0 0}#auth code{overflow-wrap:anywhere}
+@media(max-width:760px){.work.two .controls{max-height:none}}
 .status a{display:inline-flex;align-items:center;min-height:32px}
+.signed{margin:16px 0 0;padding:12px 16px;border-radius:9px;background:var(--haze)}.signed p{margin:0;max-width:none}.signed ol{margin-top:6px}

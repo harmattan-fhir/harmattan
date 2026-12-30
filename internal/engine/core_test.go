@@ -107,6 +107,72 @@ func TestNigeriaCore(t *testing.T) {
 	}
 }
 
+func coreTest() obj {
+	return obj{"resourceType": "Observation", "id": "o", "meta": obj{"profile": []any{core + "ng-observation-results-laboratory-pathology"}},
+		"status": "final", "subject": obj{"reference": "Patient/p"}, "performer": []any{obj{"display": "Invented Laboratory"}},
+		"effectiveDateTime": "2025-12-01",
+		"category":          []any{obj{"coding": []any{obj{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}}}},
+		"code":              obj{"text": "Haemoglobin", "coding": []any{obj{"system": "http://loinc.org", "code": "718-7"}}},
+		"valueQuantity":     obj{"value": 11.2, "unit": "g/dL", "system": "http://unitsofmeasure.org", "code": "g/dL"}}
+}
+
+func coreMedicine() obj {
+	return obj{"resourceType": "MedicationRequest", "id": "m", "meta": obj{"profile": []any{core + "ng-medication-request"}},
+		"status": "active", "intent": "order", "subject": obj{"reference": "Patient/p"}, "authoredOn": "2025-12-01",
+		"medicationReference": obj{"reference": "Medication/x"}, "requester": obj{"display": "Invented Nurse"},
+		"dosageInstruction": []any{obj{"text": "One tablet, three times a day, for 3 days"}}}
+}
+
+// Whatever is recorded for a baby with no name, or a person with no ID or one name, is as usable as they are.
+func TestCareFollowsItsPatient(t *testing.T) {
+	change := func(f func(p obj)) obj {
+		p := corePatient()
+		f(p)
+		return p
+	}
+	people := map[string]obj{
+		"no name":      change(func(p obj) { delete(p, "name") }),
+		"no ID":        change(func(p obj) { delete(p, "identifier") }),
+		"one name":     change(func(p obj) { p["name"] = []any{obj{"family": "Invented"}} }),
+		"no guide":     change(func(p obj) { delete(p, "name"); delete(p["meta"].(obj), "profile") }),
+		"at a clinic":  change(func(p obj) { delete(p, "name"); p["managingOrganization"] = obj{"reference": "Organization/x"} }),
+		"named doctor": change(func(p obj) { delete(p, "name"); p["generalPractitioner"] = []any{obj{"display": "Invented Doctor"}} }),
+	}
+	alert := coreFlag()
+	alert["author"] = obj{"reference": "Patient/p"}
+	for who, p := range people {
+		for what, r := range map[string]obj{"a blood test": coreTest(), "a prescription": coreMedicine(), "an alert, by the patient": alert, "a dose": coreDose()} {
+			res := check(t, inBundle(p, r))
+			if got := worst(res); got != rules.Flag {
+				t.Errorf("%s for a patient with %s: %s %+v", what, who, got, res)
+			}
+		}
+	}
+
+	// A patient who is wrong still stops what points to them, and the answer says where to look.
+	for name, x := range map[string]struct {
+		patient obj
+		where   string
+	}{
+		"a part the guide needs": {change(func(p obj) {
+			delete(p, "name")
+			delete(p["meta"].(obj), "lastUpdated")
+			delete(p["meta"].(obj), "profile")
+		}), "Patient.meta"},
+		"an ID in another guide's style": {change(func(p obj) {
+			delete(p["meta"].(obj), "profile")
+			p["identifier"] = []any{obj{"system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs", "value": "00000000001",
+				"type": obj{"coding": []any{obj{"system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs", "code": "NIN"}}}}}
+		}), "Patient.identifier"},
+	} {
+		res := check(t, inBundle(x.patient, coreTest()))
+		said := slices.ContainsFunc(res[1].Findings, func(f rules.Finding) bool { return f.Code == "FHIR-007" && strings.Contains(f.Detail, x.where) })
+		if res[1].Answer != rules.Reject || !said {
+			t.Errorf("%s: %+v", name, res[1])
+		}
+	}
+}
+
 // Nigeria renamed its vaccine list in December 2026. The refusal must say so, or nobody could guess the fix.
 func TestRenamedList(t *testing.T) {
 	d := coreDose()

@@ -276,6 +276,10 @@ func TestADoseFollowsItsPatient(t *testing.T) {
 		"its own links": {func(b, _ map[string]any) {
 			unnamed(b)
 			b["managingOrganization"] = map[string]any{"reference": "Organization/x"}
+		}, false},
+		"its own link is wrong": {func(b, _ map[string]any) {
+			unnamed(b)
+			b["managingOrganization"] = map[string]any{"reference": "Immunization/d"}
 		}, true},
 		"a lying link": {func(_, d map[string]any) {
 			d["patient"] = map[string]any{"reference": "Patient/zz among choices: " + guide + "Patient"}

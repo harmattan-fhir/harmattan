@@ -53,6 +53,7 @@ if (finder) {
   };
   document.querySelectorAll("kbd[data-key]").forEach((k) => { k.textContent = (mac ? "\u2318" : "Ctrl ") + k.dataset.key; });
   document.querySelectorAll("[data-open]").forEach((b) => { b.hidden = false; b.onclick = () => { const m = b.closest("details"); if (m) m.open = false; if (b.hasAttribute("aria-expanded") && !asker.hidden) dock(false); else open($(b.dataset.open), b.dataset.page === undefined ? null : here()); }; });
+  addEventListener("ask-about", (e) => { $("question").value = ""; open(asker, e.detail); });
   finder.querySelector(".shut").onclick = () => finder.close(); finder.onclick = (e) => { if (e.target === finder) finder.close(); };
   asker.querySelector(".shut").onclick = () => dock(false); asker.addEventListener("keydown", (e) => { if (e.key === "Escape") dock(false); });
   document.addEventListener("keydown", (e) => { if (!(mac ? e.metaKey : e.ctrlKey) || e.shiftKey || e.altKey) return; const d = { k: finder, i: asker }[e.key.toLowerCase()]; if (!d) return; e.preventDefault(); if (d === finder && finder.open) finder.close(); else if (d === asker && !asker.hidden) dock(false); else open(d); });

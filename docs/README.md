@@ -6,8 +6,10 @@ The same pages, with search and examples you can run, open in your browser with 
 | Page | Read it to |
 |---|---|
 | [Quick start](start.md) | Run your first check |
+| [Demo clinic](demo-clinic.md) | See Harmattan at work in a pretend clinic |
 | [Install and deploy](install.md) | Install it, put it on a server, update it, or fix an install |
 | [What the answers mean](answers.md) | Know what to do with accept, flag, reject and not fully checked |
+| [File types](files.md) | Check JSON, XML, CSV and Excel files |
 | [Exercises](exercises/README.md) | Learn FHIR on Nigerian records |
 
 ## Test your software

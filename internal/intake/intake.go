@@ -10,9 +10,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/harmattan-fhir/harmattan/internal/files"
 	"github.com/harmattan-fhir/harmattan/internal/privacy"
 	"github.com/harmattan-fhir/harmattan/internal/rules"
 )
@@ -34,7 +36,9 @@ type Batch struct {
 	Docs     []Doc
 	Places   []Place // where each record sits
 	Invented bool
-	Most     int // the most records to take; 0 means MaxRecords
+	Most     int      // the most records to take; 0 means MaxRecords
+	Notes    []string // what a person should know about how a file was read
+	Left     []string // files in a folder that hold no health records
 }
 
 // Place is a record's document and its path inside it.
@@ -52,6 +56,8 @@ type Doc struct {
 	Bundle  bool
 	First   int   // the record, when it is not a bundle
 	Entries []int // the record for each entry of a bundle
+
+	lines func(see func(path string, line int)) // for one made from another kind of file: where its parts came from
 }
 
 // Paths reads files and folders. Links and special files are never followed.
@@ -68,7 +74,7 @@ func Paths(paths []string) (Batch, error) {
 				return fmt.Errorf("cannot open %s", Clean(path))
 			}
 			ext := strings.ToLower(filepath.Ext(path))
-			if e.IsDir() || (info.IsDir() && ext != ".json" && ext != ".ndjson") {
+			if e.IsDir() || (info.IsDir() && !slices.Contains(Kinds, ext)) {
 				return nil
 			}
 			if !e.Type().IsRegular() {
@@ -91,7 +97,9 @@ func Paths(paths []string) (Batch, error) {
 				name = filepath.Base(path)
 			}
 			had := len(b.Docs)
-			if err := b.Add(name, raw); err != nil {
+			if err := b.File(name, raw); errors.Is(err, files.ErrOther) && info.IsDir() {
+				b.Left = append(b.Left, Clean(name))
+			} else if err != nil {
 				return err
 			}
 			for i := range b.Docs[had:] {
@@ -104,6 +112,39 @@ func Paths(paths []string) (Batch, error) {
 		}
 	}
 	return b, nil
+}
+
+// Kinds are the files looked for in a folder.
+var Kinds = []string{".json", ".ndjson", ".xml", ".csv", ".tsv", ".xlsx"}
+
+// File is Add for a file of any kind Harmattan reads: FHIR in JSON or XML, or a register in CSV or Excel.
+func (b *Batch) File(name string, raw []byte) error {
+	if len(raw) > MaxFile {
+		return b.Add(name, raw) // which refuses it
+	}
+	f, err := files.Read(name, raw)
+	if err != nil {
+		return fmt.Errorf("%s is %w", Clean(name), err)
+	}
+	if f.JSON {
+		return b.Add(name, raw)
+	}
+	if f.Note != "" {
+		b.Notes = append(b.Notes, Clean(name)+": "+f.Note)
+	}
+	for _, d := range f.Docs {
+		label, had := name, len(b.Docs)
+		if d.Label != "" {
+			label += ", " + d.Label
+		}
+		if err := b.Add(label, d.Raw); err != nil {
+			return err
+		}
+		for i := range b.Docs[had:] {
+			b.Docs[had+i].lines = d.Lines
+		}
+	}
+	return nil
 }
 
 // Add reads one JSON document, a bundle, or many records one after another.

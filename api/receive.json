@@ -1535,6 +1535,7 @@
      "log",
      "records",
      "notes",
+     "rules",
      "inFrontOf"
     ],
     "properties": {
@@ -1580,9 +1581,35 @@
      "notes": {
       "type": "array",
       "items": {
-       "type": "string"
+       "type": "object",
+       "required": [
+        "from",
+        "text"
+       ],
+       "properties": {
+        "from": {
+         "type": "string",
+         "enum": [
+          "clinic",
+          "app"
+         ]
+        },
+        "text": {
+         "type": "string"
+        }
+       }
       },
-      "description": "Things noticed about how your software sends."
+      "description": "Things noticed about how each sender sends."
+     },
+     "rules": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "description": "For each rule named in the log, its title and its fix."
      },
      "inFrontOf": {
       "type": "string",
@@ -1617,11 +1644,13 @@
     "required": [
      "n",
      "at",
+     "from",
      "method",
      "path",
      "sent",
      "guarded",
      "status",
+     "size",
      "millis",
      "fault",
      "rules"
@@ -1634,6 +1663,14 @@
      "at": {
       "type": "string",
       "description": "UTC time."
+     },
+     "from": {
+      "type": "string",
+      "enum": [
+       "clinic",
+       "app"
+      ],
+      "description": "Who sent it: the demo clinic or an app of yours."
      },
      "method": {
       "type": "string"
@@ -1653,6 +1690,11 @@
      "status": {
       "type": "integer",
       "description": "0 when no answer was given."
+     },
+     "size": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "In bytes."
      },
      "millis": {
       "type": "integer",

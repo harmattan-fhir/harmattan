@@ -101,6 +101,23 @@ Each has a first vaccine dose. The same seed gives the same children.
 | 400 | Error | A number is out of range. |
 | 403 | Error | The page was opened under another name. It only answers as localhost. |
 
+### Read another kind of file
+`POST /api/read`
+
+Turns a FHIR XML file, or a patient or vaccine register in CSV or Excel, into FHIR JSON that you can look at and check. A mistake in the file stays in the record. Up to 20 MB, or 5 MB on a shared install.
+
+Send: binary as application/octet-stream
+
+| Status | Gives | Meaning |
+|---|---|---|
+| 200 | object | The FHIR JSON, as one text: one record, a Bundle, or many one after another. |
+| 400 | Error | It is a kind of file Harmattan does not read, or it is damaged. The error says what to do. |
+| 403 | Error | The page was opened under another name. It only answers as localhost. |
+| 413 | Error | Over 20 MB, or 5 MB on a shared install. |
+| 415 | Error | Not application/octet-stream. |
+| 500 | Error | A shared install could not write its history, or Harmattan broke, so no answer is given. |
+| 503 | Error | Too many checks at once. Try again after the time in Retry-After. |
+
 ### List the rules in use
 `GET /api/rules`
 
@@ -210,6 +227,7 @@ Send: WrongRule as application/json
 | `rulesId` | string | always | Changes when any rule or list changes. |
 | `schemaVersion` | 1 | always |  |
 | `standard` | string | always |  |
+| `starts` | list of integer | always | For each result, the line of the text you sent that its record starts on. |
 | `tool` | string | always |  |
 | `totals` | Totals | always |  |
 | `warning` | string | sometimes | Only there when the records may be about real people. It is a guess and can miss some. |
@@ -703,8 +721,9 @@ Send: Record as application/fhir+json
 | `inFrontOf` | string | always | The test system requests pass on to, or empty. |
 | `left` | integer | always | Requests it still has to run. 0 means until switched off. |
 | `log` | list of Request | always | The last 200 requests, newest first. |
-| `notes` | list of string | always | Things noticed about how your software sends. |
+| `notes` | list of object | always | Things noticed about how each sender sends. |
 | `records` | integer | always | Records held, without the facility list. |
+| `rules` | object | always | For each rule named in the log, its title and its fix. |
 | `signIn` | boolean | always | Requests need a token. |
 | `strict` | boolean | always | Wrong records are refused. |
 
@@ -738,6 +757,7 @@ Send: Record as application/fhir+json
 |---|---|---|---|
 | `at` | string | always | UTC time. |
 | `fault` | string | always |  |
+| `from` | string | always | One of clinic, app. Who sent it: the demo clinic or an app of yours. |
 | `guarded` | boolean | always | It carried If-None-Exist or If-Match. |
 | `method` | string | always |  |
 | `millis` | integer | always |  |
@@ -745,6 +765,7 @@ Send: Record as application/fhir+json
 | `path` | string | always | The kind of record, never its id. |
 | `rules` | list of string | always | Rules that spoke about what was sent. |
 | `sent` | string | always | Kinds and numbers, such as transaction: 1 Patient, 1 Immunization. |
+| `size` | integer | always | In bytes. |
 | `status` | integer | always | 0 when no answer was given. |
 
 **SignIn.** Where and how to sign in, as SMART asks.

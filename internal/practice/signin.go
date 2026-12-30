@@ -1,6 +1,7 @@
 package practice
 
 import (
+	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -20,8 +21,8 @@ import (
 
 // The practice sign-in. The secret is public on purpose: it guards invented records only.
 const (
-	client = "practice-app"
-	secret = "practice-only"
+	Client = "practice-app"
+	Secret = "practice-only"
 	life   = 5 * time.Minute // SMART Backend Services asks for no longer, for tokens and for signed requests
 	jwtUse = "urn:ietf:params:oauth:client-assertion-type:jwt-bearer"
 )
@@ -87,7 +88,7 @@ func (k *key) signed(text string, sig []byte) bool {
 }
 
 // proven checks a signed request. It gives the reason it fails, or "".
-func (d *desk) proven(token, host string, now time.Time) string {
+func (d *desk) proven(token, host, folder string, now time.Time) string {
 	if d.key == nil {
 		return "No public key was added on the control page."
 	}
@@ -117,8 +118,8 @@ func (d *desk) proven(token, host string, now time.Time) string {
 	if !d.key.signed(part[0]+"."+part[1], raw[2]) {
 		return "The signature does not match the key on the control page."
 	}
-	if body.Iss != client || body.Sub != client {
-		return "iss and sub must both be " + client + "."
+	if body.Iss != Client || body.Sub != Client {
+		return "iss and sub must both be " + Client + "."
 	}
 	to := false
 	list, ok := body.Aud.([]any)
@@ -128,7 +129,7 @@ func (d *desk) proven(token, host string, now time.Time) string {
 	for _, a := range list {
 		s, _ := a.(string)
 		u, err := url.Parse(s)
-		to = to || (err == nil && u.Host == host && u.Path == "/auth/token")
+		to = to || (err == nil && u.Host == host && u.Path == folder+"/auth/token")
 	}
 	if !to {
 		return "aud must be this token address."
@@ -149,6 +150,21 @@ func (d *desk) proven(token, host string, now time.Time) string {
 	d.used[body.Jti] = exp
 	return ""
 }
+
+type under struct{}
+
+// Under marks a request to an exchange that is in a folder, because it shares an address with the checker.
+func Under(r *http.Request, name string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), under{}, name))
+}
+
+func folder(r *http.Request) string {
+	s, _ := r.Context().Value(under{}).(string)
+	return s
+}
+
+// Base is the address of the FHIR server a request came to, ending in /.
+func Base(r *http.Request) string { return "http://" + r.Host + folder(r) + "/fhir/" }
 
 // Token answers POST /auth/token.
 func (x *Exchange) Token(w http.ResponseWriter, r *http.Request) {
@@ -186,15 +202,15 @@ func (x *Exchange) Token(w http.ResponseWriter, r *http.Request) {
 	why := ""
 	if f.Get("client_assertion_type") != "" || f.Get("client_assertion") != "" {
 		if why = "client_assertion_type must be " + jwtUse + "."; f.Get("client_assertion_type") == jwtUse {
-			why = x.auth.proven(f.Get("client_assertion"), r.Host, now)
+			why = x.auth.proven(f.Get("client_assertion"), r.Host, folder(r), now)
 		}
 	} else {
 		id, pass, ok := r.BasicAuth()
 		if !ok {
 			id, pass = f.Get("client_id"), f.Get("client_secret")
 		}
-		if id != client || subtle.ConstantTimeCompare([]byte(pass), []byte(secret)) != 1 {
-			why = "The practice client is " + client + " and its secret is " + secret + "."
+		if id != Client || subtle.ConstantTimeCompare([]byte(pass), []byte(Secret)) != 1 {
+			why = "The practice client is " + Client + " and its secret is " + Secret + "."
 		}
 	}
 	if why != "" {
@@ -209,7 +225,7 @@ func (x *Exchange) Token(w http.ResponseWriter, r *http.Request) {
 // Discovery answers /.well-known/smart-configuration, which SMART software reads first.
 func (x *Exchange) Discovery(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	_ = json.NewEncoder(w).Encode(m{"token_endpoint": "http://" + r.Host + "/auth/token", "grant_types_supported": []string{"client_credentials"},
+	_ = json.NewEncoder(w).Encode(m{"token_endpoint": "http://" + r.Host + folder(r) + "/auth/token", "grant_types_supported": []string{"client_credentials"},
 		"token_endpoint_auth_methods_supported": []string{"private_key_jwt", "client_secret_basic", "client_secret_post"}, "token_endpoint_auth_signing_alg_values_supported": []string{"RS384", "ES384"},
 		"scopes_supported": []string{"system/*.*"}, "capabilities": []string{"client-confidential-asymmetric", "client-confidential-symmetric", "permission-v1"}})
 }
@@ -225,7 +241,7 @@ func (x *Exchange) refuse(r *http.Request) string {
 	end, ok := x.auth.tokens[t]
 	switch {
 	case !strings.EqualFold(kind, "Bearer") || t == "":
-		return "Sign in first: ask /auth/token for a token, then send it as Authorization: Bearer."
+		return "Sign in first: ask " + folder(r) + "/auth/token for a token, then send it as Authorization: Bearer."
 	case !ok || !end.After(x.now()):
 		return "That token is wrong or has expired. Ask for a new one."
 	}

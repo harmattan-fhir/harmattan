@@ -31,7 +31,7 @@ type Issue struct {
 	Hidden string // the whole path when Path leaves out a name the sender made up; never show it
 	Part   string // for a missing part: its path without positions, such as Patient.name.given
 	Detail string
-	Want   string // for a link: what the guide demands of the record it points to
+	Want   string // for a link that may point to a patient: the profile the guide demands of them
 }
 
 // Checker is ready to check any number of documents, several at once.
@@ -137,8 +137,13 @@ func (c *Checker) Check(ctx context.Context, raw []byte) (found []Issue) {
 			if is.MessageID == "REFERENCE_TARGET_PROFILE" {
 				out.Detail = "the record it points to does not meet the guide"
 				// The link comes first in the message and is the record's own text, so read from the end.
-				if _, want, ok := lastCut(is.Diagnostics, " among choices: "); ok && guideURL.MatchString(want) {
-					out.Want = want
+				if _, choices, ok := lastCut(is.Diagnostics, " among choices: "); ok {
+					for want := range strings.SplitSeq(choices, ", ") {
+						if c.Guided(want, "Patient") {
+							out.Want = want
+							break
+						}
+					}
 				}
 			}
 		case "FHIR-006":
@@ -182,7 +187,6 @@ func lastCut(s, sep string) (before, after string, found bool) {
 }
 
 var (
-	guideURL = regexp.MustCompile(`^https://(nphcda\.gov\.ng/ig|fhir-ig\.digitalhealth\.gov\.ng)/StructureDefinition/[A-Za-z0-9-]+$`)
 	quoted   = regexp.MustCompile(`'([A-Z][A-Za-z0-9_.:\[\]-]*)'`)
 	ruleKey  = regexp.MustCompile(`\b[a-z]{2,8}-[0-9]{1,3}[a-z]?\b`)
 	position = regexp.MustCompile(`\[[0-9]+\]`)

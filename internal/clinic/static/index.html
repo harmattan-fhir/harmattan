@@ -1,0 +1,61 @@
+<noscript><p class="band">This page needs JavaScript. The command line plays the same scenarios without it: run <code>harmattan demo --check</code>.</p></noscript>
+<p class="pretend"><strong>Demo clinic simulator</strong> <span>A pretend clinic that checks every record before it sends one. Every patient is invented, and nothing leaves this computer.</span></p>
+<main id="main" class="work">
+  <section class="pane side" aria-label="Try something">
+    <header role="tablist" aria-label="Try something">
+      <button role="tab" id="tab-play" aria-controls="play" aria-selected="true">Scenarios</button>
+      <button role="tab" id="tab-people" aria-controls="people" aria-selected="false" tabindex="-1">Patients</button>
+      <button role="tab" id="tab-break" aria-controls="break" aria-selected="false" tabindex="-1">Bugs</button>
+    </header>
+    <div class="fill" id="play" role="tabpanel" aria-labelledby="tab-play">
+      <label for="who">Who it happens to</label>
+      <select id="who"><option value="usual">Adaeze Okafor, 10 months old<option value="new">A new invented patient each time</select>
+      <button class="quiet" id="all" type="button"><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M4 2.300v11.400a.6.6 0 0 0 .9.500l9.200-5.700a.6.6 0 0 0 0-1L4.900 1.800a.6.6 0 0 0-.9.500z"/><path class="off" d="M3.500 2h3v12h-3zM9.500 2h3v12h-3z"/></svg><span>Run every scenario once</span></button>
+      <div id="scenarios"></div>
+    </div>
+    <div class="fill" id="people" role="tabpanel" aria-labelledby="tab-people" hidden>
+      <form id="invent">
+        <h2>Invent patients</h2>
+        <p class="hint">Harmattan makes up the children. The same seed gives the same ones again.</p>
+        <div class="two-up">
+          <div><label for="n">How many</label><input id="n" name="n" type="number" min="1" max="50" value="10" required></div>
+          <div><label for="seed">Seed</label><input id="seed" name="seed" type="number" min="0" value="7" required></div>
+        </div>
+        <label for="does">What happens to them</label>
+        <select id="does" name="kind"><option value="mixed">A mix of everything<option value="registration">Registration<option value="vaccine">Vaccine dose<option value="medicine">Medicine handed over<option value="claim">Insurance claim<option value="lab">Blood test<option value="referral">Referral</select>
+        <button class="main">Invent them</button>
+      </form>
+      <form id="own">
+        <h2>Type your own</h2>
+        <p class="hint">Make the person up. Leave a part empty to see what happens.</p>
+        <label for="kind">What happens</label>
+        <select id="kind" name="kind"><option value="registration">Registration<option value="vaccine">Vaccine dose<option value="medicine">Medicine handed over<option value="claim">Insurance claim<option value="lab">Blood test<option value="referral">Referral<option value="twice">Registered twice<option value="lookup">Looked up at the exchange</select>
+        <div class="two-up">
+          <div><label for="given">First name</label><input id="given" name="given" value="Adaeze" maxlength="80"></div>
+          <div><label for="family">Family name</label><input id="family" name="family" value="Okafor" maxlength="80"></div>
+          <div><label for="birthDate">Birth date</label><input id="birthDate" name="birthDate" type="date"></div>
+          <div><label for="gender">Sex</label><select id="gender" name="gender"><option>female<option>male<option>unknown</select></div>
+          <div><label for="state">State</label><select id="state" name="state"><option value="EN">Enugu<option value="KD">Kaduna<option value="LA">Lagos</select></div>
+          <div><label for="lga">Local government</label><select id="lga" name="lga"><option value="en-aninri">Aninri<option value="kd-zaria">Zaria<option value="la-ikeja">Ikeja</select></div>
+          <div><label for="nin">National ID</label><input id="nin" name="nin" value="00001234567" inputmode="numeric" maxlength="20"></div>
+          <div><label for="phone">Phone</label><input id="phone" name="phone" inputmode="tel" maxlength="20"></div>
+          <div><label for="lot">Lot number</label><input id="lot" name="lot" value="INVENTED-1" maxlength="40"></div>
+          <div><label for="expiry">Expiry</label><input id="expiry" name="expiry" type="date"></div>
+        </div>
+        <button class="main">Save</button>
+      </form>
+    </div>
+    <div class="fill" id="break" role="tabpanel" aria-labelledby="tab-break" hidden>
+      <h2>Give the clinic a bug</h2>
+      <p class="hint">Each one is a mistake real software makes. It stays on until you switch it off.</p>
+      <div id="bugs"></div>
+    </div>
+  </section>
+  <section class="pane" aria-label="Clinic log">
+    <header><h1>Clinic log</h1><button class="main" id="day" type="button" title="Patients come in one after another until you pause"><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M4 2.300v11.400a.6.6 0 0 0 .9.500l9.200-5.700a.6.6 0 0 0 0-1L4.900 1.800a.6.6 0 0 0-.9.500z"/><path class="off" d="M3.500 2h3v12h-3zM9.500 2h3v12h-3z"/></svg><span>Play</span></button><button class="quiet" id="copy" type="button">Copy log</button><button class="quiet" id="clear" type="button">Clear</button></header>
+    <p class="tally" id="tally" role="status"></p>
+    <p class="tally flag" id="far" role="status" hidden><b></b><a href="../exchange/">Change it at the exchange</a></p>
+    <div class="fill entries"><div class="cols" id="cols" aria-hidden="true" hidden><span>Time</span><span>Patient</span><span>What happened</span><span>Harmattan's answer</span><span>Then</span></div>
+    <ol id="jobs" tabindex="-1"></ol></div>
+  </section>
+</main>

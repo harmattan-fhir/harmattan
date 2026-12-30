@@ -91,14 +91,25 @@ type Page struct {
 	Styles, Scripts    []string
 	Head, Body         template.HTML // written by us, never by a visitor
 	Data               map[string]string
-	Version            string // set on documentation pages, which carry search, Ask AI and the version
+	Version            string // set on the checker and documentation pages, which carry search, Ask AI and the version
 	Changes            string // where the version menu leads, when there is a changelog
+}
+
+// Short is the version readers choose by: "v1.0" for 1.0.0-dev.
+func Short(version string) string {
+	if n := strings.SplitN(version, ".", 3); len(n) == 3 {
+		return "v" + n[0] + "." + n[1]
+	}
+	return version
 }
 
 // Write sends the whole page.
 func (p Page) Write(w io.Writer) error {
 	return shell.Execute(w, map[string]any{"P": p, "Logo": template.HTML(bytes.TrimSpace(plain(Asset("logo.svg")))), "Mark": Mark()})
 }
+
+// Own marks a page body that we wrote ourselves, never one a visitor sent.
+func Own(b []byte) template.HTML { return template.HTML(b) }
 
 // Mark is the brand's mark alone, cut from the logo so that it can never differ from it.
 func Mark() template.HTML {
@@ -117,13 +128,13 @@ var shell = template.Must(template.New("page").Parse(strings.TrimSpace(`
 <!DOCTYPE html>
 <html lang="en"{{with .P.Class}} class="{{.}}"{{end}}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{.P.Title}}</title>
 {{with .P.Description}}<meta name="description" content="{{.}}">
-{{end}}<meta name="color-scheme" content="light dark"><meta name="theme-color" content="#46216D">
+{{end}}<meta name="color-scheme" content="light"><meta name="theme-color" content="#46216D">
 <link rel="icon" href="{{.P.Root}}favicon.svg" type="image/svg+xml"><link rel="preload" href="{{.P.Root}}archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{.P.Root}}tokens.css"><link rel="stylesheet" href="{{.P.Root}}app.css">{{range .P.Styles}}<link rel="stylesheet" href="{{$.P.Root}}{{.}}">{{end}}
 <script src="{{.P.Root}}theme.js"></script>{{.P.Head}}</head>
 <body{{range $k, $v := .P.Data}} data-{{$k}}="{{$v}}"{{end}}><a class="skip" href="#main">Skip to the content</a>
 <header class="sitebar{{if .P.Side}} public{{end}}"><a class="home" href="{{.P.Home}}">{{.Logo}}</a>{{if .P.Version}}{{if .P.Changes}}<details class="menu ver"><summary aria-label="Version {{.P.Version}}">{{.P.Version}}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></summary><div><a href="{{.P.Root}}docs/" aria-current="true">{{.P.Version}} <small>Latest</small></a><a href="{{.P.Changes}}">What changed</a></div></details>{{else}}<span class="ver">{{.P.Version}}</span>{{end}}{{end}}{{if .P.Side}}<button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="links" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 6h16M2 14h16"/></svg></button>{{end}}<nav id="links" aria-label="Main">{{range $i, $l := .P.Menu}}{{if .Sub}}<div class="drop"><button type="button" aria-expanded="false" aria-controls="drop-{{$i}}">{{.Text}}<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button><div class="list" id="drop-{{$i}}">{{range .Sub}}<a href="{{.Href}}"{{if .Here}} aria-current="page"{{end}}>{{.Text}}</a>{{end}}</div></div>{{else}}<a href="{{.Href}}"{{if .Here}} aria-current="page"{{end}}{{with .ID}} id="{{.}}" hidden{{end}}>{{.Text}}</a>{{end}}{{end}}</nav>
-<div class="ends">{{if .P.Version}}<button class="tool ask" id="ask" type="button" data-open="asker" aria-label="Ask AI" aria-expanded="false" aria-controls="asker" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3.500 9.600 8 14 9.600 9.600 11.200 8 15.700 6.400 11.200 2 9.600 6.400 8zM15.200 2.500v4M13.200 4.500h4M15.700 14v3M14.200 15.500h3"/></svg><span>Ask AI</span></button><button class="tool seek" type="button" data-open="finder" aria-label="Search the documentation" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.500"/><path d="m13.200 13.200 4 4"/></svg><span>Search</span><kbd data-key="K"></kbd></button>{{end}}<button class="theme" id="theme" type="button" aria-label="Change colours" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>{{range .P.Side}}{{if .Repo}}<a class="pill repo" href="{{.Href}}" aria-label="{{.Text}} Harmattan on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>{{.Text}}</a>{{else}}<a class="pill{{if .Here}} night{{end}}" href="{{.Href}}">{{.Text}}</a>{{end}}{{end}}</div></header>
+<div class="ends">{{if .P.Version}}<button class="tool ask" id="ask" type="button" data-open="asker" aria-label="Ask AI" aria-expanded="false" aria-controls="asker" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 3.500 9.600 8 14 9.600 9.600 11.200 8 15.700 6.400 11.200 2 9.600 6.400 8zM15.200 2.500v4M13.200 4.500h4M15.700 14v3M14.200 15.500h3"/></svg><span>Ask AI</span></button><button class="tool seek" type="button" data-open="finder" aria-label="Search the documentation" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.500"/><path d="m13.200 13.200 4 4"/></svg><span>Search</span><kbd data-key="K"></kbd></button>{{end}}<button class="theme" id="theme" type="button" aria-label="Change colours" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><g class="light"><circle cx="10" cy="10" r="3.600"/><path d="M10 1.800v2.200M10 16v2.200M1.800 10H4M16 10h2.200M4.200 4.200l1.600 1.600M14.200 14.200l1.600 1.600M15.800 4.200l-1.600 1.600M5.800 14.200l-1.600 1.600"/></g><path class="dark" d="M16.800 11.900A7.200 7.200 0 1 1 8.100 3.200a5.800 5.800 0 0 0 8.700 8.700z"/><g class="auto"><circle cx="10" cy="10" r="7.200"/><path class="half" d="M10 2.800a7.200 7.200 0 0 1 0 14.400z"/></g></svg></button>{{range .P.Side}}{{if .Repo}}<a class="pill repo" href="{{.Href}}" aria-label="{{.Text}} Harmattan on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>{{.Text}}</a>{{else}}<a class="pill{{if .Here}} night{{end}}" href="{{.Href}}">{{.Text}}</a>{{end}}{{end}}</div></header>
 {{.P.Body}}
 {{if .P.Foot}}<footer class="sitefoot"><div class="foot"><div class="says"><p>Every child, every patient, every claim in Nigeria should survive the trip between two systems.</p></div>{{range .P.Foot}}<div class="col"><strong>{{.Title}}</strong>{{range .Links}}<a href="{{.Href}}">{{.Text}}</a>{{end}}</div>{{end}}</div>
 <div class="sign"><p>Use invented patients only. An answer is a practice check, not a government certificate.</p>{{.Mark}}<p class="right">Free and open source, Apache 2.0{{if .P.Side}}<button type="button" id="choices" hidden>Cookie choices</button>{{end}}</p></div><div class="giant" aria-hidden="true">{{.Logo}}</div></footer>{{end}}

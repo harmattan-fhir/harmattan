@@ -59,8 +59,10 @@ type page struct {
 // The order here is the order readers see.
 var written = []page{
 	{Slug: "start", Icon: "M12 3c4 2.500 5.500 6.500 4.500 11.500L14 17h-4l-2.500-2.500C6.500 9.500 8 5.500 12 3zM12 10h.01M7.500 12 5 15v4l3-2M16.500 12l2.500 3v4l-3-2M12 17v4", Group: "Start here", From: "docs/start.md", About: "Install Harmattan with Docker and run your first FHIR check in a few minutes, without an account."},
+	{Slug: "demo-clinic", Icon: "M4 20V9l8-5 8 5v11zM12 10v6M9 13h6", Group: "Start here", From: "docs/demo-clinic.md", About: "See Harmattan at work in a pretend clinic, with invented patients, software bugs and a failing exchange."},
 	{Slug: "install", Icon: "M12 3v12M7 11l5 5 5-5M4 20h16", Group: "Start here", From: "docs/install.md", About: "Install Harmattan on Linux, macOS or Windows, or deploy it to a server, Docker, Kubernetes or a cloud platform."},
 	{Slug: "answers", Icon: "M4 12l5 5L20 6", Group: "Start here", From: "docs/answers.md", About: "What accept, flag, reject and not fully checked mean, with records you can compare."},
+	{Slug: "files", Icon: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6", Group: "Start here", From: "docs/files.md", About: "Check FHIR JSON and XML, or a patient or vaccine register in CSV or Excel, with the row of every problem."},
 	{Slug: "exercises", Icon: "M3 9l9-4 9 4-9 4zM7 11v5c3 2 7 2 10 0v-5", Group: "Start here", From: "docs/exercises/README.md", About: "Learn FHIR with eight short exercises on Nigerian health records, for students and new developers."},
 	{Slug: "exercise-answers", Group: "Start here", From: "docs/exercises/answers.md", About: "Answers to the Harmattan exercises, with the reason for each."},
 	{Slug: "put-to-work", Icon: "M6 4v11M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9c0 5-4 7-9 8", Group: "Test your software", From: "deploy/README.md", About: "Add FHIR checks to GitHub Actions, GitLab CI or Jenkins, test a FHIR server, or check beside a live system."},
@@ -306,20 +308,12 @@ func (s *Site) write(out Files, i int, p *page) error {
 	if err := docView.Execute(&body, v); err != nil {
 		return err
 	}
-	return s.put(out, "docs/"+p.Slug, "docs/"+p.Slug+".md", look.Page{Title: p.Title + " | Harmattan", Description: p.About, Root: p.root(), Body: template.HTML(body.String()), Version: s.short(), Menu: s.Menu(here(p), p.root()), Scripts: []string{"docs.js"}})
+	return s.put(out, "docs/"+p.Slug, "docs/"+p.Slug+".md", look.Page{Title: p.Title + " | Harmattan", Description: p.About, Root: p.root(), Body: template.HTML(body.String()), Version: look.Short(s.Version), Menu: s.Menu(here(p), p.root()), Scripts: []string{"docs.js"}})
 }
 
 func here(p *page) string {
 	at, _, _ := strings.Cut(p.Slug, "/")
 	return "docs/" + at
-}
-
-// short is the version readers choose by: "v1.0" for 1.0.0-dev.
-func (s *Site) short() string {
-	if n := strings.SplitN(s.Version, ".", 3); len(n) == 3 {
-		return "v" + n[0] + "." + n[1]
-	}
-	return s.Version
 }
 
 // put writes one HTML page and tells search engines and agents what it needs.
@@ -452,7 +446,7 @@ func (s *Site) index(out Files) error {
 	if err := docHome.Execute(&body, map[string]any{"Groups": groups, "Live": s.Live}); err != nil {
 		return err
 	}
-	return s.put(out, "docs/index", "", look.Page{Title: "Documentation | Harmattan", Description: "Guides, rules and reference for testing health software on Nigerian situations with Harmattan.", Root: "../", Body: template.HTML(body.String()), Version: s.short(), Menu: s.Menu("docs", "../"), Scripts: []string{"docs.js"}})
+	return s.put(out, "docs/index", "", look.Page{Title: "Documentation | Harmattan", Description: "Guides, rules and reference for testing health software on Nigerian situations with Harmattan.", Root: "../", Body: template.HTML(body.String()), Version: look.Short(s.Version), Menu: s.Menu("docs", "../"), Scripts: []string{"docs.js"}})
 }
 
 var word = regexp.MustCompile(`[\p{L}\p{N}]{2,}`)

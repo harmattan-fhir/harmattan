@@ -12,6 +12,8 @@ param(
   [string]$To = (Join-Path $env:LOCALAPPDATA 'Programs\Harmattan'),
   [string]$From = '',
   [switch]$NoPath,
+  [switch]$Demo,
+  [switch]$NoDemo,
   [switch]$Uninstall
 )
 
@@ -24,7 +26,13 @@ function Install-Harmattan {
   function Get-UserPath { @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }) }
 
   if ($Uninstall) {
-    if (Test-Path $exe) { Remove-Item $exe }
+    # The second is the copy an update keeps, and the third holds the usage counts.
+    foreach ($f in $exe, (Join-Path $To 'harmattan.previous.exe'), (Join-Path $env:APPDATA 'harmattan\counts.json')) {
+      if (Test-Path $f) { Remove-Item $f }
+    }
+    foreach ($d in $To, (Join-Path $env:APPDATA 'harmattan')) {
+      if ((Test-Path $d) -and -not (Get-ChildItem $d -Force)) { Remove-Item $d }
+    }
     [Environment]::SetEnvironmentVariable('Path', ((Get-UserPath | Where-Object { $_ -ne $To }) -join ';'), 'User')
     Write-Host "Removed $exe"
     return
@@ -77,8 +85,17 @@ function Install-Harmattan {
       if (($env:Path -split ';') -notcontains $To) { $env:Path = "$env:Path;$To" }
     }
     & $exe doctor
+    Write-Host 'To see it at work in a demo clinic: harmattan demo'
   }
   finally { Remove-Item $work -Recurse -Force }
+
+  # Asks a person whether to open the demo clinic now. A script is never asked, and nothing extra is installed.
+  $open = [bool]$Demo
+  if (-not $Demo -and -not $NoDemo -and -not $env:CI -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
+    Write-Host 'Harmattan comes with a demo clinic: a pretend clinic system, with invented patients only.'
+    $open = (Read-Host 'Open it now? [y/N]') -match '^(y|yes)$'
+  }
+  if ($open) { & $exe demo }
 }
 
 Install-Harmattan

@@ -79,6 +79,8 @@ jobs:
       - run: docker build -t harmattan:ci .
       - name: Every situation, with no network
         run: docker run --rm --network none --read-only --cap-drop ALL harmattan:ci try
+      - name: The demo clinic, every scenario
+        run: docker run --rm --network none --read-only --cap-drop ALL harmattan:ci demo --check
 
   install:
     strategy:
@@ -117,8 +119,12 @@ jobs:
           .\deploy\install.ps1 -From dist -To $to
           & $to\harmattan.exe try
           if ($LASTEXITCODE) { exit 1 }
+          $env:HARMATTAN_COUNTS = '' # so there is a count to remove
+          & $to\harmattan.exe check docs\research\reality-check\cases\p00-ordinary-child.json
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item $to\harmattan.exe $to\harmattan.previous.exe
           .\deploy\install.ps1 -Uninstall -To $to
-          if (Test-Path $to\harmattan.exe) { exit 1 }
+          if ((Test-Path $to) -or (Test-Path $env:APPDATA\harmattan)) { exit 1 }
 
   team-page:
     runs-on: ubuntu-24.04

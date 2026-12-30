@@ -17,13 +17,17 @@ This runs every built-in case: a baby with no name yet, twins on one phone, a cl
 ```bash
 docker run --rm -p 127.0.0.1:4880:4880 harmattan:dev
 ```
-Open http://localhost:4880. Pick a case on the left, change the record in the middle, and read the answer on the right. Ctrl+Enter checks it again.
+Open http://localhost:4880. Paste your own records, drop a file, or open one, and every record gets its own answer. Choose a record to see only its problems. To see how it works first, try a sample register or pick an example on the left.
+
+Change anything and the old answer fades until you check again. Ctrl+Enter does that too. **Tidy up** only puts each field on its own line; nothing in the record changes.
+
+Choose **Demo clinic** at the top to see a pretend clinic system use Harmattan. [More about it](demo-clinic.md)
 
 ## 4. Check your own test records
 ```bash
 docker run --rm --network none -v "$PWD/my-records:/data:ro" harmattan:dev check /data
 ```
-Use made-up patients only. JSON and NDJSON files both work.
+Use made-up patients only. FHIR in JSON or XML works, and so do registers in CSV or Excel. [File types](files.md)
 
 ## Read your first answer
 This child's address is wrong. Aninri is in Enugu, and the record says Kaduna.
@@ -54,7 +58,7 @@ This child's address is wrong. Aninri is in Enugu, and the record says Kaduna.
 ## Where next
 | You have | Go to |
 |---|---|
-| Records in files | [What the answers mean](answers.md) |
+| Records in files, or a register in Excel | [File types](files.md) |
 | A FHIR test server | [Test a running system](../deploy/README.md) |
 | An app that only sends records | [Practice server](practice-server.md) |
 | A team or a server | [Install and deploy](install.md) |

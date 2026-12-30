@@ -20,14 +20,17 @@ Windows, in PowerShell:
 ```powershell
 irm https://harmattan.iexotech.com/install.ps1 | iex
 ```
-The installer picks the right copy for your machine, checks it against the published checksums, puts it in your own folder and adds that folder to your PATH. It never asks for an administrator. Then it runs `harmattan doctor` to make sure everything works.
+The installer picks the right copy for your machine, checks it against the published checksums, puts it in your own folder and adds that folder to your PATH. It never asks for an administrator. Then it runs `harmattan doctor` to make sure everything works, and asks whether to open the [demo clinic](demo-clinic.md). A script is never asked.
 
 | To | Linux and macOS | Windows |
 |---|---|---|
 | Choose a version | `sh install.sh --version 1.0.0` | `.\install.ps1 -Version 1.0.0` |
 | Choose the folder | `sh install.sh --to ~/tools` | `.\install.ps1 -To D:\tools` |
 | Leave PATH alone | `sh install.sh --no-path` | `.\install.ps1 -NoPath` |
+| Open the demo clinic, or never ask | `sh install.sh --demo` or `--no-demo` | `.\install.ps1 -Demo` or `-NoDemo` |
 | Remove it | `sh install.sh --uninstall` | `.\install.ps1 -Uninstall` |
+
+Removing it also removes the copy an update kept and the [usage counts](usage-counts.md).
 
 Prefer to read a script before running it? Open [`install.sh`](../deploy/install.sh) or [`install.ps1`](../deploy/install.ps1).
 

@@ -46,9 +46,14 @@ function answer(r, extra) {
 }
 
 // more leads from a finding to its rule, and to Ask AI about it. Only the rule's code travels, never the record. A facility's own rules have no page.
-function more(c, docs) {
+// Where the page has Ask AI, it opens beside the answer. apart opens the rule in a new tab, so a record being worked on is not lost.
+function more(c, docs, apart) {
   const p = el("p", null, "more"); if (c.from) return p;
-  for (const [text, end] of [["Read about this rule", ""], ["Ask AI about it", "#ask"]]) { const a = el("a", text); a.href = `${docs}rules/${c.code.toLowerCase()}${end}`; p.append(a); }
+  for (const [text, end] of [["Read about this rule", ""], ["Ask AI about it", "#ask"]]) { const a = el("a", text); 
+    a.href = `${docs}rules/${c.code.toLowerCase()}${end}`; p.append(a);
+    if (end && $("asker")) a.onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); dispatchEvent(new CustomEvent("ask-about", { detail: { t: c.title, u: [`rules/${c.code.toLowerCase()}`, "answers"], say: `Harmattan checked a record and answered "${NAME[c.answer]}" because of rule ${c.code}, "${c.title}".` } })); };
+    else if (apart) { a.target = "_blank"; a.rel = "noopener"; a.append(el("span", " (opens a new tab)", "sr")); }
+  }
   return p;
 }
 
@@ -65,21 +70,26 @@ async function copy(b, text, from) {
   setTimeout(() => { b.textContent = was; }, 2000);
 }
 
+// playButton shows Play or Pause, with its picture.
+const playButton = (b, on) => { b.classList.toggle("playing", on); b.querySelector("span").textContent = on ? "Pause" : "Play"; };
+
 document.querySelectorAll(".code[data-copy]").forEach((box) => { const pre = box.querySelector("pre"), b = button("Copy", "copy", () => copy(b, pre.textContent.trimEnd(), pre)); box.append(b); });
 
 // The website asks before it keeps anything after the tab closes. The program, on your own machine, does not need to.
 const shelf = () => (document.body.dataset.asks && localStorage.getItem("harmattan-keep") !== "yes" ? sessionStorage : localStorage);
 const themer = $("theme");
 if (themer) {
-  const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme:dark)").matches; };
-  const say = () => themer.setAttribute("aria-label", dark() ? "Use light colours" : "Use dark colours");
+  const root = document.documentElement, NEXT = { light: "dark", dark: "auto", auto: "light" }, NAMED = { light: "light", dark: "dark", auto: "same as your device" };
+  const at = () => (NEXT[root.dataset.theme] ? root.dataset.theme : "light");
+  const say = () => { const text = `Colours: ${NAMED[at()]}. Change to ${NAMED[NEXT[at()]]}`; themer.setAttribute("aria-label", text); themer.title = text; };
   themer.hidden = false; say();
-  themer.onclick = () => { const t = dark() ? "light" : "dark"; document.documentElement.dataset.theme = t; try { shelf().setItem("harmattan-theme", t); } catch { /* private window */ } say(); };
+  themer.onclick = () => { root.dataset.theme = NEXT[at()]; try { shelf().setItem("harmattan-theme", at()); } catch { /* private window */ } say(); };
+  addEventListener("storage", (e) => { if (e.key === "harmattan-theme" && NEXT[e.newValue]) { root.dataset.theme = e.newValue; say(); } }); // other open pages follow
 }
 
 // Tabs: arrow keys move between them, as the WAI-ARIA pattern asks.
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   const tabs = [...list.querySelectorAll("[role=tab]")];
   const open = (t) => { tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; $(x.getAttribute("aria-controls")).hidden = !on; }); };
-  tabs.forEach((t, i) => { t.onclick = () => open(t); t.onkeydown = (e) => { const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const next = tabs[(to + tabs.length) % tabs.length]; open(next); next.focus(); }; });
+  tabs.forEach((t) => { t.onclick = () => open(t); t.onkeydown = (e) => { const there = tabs.filter((x) => !x.hidden), i = there.indexOf(t), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: there.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const next = there[(to + there.length) % there.length]; open(next); next.focus(); }; });
 });

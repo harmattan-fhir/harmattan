@@ -9,6 +9,26 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ## Unreleased
 
+### Fixed
+- Care for a patient with no name, one name or no ID is as usable as the patient's own record. A blood test, prescription or claim that named Nigeria Core was rejected for such a patient, and so was a vaccine dose when the patient's record named their clinic.
+- When a link is rejected because the patient doesn't meet a guide, the answer names the part of the patient to look at.
+- Removing Harmattan also removes the copy an update kept and the usage counts.
+- Every page starts in light colours. The button at the top changes to dark, or to the same as your device, and other open pages follow.
+- An answer in the checker fades as soon as the record changes, until you check again. **Tidy up** checks the record again, and keeps every digit and repeated field.
+- The practice exchange keeps the fault you choose until you switch it off, and has a traffic log whose lines open to show what happened. A new request no longer loses your click.
+- The practice exchange's log names medicines, claims, referrals and other common records, and shows which were flagged.
+- The checker page no longer scrolls past its end, and tables in the documentation no longer push a phone's screen sideways.
+
+### Added
+- `harmattan demo` opens a [demo clinic](docs/demo-clinic.md) that uses Harmattan the way real software would. It plays 28 scenarios, all 46 situations and invented patients, and `--check` says whether each went as expected. The installer offers to open it, and the checker links to it. **Play** runs an ordinary day at the clinic, so you can watch records reach the exchange, until you pause it.
+- The checker opens on your own data. Every record in a file gets its own answer, and choosing one shows only its problems. Examples are beside it.
+- The practice exchange takes records from the demo clinic and from your own app. Each has its own traffic log, notes and sign-in help.
+- `harmattan demo --in-front-of <address> --test-system` sends the clinic's patients on to a test server of yours.
+- Search and Ask AI in the checker. Ask AI opens beside your record, so you do not lose it.
+- The checker and `harmattan check` read FHIR XML, and patient and vaccine registers in CSV or Excel. Problems point to the line or row, and any column that could not be read is named. See [file types](docs/files.md).
+- `POST /api/read` turns those files into FHIR JSON.
+- Copy buttons for the record and the answer in the checker.
+
 ## 1.0.0 - 2026-12-29
 
 The first release.

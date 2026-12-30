@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -176,5 +177,55 @@ func TestThePageHasLimits(t *testing.T) {
 	wg.Wait()
 	if c := send(t.Context()); c != 200 {
 		t.Errorf("afterwards: %d", c)
+	}
+}
+
+func TestStartsAndRows(t *testing.T) {
+	ask := func(path, kind, body string, out any) {
+		t.Helper()
+		e, err := loaded()
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := httptest.NewRequest("POST", "http://localhost:4880"+path, strings.NewReader(body))
+		r.Header.Set("Content-Type", kind)
+		w := httptest.NewRecorder()
+		Handler(Config{Version: "test", Engine: e, Clock: time.Now}).ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatal(w.Code, w.Body)
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var f struct {
+		Record string
+		Rows   []string
+	}
+	ask("/api/read", "application/octet-stream", "Register\nSurname,Sex,Vaccine\nObi,F,BCG\nEze,M,\n", &f)
+	if !slices.Equal(f.Rows, []string{"row 3", "row 4"}) {
+		t.Error(f.Rows)
+	}
+	var c Checked
+	ask("/api/check", "application/json", f.Record, &c)
+	if len(c.Starts) != len(c.Results) || len(c.Starts) != 3 {
+		t.Fatal(c.Starts)
+	}
+	text := strings.Split(f.Record, "\n")
+	for i, n := range c.Starts {
+		if !strings.HasSuffix(text[n-1], "{") || i > 0 && n <= c.Starts[i-1] {
+			t.Errorf("result %d starts on line %d: %s", i, n, text[n-1])
+		}
+	}
+}
+
+// Software that sends to the demo's exchange is told no in FHIR, as its documentation says.
+func TestTheExchangeRefusesOtherNamesInFHIR(t *testing.T) {
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/exchange/fhir/metadata", nil)
+	r.Host = "evil.example"
+	Config{}.guard(http.NotFoundHandler()).ServeHTTP(w, r)
+	if w.Code != http.StatusForbidden || w.Header().Get("Content-Type") != "application/fhir+json" || !strings.Contains(w.Body.String(), "OperationOutcome") {
+		t.Error(w.Code, w.Header(), w.Body)
 	}
 }

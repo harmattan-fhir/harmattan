@@ -58,18 +58,44 @@ harmattan check my-records
 ```bash
 harmattan serve
 ```
-The first runs 46 Nigerian situations. The second checks your own test records. The third opens the checker in your browser. Use invented patients only.
+```bash
+harmattan demo
+```
+The first runs 46 Nigerian situations. The second checks your own test records, in [FHIR JSON or XML, CSV or Excel](docs/files.md). The third opens the checker in your browser. The last opens a [demo clinic](docs/demo-clinic.md) and a practice exchange. Use invented patients only.
 
 ![A child's record says Aninri is in Kaduna. Harmattan rejects it and marks the line. The state is corrected to Enugu, and the record is accepted.](docs/images/demo.gif)
 
 <p align="center"><img src="brand/screens/terminal.webp" width="700" alt="harmattan check records. 2 things to fix. 4 records checked: 1 accept, 1 flag, 2 reject. Each problem says where, why and how to fix it."></p>
 
+## See it at work
+`harmattan demo` opens three pages. **Check** says whether a record is right. The **demo clinic** shows software using Harmattan all day. The **exchange** shows what happens to records when the national exchange fails.
+
+Press **Play** and patients arrive one after another. Take the exchange down and see who loses a record.
+
+| A wrong ID never leaves the clinic | Saved, but the answer was lost. Is that one patient or two? |
+|---|---|
+| ![The demo clinic's log. The newest line is a national ID with a digit missing. It is rejected and held for staff, with the fix beside it.](brand/screens/clinic.webp) | ![The practice exchange. An app's record was saved but the answer never came back. The log says it was not guarded, so sending it again could keep it twice.](brand/screens/exchange.webp) |
+
+Then use your own system in place of either one:
+
+| You have | Do this |
+|---|---|
+| **An app that sends records** | Point it at `http://localhost:4880/exchange/fhir` |
+| **A server that receives records** | `harmattan demo --in-front-of http://localhost:8080/fhir --test-system` |
+
+Use test systems only, never a live one. [How to connect your system](docs/demo-clinic.md#connect-your-own-system)
+
+## What the answers mean
 | Answer | Meaning |
 |---|---|
 | **Accept** | It passed the standard and the Nigerian rules |
 | **Accept with a flag** | Usable now. Follow it up later |
 | **Reject** | Fix it before using the record |
 | **Not fully checked** | Harmattan could not tell, so it is never a pass |
+
+A baby with no name yet is still a patient, so Harmattan accepts the record and flags the name for later:
+
+![The checker. A baby has no name yet. The answer is Accept with a flag, and the fix is to register the baby now and add the name later.](brand/screens/newborn.webp)
 
 An answer is a practice check, not a government certificate. [What the answers mean](docs/answers.md)
 
@@ -111,6 +137,7 @@ jobs:
 ## Find your way in
 | You are | Start with |
 |---|---|
+| New here | [The demo clinic](docs/demo-clinic.md), to see everything at work with one command or one click |
 | Building health software | [Check every code change](deploy/README.md) in GitHub, GitLab or Jenkins |
 | Running a FHIR server | [Test it](deploy/README.md#2-against-a-running-test-system), then [play bad days at a clinic](docs/clinic-simulator.md) |
 | Making an app that only sends records | [The practice exchange](docs/practice-server.md), which breaks on purpose |

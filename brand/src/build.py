@@ -43,7 +43,7 @@ for src, out, w in [("icon/app-icon-square.svg", "icon/app-icon-1024.png", 1024)
     subprocess.run(["rsvg-convert", "-w", str(w), str(R / src), "-o", str(R / out)], check=True)
 lum = lambda h: sum(k * ((c / 12.92) if c <= .03928 else ((c + .055) / 1.055) ** 2.4) for k, c in zip((.2126, .7152, .0722), [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]))
 def cr(a, b): x, y = sorted((lum(a), lum(b)), reverse=True); return round((x + .05) / (y + .05), 2)
-T = json.loads((R / "tokens.json").read_text()); css = ":root{color-scheme:light dark;" + "".join(f"--{k}:light-dark({v[0]},{v[1]});" for k, v in T["color"].items()) + "}\n"
+T = json.loads((R / "tokens.json").read_text()); css = ":root{color-scheme:light;" + "".join(f"--{k}:light-dark({v[0]},{v[1]});" for k, v in T["color"].items()) + "}\n"
 put("tokens.css", css); bad = 0
 for fg, bg, need in T["contrast"]:
     for i, mode in enumerate(("light", "dark")):

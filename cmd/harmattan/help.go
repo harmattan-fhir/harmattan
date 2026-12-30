@@ -37,7 +37,10 @@ const onlyTest = "It writes invented patients, reads them back and removes them.
 
 var commands = []command{
 	{name: "try", group: "Start here", does: "See the built-in Nigerian cases at work", examples: []string{"harmattan try"}},
-	{name: "check", use: "<file or folder>...", group: "Start here", does: "Check your own test records", more: "Reads .json and .ndjson files. Use invented patients only. No record is saved or sent.",
+	{name: "demo", group: "Start here", does: "Open a demo clinic that uses Harmattan", more: "A pretend clinic system beside the checker. Every patient is invented, and nothing leaves this computer.",
+		options:  [][2]string{{"port number", "Use another port; 4880 unless you say"}, {"check", "Play everything once, without the page, and say how it went"}, {"json", "With --check, print the results as JSON"}, {"in-front-of address", "Send the clinic's records on to a test system of yours"}, {"test-system", "Confirm that it is a test system"}, {"in-container", "Used by the container image"}},
+		examples: []string{"harmattan demo", "harmattan demo --check", "harmattan demo --in-front-of http://localhost:8080/fhir --test-system"}},
+	{name: "check", use: "<file or folder>...", group: "Start here", does: "Check your own test records", more: "Reads FHIR in .json, .ndjson and .xml files, and registers in .csv and .xlsx files. Use invented patients only. No record is saved or sent.",
 		options:  append(slices.Clone(reports), [][2]string{{"sarif file", "Save problems for GitHub and code editors; - prints them"}, {"github", "Mark the lines in a GitHub pull request"}, {"as-of date", "Check as if today were that day, such as 2026-12-28"}, {"stop-if-real", "Stop if the records look like real people"}, {"known file", "Fail only on problems that are not in this saved report"}}...),
 		examples: []string{"harmattan check my-records", "harmattan check patient.json --html report.html"}},
 	{name: "ready", use: "[saved report]...", group: "Start here", does: "See what you can show for certification", more: "Give it reports that check, test, simulate or receive saved with --json. With none, it lists what Nigeria asks for and what is coming.",
@@ -158,7 +161,7 @@ func list(out io.Writer, s report.Style, options [][2]string) {
 }
 
 // meant holds words other tools use for the same thing.
-var meant = map[string]string{"validate": "check", "lint": "check", "verify": "check", "start": "serve", "server": "serve", "ui": "serve", "demo": "try", "mcp": "agent", "diff": "compare", "generate": "patients", "mock": "practice", "status": "doctor", "diagnose": "doctor"}
+var meant = map[string]string{"validate": "check", "lint": "check", "verify": "check", "start": "serve", "server": "serve", "ui": "serve", "clinic": "demo", "mcp": "agent", "diff": "compare", "generate": "patients", "mock": "practice", "status": "doctor", "diagnose": "doctor"}
 
 func unknown(name string) error {
 	name = intake.Clean(name)

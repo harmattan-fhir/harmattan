@@ -57,9 +57,12 @@ func (s Situation) Document() any {
 }
 
 // Text is the document as people read it: what it is first, and the technical labels last.
-func (s Situation) Text() []byte {
+func (s Situation) Text() []byte { return Text(s.Document()) }
+
+// Text writes any record that way.
+func Text(v any) []byte {
 	var b bytes.Buffer
-	put(&b, s.Document())
+	put(&b, v)
 	var out bytes.Buffer
 	if err := json.Indent(&out, b.Bytes(), "", "  "); err != nil {
 		panic(err) // built-in cases are always plain JSON

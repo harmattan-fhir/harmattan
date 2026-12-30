@@ -20,6 +20,9 @@ func (d Doc) Locate(paths []string) []Spot {
 	for i, p := range paths {
 		ends[i] = root.at(p)
 	}
+	if d.lines != nil {
+		return d.origin(root, ends)
+	}
 	dec := json.NewDecoder(bytes.NewReader(d.Raw))
 	dec.UseNumber()
 	root.to = min(1, len(d.Raw))
@@ -38,6 +41,27 @@ func (d Doc) Locate(paths []string) []Spot {
 	for i, e := range ends {
 		a, b := at[e.from], at[e.to]
 		spots[i] = Spot{a[0], a[1], b[0], b[1]}
+	}
+	return spots
+}
+
+// origin is Locate for a document made from another kind of file: the line in that file, and no column.
+func (d Doc) origin(root *part, ends []*part) []Spot {
+	d.lines(func(path string, line int) {
+		p := root
+		for _, step := range strings.FieldsFunc(strings.ReplaceAll(path, "[", ".["), func(r rune) bool { return r == '.' }) {
+			if p = p.member(step); p == nil {
+				return
+			}
+		}
+		p.seen, p.from = true, line
+	})
+	spots := make([]Spot, len(ends))
+	for i, e := range ends {
+		for !e.seen {
+			e = e.up
+		}
+		spots[i] = Spot{e.from, 1, e.from, 2}
 	}
 	return spots
 }

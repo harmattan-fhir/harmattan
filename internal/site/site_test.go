@@ -211,8 +211,8 @@ func TestDocsTools(t *testing.T) {
 			t.Errorf("%s opens %d questions, not one", name, n)
 		}
 	}
-	s.Version = "1.12.3"
-	if got := s.short(); got != "v1.12" {
+
+	if got := look.Short("1.12.3"); got != "v1.12" {
 		t.Errorf("the version reads %s", got)
 	}
 	s.Source, s.pages, s.Proof = "https://code.example.org/harmattan", nil, nil
@@ -323,6 +323,31 @@ func TestMarkdown(t *testing.T) {
 	for _, bad := range []string{"  - nested", "```json what\n{}\n```", "```\nnever ends", "![A picture](gone.svg)"} {
 		if err := (&markdown{link: md.link, size: func(string) [2]string { return [2]string{} }}).render(bad); err == nil {
 			t.Errorf("%q was let through", bad)
+		}
+	}
+}
+
+// The website and the app share app.css. A bare name in both would let a change for the app move things on the home page.
+func TestTheAppsStylesLeaveTheHomePageAlone(t *testing.T) {
+	rule, bare := regexp.MustCompile(`(?:^|[{};\n])([^{}@;]+)\{`), regexp.MustCompile(`^\s*\.[\w-]+\s*$`)
+	names := func(file string) map[string]bool {
+		all := map[string]bool{}
+		for _, m := range rule.FindAllStringSubmatch(string(look.Asset(file)), -1) {
+			for _, one := range strings.Split(m[1], ",") {
+				if bare.MatchString(one) {
+					all[strings.TrimSpace(one)] = true
+				}
+			}
+		}
+		return all
+	}
+	app, home := names("app.css"), names("home.css")
+	if len(app) < 20 || len(home) < 5 {
+		t.Fatal("too few names were read:", len(app), len(home))
+	}
+	for name := range home {
+		if app[name] {
+			t.Errorf("%s is styled on its own in both files; name what it belongs to in app.css", name)
 		}
 	}
 }

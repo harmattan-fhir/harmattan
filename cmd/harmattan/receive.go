@@ -19,6 +19,21 @@ import (
 	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
+// behind reads the address of the test system that requests pass on to. Without one it gives nil.
+func behind(address string, sure bool) (*url.URL, error) {
+	if address == "" {
+		return nil, nil
+	}
+	if !sure {
+		return nil, errors.New("this passes requests on to that system. Never use a live system. If it is a test system, add --test-system")
+	}
+	u, err := url.Parse(strings.TrimSuffix(address, "/"))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" {
+		return nil, errors.New("write --in-front-of as an address such as http://localhost:8080/fhir, without a password in it")
+	}
+	return u, nil
+}
+
 // receiveServe runs the practice server until it is stopped. "receive" then reports what the software sent;
 // "practice" opens the control page, refuses wrong records, and can stand in front of another test system.
 func receiveServe(cmd string, args []string, out, errs io.Writer, s report.Style) int {
@@ -41,15 +56,8 @@ func receiveServe(cmd string, args []string, out, errs io.Writer, s report.Style
 		return stop(errs, errors.New("write --listen as address:port, such as 127.0.0.1:4895"))
 	}
 	o := receive.Options{Strict: practice}
-	if *front != "" {
-		if !*sure {
-			return stop(errs, errors.New("this passes requests on to that system. Never use a live system. If it is a test system, add --test-system"))
-		}
-		u, err := url.Parse(strings.TrimSuffix(*front, "/"))
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" {
-			return stop(errs, errors.New("write --in-front-of as an address such as http://localhost:8080/fhir, without a password in it"))
-		}
-		o.Front = u
+	if o.Front, err = behind(*front, *sure); err != nil {
+		return stop(errs, err)
 	}
 	e, err := load(errs, s)
 	if err != nil {

@@ -126,6 +126,119 @@
     }
    }
   },
+  "/api/read": {
+   "post": {
+    "operationId": "read",
+    "summary": "Read another kind of file",
+    "description": "Turns a FHIR XML file, or a patient or vaccine register in CSV or Excel, into FHIR JSON that you can look at and check. A mistake in the file stays in the record. Up to 20 MB, or 5 MB on a shared install.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "type": "string",
+        "format": "binary"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "The FHIR JSON, as one text: one record, a Bundle, or many one after another.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "required": [
+          "record",
+          "note",
+          "rows"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "record": {
+           "type": "string",
+           "description": "Send this to /api/check."
+          },
+          "note": {
+           "type": "string",
+           "description": "What to know about how it was read, such as columns that were left out."
+          },
+          "rows": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "For a register, the row each record came from, in order. Empty for other files."
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "It is a kind of file Harmattan does not read, or it is damaged. The error says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "The page was opened under another name. It only answers as localhost.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Over 20 MB, or 5 MB on a shared install.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "415": {
+      "description": "Not application/octet-stream.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "A shared install could not write its history, or Harmattan broke, so no answer is given.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Too many checks at once. Try again after the time in Retry-After.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/situations": {
    "get": {
     "operationId": "situations",
@@ -954,7 +1067,8 @@
      "causes",
      "results",
      "invented",
-     "lines"
+     "lines",
+     "starts"
     ],
     "properties": {
      "schemaVersion": {
@@ -1015,6 +1129,13 @@
        }
       },
       "description": "For each rule code, the lines of the text you sent that it points at. Positions only, never values."
+     },
+     "starts": {
+      "type": "array",
+      "items": {
+       "type": "integer"
+      },
+      "description": "For each result, the line of the text you sent that its record starts on."
      }
     }
    },

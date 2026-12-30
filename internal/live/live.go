@@ -150,7 +150,7 @@ func (s *service) check(w http.ResponseWriter, r *http.Request) {
 		stop(http.StatusServiceUnavailable, "slow", "timeout", "The check took too long. Nothing was checked.")
 		return
 	}
-	answer, status := worst(rep), http.StatusOK
+	answer, status := Worst(rep), http.StatusOK
 	if answer == rules.Reject {
 		status = http.StatusUnprocessableEntity
 	}
@@ -172,8 +172,8 @@ func (s *service) check(w http.ResponseWriter, r *http.Request) {
 	outcome(w, status, issues...)
 }
 
-// worst puts a reject first, then anything that could not be checked: neither may hide.
-func worst(r report.Report) rules.Answer {
+// Worst puts a reject first, then anything that could not be checked: neither may hide.
+func Worst(r report.Report) rules.Answer {
 	switch {
 	case r.Totals.Reject > 0:
 		return rules.Reject

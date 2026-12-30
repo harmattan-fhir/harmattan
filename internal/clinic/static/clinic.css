@@ -1,0 +1,11 @@
+/* Only what the shared style sheet does not have. */
+.app body{display:flex;flex-direction:column}.work{height:auto;flex:1;min-height:360px;grid-template-columns:minmax(330px,420px) minmax(0,1fr)}
+.pretend{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:0;padding:8px 20px;font-size:15px;line-height:1.4;background:var(--brand);color:var(--on-brand)}.pretend strong{background:var(--turquoise);color:var(--on-bright);border-radius:6px;padding:1px 10px;font-weight:650}
+.pane>.fill{padding:18px 20px 32px}.fill h2{font-size:17px;margin:22px 0 6px}.fill>h2:first-child,form:first-child h2{margin-top:0}
+.pane>[role=tablist]{gap:4px}[role=tab]{flex:1;text-align:center;color:var(--soft);font-size:15px;font-weight:560}[role=tab]:hover{color:var(--ink)}[role=tab][aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.fill>.main,.fill>#all,form .main{width:100%;margin-top:14px}.fill label{font-size:15px}
+.fill input:not([type=checkbox]){font:inherit;color:inherit;background:var(--panel);border:1px solid color-mix(in oklab,var(--soft) 75%,var(--bg));border-radius:10px;min-height:44px;padding:8px 14px;width:100%}
+.fill .hint{font-size:15px;margin:0 0 12px}form+form{border-top:1px solid var(--line);margin-top:26px;padding-top:22px}form>label{margin-top:12px}.two-up{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+#scenarios{margin:0 -10px}#scenarios summary,#scenarios .quiet{margin-left:10px}#scenarios details{border-top:1px solid var(--line);margin-top:20px}summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:620;font-size:15px}
+.tick{display:flex;gap:12px;font-weight:440;margin:0;padding:9px 0;line-height:1.4;cursor:pointer}.tick input{accent-color:var(--action);width:20px;height:20px;margin:0;flex:none}
+@media(max-width:760px){.app body{display:block}.pretend{padding:10px 16px}.pane>[role=tablist]{flex-wrap:nowrap}.side>.fill{max-height:46dvh;overflow:auto}.pane:last-child{min-height:50dvh}.pane>.entries{padding:0 0 24px}}

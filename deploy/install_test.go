@@ -101,6 +101,23 @@ func TestInstallFromARelease(t *testing.T) {
 	}
 }
 
+func TestTheDemoClinicOpensOnlyWhenAskedFor(t *testing.T) {
+	installable(t)
+	m := machine{t, t.TempDir(), served(t, release(t, "1.2.3"))}
+	ran := func() string { b, _ := os.ReadFile(filepath.Join(m.home, "ran")); return string(b) }
+	for _, args := range [][]string{nil, {"--no-demo"}} { // a script has nobody to ask
+		if out, err := m.run(args...); err != nil || strings.Contains(out, "Open it now") || strings.Contains(ran(), "harmattan demo") {
+			t.Fatal(args, err, out, ran())
+		}
+	}
+	if out, err := m.run("--demo"); err != nil || !strings.Contains(ran(), "harmattan demo") {
+		t.Fatal(err, out, ran())
+	}
+	if left, _ := os.ReadDir(filepath.Join(m.home, ".local", "bin")); len(left) != 1 {
+		t.Error("it left files behind", left)
+	}
+}
+
 func TestInstallRefusesADamagedDownload(t *testing.T) {
 	installable(t)
 	files := release(t, "1.2.3")
@@ -192,11 +209,27 @@ func TestUninstall(t *testing.T) {
 	if err := os.WriteFile(profile, []byte("alias a=b\nexport PATH=\"x:$PATH\" # Harmattan\nalias c=d\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	// What an update keeps, and the usage counts, on each system.
+	mine := []string{".local/bin/harmattan.previous", ".config/harmattan/counts.json", "Library/Application Support/harmattan/counts.json"}
+	for _, f := range append(mine, ".config/other/keep.json") {
+		p := filepath.Join(m.home, f)
+		if os.MkdirAll(filepath.Dir(p), 0o755) != nil || os.WriteFile(p, nil, 0o600) != nil {
+			t.Fatal("cannot write " + p)
+		}
+	}
 	if out, err := m.run("--uninstall"); err != nil {
 		t.Fatal(out)
 	}
 	if left, _ := os.ReadDir(filepath.Join(m.home, ".local", "bin")); len(left) != 0 {
 		t.Error("it is still there")
+	}
+	for _, f := range mine[1:] {
+		if _, err := os.Stat(filepath.Dir(filepath.Join(m.home, f))); err == nil {
+			t.Errorf("%s was left behind", f)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(m.home, ".config/other/keep.json")); err != nil {
+		t.Error("it removed a file of another program")
 	}
 	if raw, _ := os.ReadFile(profile); string(raw) != "alias a=b\nalias c=d\n" {
 		t.Errorf("%q", raw)

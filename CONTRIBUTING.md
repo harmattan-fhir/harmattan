@@ -57,6 +57,7 @@ Without Go, use Docker: `docker build -t harmattan:dev .`, then `docker run --rm
 | `internal/ready` | the readiness report |
 | `cmd/harmattan` | the commands |
 | `deploy` | installers, and files for pipelines and servers |
+| `internal/clinic` | the demo clinic, its scenarios and what must come of each |
 | `docs` | the documentation, which the program and the website both show |
 | `brand` | the logo, colours and pictures, and the scripts that make them |
 

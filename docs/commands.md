@@ -8,7 +8,7 @@ Exit codes are the same everywhere: 0 nothing to fix, 1 something to fix, 2 coul
 ```bash
 harmattan check my-records
 ```
-Checks files or folders of JSON or NDJSON.
+Checks files or folders: FHIR in JSON, NDJSON or XML, and registers in CSV or Excel. See [file types](files.md).
 
 | Option | What it does |
 |---|---|
@@ -50,6 +50,18 @@ Compares saved reports with what Nigeria asks of health software. [Get ready for
 harmattan try
 ```
 Runs every built-in Nigerian case and shows the answer to each.
+
+## demo
+```bash
+harmattan demo
+```
+Opens a pretend clinic system that uses Harmattan, beside the checker. See [the demo clinic](demo-clinic.md).
+
+| Option | What it does |
+|---|---|
+| `--check` | Plays everything once, without the page, and says how it went |
+| `--json` | With `--check`, prints the results as JSON |
+| `--port 4881` | Uses another port |
 
 ## doctor
 ```bash

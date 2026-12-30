@@ -9,6 +9,7 @@ One Go program with a clean core and thin edges. The core takes records and rule
 |---|---|---|
 | `engine` | Join both checks into one answer | Accept what one check could not judge |
 | `intake` | Read JSON, NDJSON, bundles, folders; enforce limits | Log a record's contents |
+| `files` | Turn FHIR XML, CSV and Excel into FHIR JSON | Correct a value, or drop one without saying so |
 | `standard` | One interface over a standard FHIR checker | Leak its own message format outward |
 | `rules`, `layer` | Load, verify and layer rule packs | Run code from a pack |
 | `patients` | Invented patients from a seed | Use real names with real numbers |
@@ -16,6 +17,7 @@ One Go program with a clean core and thin edges. The core takes records and rule
 | `receive` | Practice server and page for software that only sends | Repeat what a record says |
 | `system` (simulate) | Clinic faults from a seed | Point at a live system |
 | `practice` | Faults, sign-in and log, in front of `receive` or a test system | Log what a record or an address says |
+| `clinic` | The demo clinic: calls `live` and `receive` over HTTP, as real software would | Run beside a team page, or keep anything |
 | `shared` | Users, history, backup | Keep a password, or anything from a record |
 | `diff`, `guides` | Compare two runs, or two guides | Call something fixed that it could not see |
 | `harmattan` (root folder) | The Go library: a small public face over the core | Show a type from `internal/` |

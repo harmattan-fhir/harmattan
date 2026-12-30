@@ -1,17 +1,22 @@
 <noscript><p class="band">This page needs JavaScript. The command line does the same work without it: run <code>harmattan help</code>.</p></noscript>
 <main id="main" class="work two">
-<section class="pane side" aria-labelledby="fl"><header><h2 id="fl">What goes wrong</h2></header><div class="fill controls">
-<label for="times">For how long</label><select id="times"><option value="1">The next request</option><option value="3">The next 3 requests</option><option value="0">Until I switch it off</option></select>
-<div id="faults" role="group" aria-labelledby="fl"></div>
-<div id="own"><h3>How the exchange behaves</h3>
-<label class="tick"><input type="checkbox" id="strict"> Refuse wrong records</label>
-<label class="tick"><input type="checkbox" id="signin"> Ask for sign-in</label></div></div></section>
-<section class="pane" aria-label="Exchange"><header class="connect"><h1>Practice exchange</h1><span class="soft">Send to</span><code id="address"></code><button class="quiet" id="copy" type="button">Copy</button></header>
-<div class="fill"><p class="hint wide" id="about">A mock national exchange. Point your test software here, then break something.</p>
+<section class="pane side" aria-labelledby="fl"><header><h2 id="fl">Exchange controls</h2></header><div class="fill controls">
+<h3 id="wrong">Make something go wrong</h3>
+<div id="faults" role="group" aria-labelledby="wrong"></div>
+<label for="times">For how long</label><select id="times"><option value="0">Until I switch it off</option><option value="1">The next request</option><option value="3">The next 3 requests</option></select>
+<div id="own"><h3>What the exchange asks for</h3>
+<label class="tick"><input type="checkbox" id="strict" aria-describedby="strict-is"> Correct records only</label><p class="about" id="strict-is">It refuses a record that breaks a rule.</p>
+<label class="tick"><input type="checkbox" id="signin" aria-describedby="signin-is"> Sign-in</label><p class="about" id="signin-is">Each request must carry a token, as at a real exchange.</p></div></div></section>
+<section class="pane" aria-label="Exchange"><header><h1>Practice exchange</h1></header>
+<div class="fill"><p class="hint wide" id="about">This stands in for the national health exchange. Make something go wrong, and see whether the software sending to it loses or repeats a record. <span id="elsewhere" hidden>To check one record, use <a href="../">the checker</a>.</span></p>
+<section class="step" id="send" aria-labelledby="send-is"><h2 id="send-is">Send records from</h2>
+<div class="choose" id="who" role="tablist" aria-label="Where records come from"><button role="tab" type="button" id="tab-clinic" aria-controls="live" aria-selected="false" tabindex="-1" hidden>The demo clinic<span class="many" id="n-clinic" hidden></span></button><button role="tab" type="button" id="tab-app" aria-controls="app" aria-selected="true">Your own app<span class="many" id="n-app" hidden></span></button></div>
+<div class="source" id="live" role="tabpanel" aria-labelledby="tab-clinic" hidden><div class="live"><span id="day" role="status"></span><button class="main" id="play" type="button"><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M4 2.300v11.400a.6.6 0 0 0 .9.500l9.200-5.700a.6.6 0 0 0 0-1L4.900 1.800a.6.6 0 0 0-.9.500z"/><path class="off" d="M3.500 2h3v12h-3zM9.500 2h3v12h-3z"/></svg><span>Play</span></button><a class="quiet" href="../clinic/">Open the clinic</a></div><div class="signed" data-signed hidden><p><strong>Sign-in is on.</strong> The clinic gets its own token, so there is nothing to do.</p></div></div>
+<div class="source" id="app" role="tabpanel" aria-labelledby="tab-app"><p>In your app's test settings, put this address where the real exchange's address goes. Then use your app as usual, with invented patients.</p>
+<div class="address"><code id="address"></code><button class="quiet" id="copy" type="button">Copy address</button></div>
+<details><summary>Try it from a terminal</summary><div class="code"><pre id="curl" tabindex="0"></pre><button type="button" class="copy" data-from="curl" aria-label="Copy the command">Copy</button></div></details><div class="signed" data-signed hidden><p><strong>Sign-in is on.</strong> A request without a token gets 401.</p><details id="auth"><summary>How your app signs in</summary><ol><li>Ask <code id="token"></code> for a token, as client <code>practice-app</code> with secret <code>practice-only</code>. Both are public, so use them only here.<div class="code"><pre id="ask" tabindex="0"></pre><button type="button" class="copy" data-from="ask" aria-label="Copy the command">Copy</button></div></li><li>Send the token with every request, as <code>Authorization: Bearer</code>. It lasts 5 minutes, then ask again.</li></ol><details><summary>Sign in with a key instead of a secret</summary><label for="key">Your public key (JWK)</label><textarea id="key" class="short" spellcheck="false" autocomplete="off"></textarea><button type="button" id="addkey" class="quiet">Use this key</button> <p id="haskey" role="status"></p></details></details></div></div></section>
+<section class="step" aria-labelledby="log-is"><div class="traffic"><h2 id="log-is">Traffic log <small id="whose"></small></h2><p class="tally" id="tally" role="status"></p><button type="button" class="quiet" id="copylog" hidden>Copy log</button></div>
 <div id="now" aria-live="polite"></div>
-<div id="auth" hidden><h2>Sign-in</h2><p>Get a token from <code id="token"></code>, then send it as <code>Authorization: Bearer</code>. It lasts 5 minutes.</p>
-<p>Practice client <code>practice-app</code>, secret <code>practice-only</code>. Both are public; never use them elsewhere.</p>
-<details class="wrong"><summary>Sign in with a key instead</summary><label for="key">Your public key (JWK)</label><textarea id="key" class="short" spellcheck="false" autocomplete="off"></textarea><button type="button" id="addkey" class="quiet">Use this key</button> <p id="haskey" role="status"></p></details></div>
-<h2 class="gap">What your software sent</h2><div class="scroll" tabindex="0" role="region" aria-label="Request log"><table class="stack" id="log"><thead><tr><th scope="col">Time</th><th scope="col">Request</th><th scope="col">Sent</th><th scope="col">Answer</th><th scope="col">Notes</th></tr></thead><tbody></tbody></table></div><p id="empty" class="hint">Nothing yet. Send a record to the address above and it appears here.</p>
-<ul id="notes" class="soft"></ul></div>
+<div class="entries boxed" id="log" hidden><div class="cols" aria-hidden="true"><span>Time</span><span>Request</span><span>Sent</span><span>Answer</span><span>Took</span></div><ol></ol></div><p id="empty" class="hint">Nothing yet. Each request shows here as it comes in. Click one to see what happened.</p>
+<ul id="notes" class="soft"></ul></section></div>
 <p class="status"><button type="button" id="reset" class="quiet">Reset everything</button><span id="count"></span><span>The log never holds what a record says.</span></p></section></main>

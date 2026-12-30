@@ -15,7 +15,7 @@ func Menu(here, root string) []look.Link {
 	for _, l := range [][2]string{{"Rules", "rules"}, {"Commands", "commands"}, {"API", "api"}, {"Agents", "agents"}} {
 		bar = append(bar, look.Link{Text: l[0], Href: d + l[1], Here: here == "docs/"+l[1]})
 	}
-	return append(bar, look.Link{Text: "Resources", Sub: []look.Link{{Text: "Changelog", Href: root + "changelog", Here: here == "changelog"}, {Text: "Roadmap", Href: root + "roadmap", Here: here == "roadmap"}, {Text: "Support", Href: root + "support", Here: here == "support"}, {Text: "Exercises", Href: d + "exercises"}, {Text: "Practice server", Href: d + "practice-server"}, {Text: "Clinic simulator", Href: d + "clinic-simulator"}}})
+	return append(bar, look.Link{Text: "Resources", Sub: []look.Link{{Text: "Changelog", Href: root + "changelog", Here: here == "changelog"}, {Text: "Roadmap", Href: root + "roadmap", Here: here == "roadmap"}, {Text: "Support", Href: root + "support", Here: here == "support"}, {Text: "Exercises", Href: d + "exercises"}, {Text: "Demo clinic", Href: d + "demo-clinic"}, {Text: "Practice server", Href: d + "practice-server"}, {Text: "Clinic simulator", Href: d + "clinic-simulator"}}})
 }
 
 // Proof is what other people say about Harmattan. The published site shows none until its owners agree to it.

@@ -1,0 +1,9 @@
+// Opens the demo clinic in a browser through GitHub Codespaces. It is also ready for working on Harmattan.
+{
+  "name": "Harmattan",
+  "image": "mcr.microsoft.com/devcontainers/go:1.26-bookworm",
+  "onCreateCommand": "go build -o bin/harmattan ./cmd/harmattan",
+  "postStartCommand": "nohup sh -c 'bin/harmattan demo > /tmp/harmattan.log 2>&1 &'",
+  "forwardPorts": [4880],
+  "portsAttributes": { "4880": { "label": "Demo clinic", "onAutoForward": "openBrowserOnce" } }
+}
