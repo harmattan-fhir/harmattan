@@ -7,7 +7,7 @@ The practice server is a pretend exchange on your own computer. You connect your
 ```bash
 harmattan practice
 ```
-Open http://localhost:4895 to see the control page. Use invented patients only. Everything is forgotten when it stops.
+Open http://localhost:4895/practice.html to see the control page. Use invented patients only. Everything is forgotten when it stops.
 
 `harmattan receive` starts the same server with a list of situations for a person to type into the software. Faults work there too.
 

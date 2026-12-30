@@ -1,6 +1,6 @@
 # Installs Harmattan on Windows.
 #
-#   irm https://harmattan.iexotech.com/install.ps1 | iex
+#   irm https://harmattan-fhir.github.io/harmattan/install.ps1 | iex
 #   .\install.ps1 -From D:\                 without internet
 #   .\install.ps1 -Uninstall
 #

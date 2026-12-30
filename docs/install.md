@@ -16,11 +16,11 @@ If you only want to try it, the first row is enough. The others are for whoever 
 ## On your machine
 Linux and macOS:
 ```bash
-curl -fsSL https://harmattan.iexotech.com/install.sh | sh
+curl -fsSL https://harmattan-fhir.github.io/harmattan/install.sh | sh
 ```
 Windows, in PowerShell:
 ```powershell
-irm https://harmattan.iexotech.com/install.ps1 | iex
+irm https://harmattan-fhir.github.io/harmattan/install.ps1 | iex
 ```
 The installer picks the right copy for your machine, checks it against the published checksums, puts it in your own folder and adds that folder to your PATH. It never asks for an administrator. Then it runs `harmattan doctor` to make sure everything works, and asks whether to open the [demo clinic](demo-clinic.md). A script is never asked.
 

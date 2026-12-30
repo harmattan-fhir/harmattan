@@ -31,7 +31,7 @@ Harmattan finds that. It also knows what is unusual but true. Many Nigerian babi
 - It does not certify software. An answer is a practice check, not a government certificate.
 - It does not change a record. It tells a person what to fix.
 - It does not decide care. It never comments on a diagnosis, a dose or a treatment.
-- It does not send your records anywhere. It runs on your own computer or your organisation's server.
+- It does not send the records you check to anyone else. The check runs on your own computer or your team's server. Only the test tools send records on, to a test system that you name.
 
 Use invented patients for all testing. Harmattan can make them for you.
 

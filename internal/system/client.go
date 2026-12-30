@@ -9,10 +9,12 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -102,6 +104,9 @@ func newClient(ctx context.Context, address, auth string) (*client, error) {
 	}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.ResponseHeaderTimeout = perCall
+	if auth != "" && u.Scheme == "http" { // a name can lead elsewhere by the time of the call, so the address itself is checked too
+		tr.DialContext = (&net.Dialer{Timeout: perCall, KeepAlive: perCall, Control: onlyNear}).DialContext
+	}
 	weak := tr.Clone()
 	weak.WriteBufferSize, weak.DisableKeepAlives = 64, true
 	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -122,9 +127,20 @@ func nearby(ctx context.Context, host string) error {
 		return errNowhere
 	}
 	for _, a := range list {
-		if !a.IP.IsLoopback() && !a.IP.IsPrivate() {
+		if !near(a.IP) {
 			return errPublic
 		}
+	}
+	return nil
+}
+
+func near(ip net.IP) bool { return ip.IsLoopback() || ip.IsPrivate() }
+
+// onlyNear stops a connection to a public address before it opens.
+func onlyNear(_, address string, _ syscall.RawConn) error {
+	at, err := netip.ParseAddrPort(address)
+	if err != nil || !near(at.Addr().Unmap().AsSlice()) {
+		return errPublic
 	}
 	return nil
 }
@@ -216,6 +232,8 @@ func reason(err error) error {
 	switch {
 	case errors.Is(err, errCut):
 		return errCut
+	case errors.Is(err, errPublic):
+		return errPublic
 	case errors.Is(err, context.Canceled):
 		return errStopped
 	case errors.As(err, &dns):

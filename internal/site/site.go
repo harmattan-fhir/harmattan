@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
+	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -336,6 +337,7 @@ func (s *Site) put(out Files, name, plain string, p look.Page) error {
 		fmt.Fprintf(&head, `<link rel="alternate" type="text/markdown" href="%s" title="This page as Markdown">`, p.Root+plain)
 	}
 	if s.Base != "" {
+		head.WriteString(policy)
 		if name != "404" {
 			at := template.HTMLEscapeString(s.Base + address(name))
 			fmt.Fprintf(&head, `<link rel="canonical" href="%s"><meta property="og:url" content="%s">`, at, at)
@@ -363,6 +365,18 @@ func (s *Site) put(out Files, name, plain string, p look.Page) error {
 	}
 	out[name+".html"] = b.Bytes()
 	return nil
+}
+
+// policy lets a page load only the site's own files. It is in the page because GitHub Pages can't send it as a header.
+const policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">`
+
+// top is the site's first folder, such as "/harmattan/". The page for a missing address needs it, since it is shown anywhere.
+func (s *Site) top() string {
+	u, err := url.Parse(s.Base)
+	if err != nil {
+		return "/"
+	}
+	return strings.TrimSuffix(u.Path, "/") + "/"
 }
 
 // address is the path people and search engines see: no ".html", and "docs/index" is "docs/".
@@ -522,7 +536,8 @@ func (f Files) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if name == "docs" {
-		http.Redirect(w, r, "/docs/", http.StatusMovedPermanently)
+		w.Header().Set("Location", "docs/") // from here, so it holds in any folder
+		w.WriteHeader(http.StatusMovedPermanently)
 		return
 	}
 	b, ok := f["404.html"]

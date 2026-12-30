@@ -1,9 +1,9 @@
 # Put Harmattan to work
 
-This page is for the people who build and run health software. It shows how to make Harmattan part of your work, so that mistakes are found early and without anyone having to remember to look.
+This page is for the people who build and run health software. It shows how to make Harmattan part of your work, so that many mistakes are found early, without anyone having to remember to look.
 
 There are three places to use it:
-1. **On every code change**, so a mistake never leaves the developer's desk.
+1. **On every code change**, to catch mistakes in your test records before the change is merged.
 2. **Against a running test system**, to see what it really does with a patient's record.
 3. **Beside a live system**, to warn you about records as they move.
 

@@ -14,7 +14,9 @@ test "$(status curl -s -u manager:wrong "$at/")" = 401 || fail "it took a wrong 
 test "$(status as_manager "$at/")" = 200 || fail "the manager could not sign in"
 if [ "${2-}" != kept ]; then
 	record='{"resourceType":"Patient","name":[{"family":"Inventedname"}],"birthDate":"2026-01-01"}'
-	as_manager -H 'Content-Type: application/json' -d "$record" "$at/api/check" | grep -q '"answer"' || fail "a record was not checked"
+	answer=$(as_manager -f -H 'Content-Type: application/json' -d "$record" "$at/api/check") || fail "the check did not finish"
+	# This record is unusual but usable. "Not checked" is never a pass.
+	echo "$answer" | tr -d ' \n' | grep -q '"totals":{"accept":0,"flag":1,"reject":0,"notChecked":0}' || fail "the record did not get its one flag"
 fi
 history=$(as_manager "$at/api/history")
 echo "$history" | grep -q '"who":"manager","did":"checked records"' || fail "the check is not in the history"

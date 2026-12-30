@@ -31,6 +31,11 @@ var kinds = []kind{
 
 // putLogos adds each logo to the site.
 func putLogos(out Files) error {
+	licence, err := logos.ReadFile("tools/DEVICON-LICENSE.txt") // it must travel with the logos it covers
+	if err != nil {
+		return err
+	}
+	out["img/tools/DEVICON-LICENSE.txt"] = licence
 	for _, k := range kinds {
 		for _, t := range k.Tools {
 			b, err := logos.ReadFile("tools/" + t.Logo)

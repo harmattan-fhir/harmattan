@@ -128,7 +128,7 @@ func notes(root, version string) (string, error) {
 
 ### Get it
 - Already installed: %[2]sharmattan update%[2]s
-- New: [install it](https://harmattan.iexotech.com/docs/install), or pull %[2]sghcr.io/harmattan-fhir/harmattan:%[3]s%[2]s
+- New: [install it](https://harmattan-fhir.github.io/harmattan/docs/install), or pull %[2]sghcr.io/harmattan-fhir/harmattan:%[3]s%[2]s
 - Check a file: %[2]sgh attestation verify <file> --repo harmattan-fhir/harmattan%[2]s
 `, r.Text, "`", version), nil
 }

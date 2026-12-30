@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Harmattan on Linux and macOS.
 #
-#   curl -fsSL https://harmattan.iexotech.com/install.sh | sh
+#   curl -fsSL https://harmattan-fhir.github.io/harmattan/install.sh | sh
 #   sh install.sh --from /media/usb        without internet
 #   sh install.sh --uninstall
 #

@@ -125,7 +125,7 @@ func (s *Site) Public() (Files, error) {
 	if err != nil {
 		return nil, err
 	}
-	err = s.put(out, "404", "", look.Page{Title: "Page not found | Harmattan", Root: "/", Class: "front", Styles: []string{"home.css"}, Menu: s.Menu("", "/"), Body: `<main id="main"><section class="hero dots lone"><h1>There is no page here</h1><p class="lead">The address may be old, or mistyped.</p><p class="go"><a class="main" href="/docs/">Search the documentation</a></p></section></main>`})
+	err = s.put(out, "404", "", look.Page{Title: "Page not found | Harmattan", Root: s.top(), Class: "front", Styles: []string{"home.css"}, Menu: s.Menu("", s.top()), Body: `<main id="main"><section class="hero dots lone"><h1>There is no page here</h1><p class="lead">The address may be old, or mistyped.</p><p class="go"><a class="main" href="` + template.HTML(s.top()) + `docs/">Search the documentation</a></p></section></main>`})
 	if err != nil {
 		return nil, err
 	}
@@ -205,36 +205,7 @@ func (s *Site) machines(out Files) {
 	b.WriteString("</urlset>\n")
 	out["sitemap.xml"] = []byte(b.String())
 	out["robots.txt"] = []byte("User-agent: *\nAllow: /\n\nSitemap: " + s.Base + "/sitemap.xml\n")
-	out["_headers"] = []byte(headers)
 }
-
-// headers is read by Cloudflare Pages. The Markdown copies stay out of search results, so they do not compete with the pages.
-const headers = `/*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
-  Strict-Transport-Security: max-age=31536000
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), geolocation=(), microphone=()
-  Cross-Origin-Opener-Policy: same-origin
-
-/*.md
-  Content-Type: text/markdown; charset=utf-8
-  X-Robots-Tag: noindex
-
-/img/*
-  ! Cache-Control
-  Cache-Control: public, max-age=86400
-
-/archivo.woff2
-  ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
-
-https://:project.pages.dev/*
-  X-Robots-Tag: noindex
-
-https://:version.:project.pages.dev/*
-  X-Robots-Tag: noindex
-`
 
 var home = template.Must(template.New("home").Parse(strings.TrimSpace(`
 <main id="main"><section class="hero dots"><h1>{{.Promise}}</h1><p class="lead">Harmattan is a free tool that checks health records for mistakes. <br>It shows what is wrong, why it matters and how to fix it.</p>

@@ -420,6 +420,14 @@ func TestWaitsWithSignIn(t *testing.T) {
 	if _, err := Run(context.Background(), "t", e.Pack, address, Options{Auth: "Bearer x", Wait: time.Minute}, time.Now()); err == nil || !strings.Contains(err.Error(), "use an https address") || asked != 1 {
 		t.Error("sign-in details were let out:", err, asked)
 	}
+	// A name that looked near, and leads to a public address when the call is made, is refused before anything is sent.
+	lookup = func(context.Context, string) ([]net.IPAddr, error) {
+		return []net.IPAddr{{IP: net.IPv4(127, 0, 0, 1)}}, nil
+	}
+	began := time.Now()
+	if _, err := Run(context.Background(), "t", e.Pack, "http://203.0.113.9/fhir", Options{Auth: "Bearer x", Wait: time.Minute}, time.Now()); err == nil || !strings.Contains(err.Error(), "use an https address") || time.Since(began) > 5*time.Second {
+		t.Error("a name that moved was sent the sign-in:", err)
+	}
 	// The wait and a stop both end the search for a name.
 	lookup = func(context.Context, string) ([]net.IPAddr, error) {
 		return nil, &net.DNSError{Err: "no such host", IsNotFound: true}

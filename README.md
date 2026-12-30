@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://harmattan.iexotech.com">
+  <a href="https://harmattan-fhir.github.io/harmattan">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="brand/logo/logo-on-dark.svg">
       <img src="brand/logo/logo.svg" alt="Harmattan" height="52">
@@ -36,7 +36,7 @@ When a patient moves from one clinic to another, their record should move too. H
 
 That second part matters. A record can be written perfectly and still say that a child was vaccinated before being born, that Aninri is in Kaduna, or that one person's medicine went to somebody else. Harmattan finds these mistakes, shows where they are and explains how to fix them. It also knows what is unusual but true, such as a baby with no name yet, or twins who share one phone number.
 
-It runs on your own computer, and nothing you check leaves it.
+It runs on your own computer, and nothing you check there leaves it. If your team shares one Harmattan, the check runs on your team's server.
 
 ## Who is it for?
 | You are | How Harmattan helps | Start with |
@@ -50,11 +50,11 @@ It runs on your own computer, and nothing you check leaves it.
 ## Install
 Linux and macOS:
 ```bash
-curl -fsSL https://harmattan.iexotech.com/install.sh | sh
+curl -fsSL https://harmattan-fhir.github.io/harmattan/install.sh | sh
 ```
 Windows, in PowerShell:
 ```powershell
-irm https://harmattan.iexotech.com/install.ps1 | iex
+irm https://harmattan-fhir.github.io/harmattan/install.ps1 | iex
 ```
 Or build it here with Docker:
 ```bash
@@ -180,7 +180,7 @@ HAPI is not broken. A server only knows the rules it has been given, and nobody 
 Harmattan is one program, with no database and no outside service. Its rules are kept in plain files that anyone can read, each with a source and a worked example. Fixed rules decide every answer, never an AI model. [Architecture](docs/architecture.md)
 
 ## Your records stay yours
-Harmattan checks records on your own computer and works with no internet. Its reports name the part of a record that is wrong, never what it says about the patient. Only the commands that test another system send records, and those are invented. Harmattan looks for updates only when you run `harmattan update`. [Security and privacy](docs/security.md)
+Harmattan checks records on your own computer, or on your team's server if you share one. It works with no internet. Its reports name the part of a record that is wrong, never what it says about the patient. Only the tools that test another system send records, and only to the test system you name. Harmattan looks for updates only when you run `harmattan update`. [Security and privacy](docs/security.md)
 
 ## Help improve it
 Harmattan is only as good as the situations it knows about. If you work in a Nigerian clinic, [tell us about one that software gets wrong](https://github.com/harmattan-fhir/harmattan/issues/new?template=1-situation.yml), with every personal detail changed. You don't need to write code.

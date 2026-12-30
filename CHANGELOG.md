@@ -14,6 +14,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - A vaccine row that says one dose in the name and another beside it, such as OPV 1 and dose 2, is no longer read as the first. It is rejected until the row says which was given.
 
 ### Changed
+- The website is at [harmattan-fhir.github.io/harmattan](https://harmattan-fhir.github.io/harmattan/), and the installers come from there.
 - The README, the website and every guide are written in plain English, so that people who are not technical can follow them. Each page opens with what it is and who it is for, and [What is Harmattan?](docs/what-is-harmattan.md) explains the words we use.
 
 ### Fixed

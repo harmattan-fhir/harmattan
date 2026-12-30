@@ -33,7 +33,7 @@ func build(t *testing.T, proof *Proof) (*Site, Files) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Site{Engine: e, Version: "test", Roadmap: next, Base: "https://harmattan.example.org", Menu: Menu, Proof: proof, Pictures: map[string][]byte{}, Changes: []changes.Release{{Version: "1.2.0", Date: "2027-02-03", About: "Hello.", Groups: []changes.Group{{Name: "Fixed", News: []string{"A `thing` & more."}}}}}, Side: func(root string) []look.Link {
+	s := &Site{Engine: e, Version: "test", Roadmap: next, Base: "https://example.org/harmattan", Menu: Menu, Proof: proof, Pictures: map[string][]byte{}, Changes: []changes.Release{{Version: "1.2.0", Date: "2027-02-03", About: "Hello.", Groups: []changes.Group{{Name: "Fixed", News: []string{"A `thing` & more."}}}}}, Side: func(root string) []look.Link {
 		return []look.Link{{Text: "Get started", Href: root + "docs/start"}}
 	}}
 	for _, n := range Screens {
@@ -70,6 +70,9 @@ func TestWebsite(t *testing.T) {
 			continue
 		}
 		page := string(b)
+		if !strings.Contains(page, policy) {
+			t.Errorf("%s has no content policy", name)
+		}
 		for _, bad := range []string{"ZgotmplZ", "<no value>", ` style="`, "onclick="} {
 			if strings.Contains(page, bad) {
 				t.Errorf("%s holds %q", name, bad)
@@ -112,7 +115,10 @@ func TestWebsite(t *testing.T) {
 			to, at, _ := strings.Cut(to, "#")
 			target := page
 			if to != "" {
-				full := to
+				full, ok := strings.CutPrefix(to, "/harmattan")
+				if !ok && strings.HasPrefix(to, "/") {
+					t.Errorf("%s leads to %s, outside the site's folder", name, to)
+				}
 				if !strings.HasPrefix(to, "/") {
 					full = path.Join(path.Dir(here+"x"), to)
 					if strings.HasSuffix(to, "/") && full != "/" {

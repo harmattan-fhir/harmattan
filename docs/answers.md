@@ -2,11 +2,11 @@
 
 Harmattan gives every record one of four answers. This page explains what each one means and what to do next.
 
-The answers come from fixed, written rules, so the same record always gets the same answer. No AI model decides.
+The answers come from fixed, written rules, and no AI model decides. The same record, checked on the same day with the same rules, always gets the same answer. The day matters because some rules look at dates, such as a birth date in the future.
 
 | Answer | What it means | What to do |
 |---|---|---|
-| **Accept** | Harmattan found nothing wrong. The record follows FHIR, any national guide it names, and the Nigerian rules | Nothing |
+| **Accept** | Harmattan found nothing wrong. The record passed its checks for FHIR, for any national guide it names, and for the Nigerian rules | Nothing |
 | **Accept with a flag** | The record can be used now, but something is unusual | Use it, and follow up later |
 | **Reject** | Something is wrong, and it could mislead whoever reads the record | Fix it before using the record |
 | **Not fully checked** | Harmattan could not finish checking, so it doesn't know | Never treat it as a pass |

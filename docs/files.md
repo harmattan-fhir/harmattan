@@ -37,7 +37,7 @@ The second row is refused: Aninri is in Enugu, not Kaduna.
 - Any column it can't read is named, so you know what was not checked.
 - Nothing is corrected. A date or number that makes no sense stays as it was typed, so the check finds it.
 
-This tells you whether the register is right. It doesn't test the software that will send those records. For that, check the FHIR your software makes.
+This finds mistakes in the parts of the register that Harmattan can read. It doesn't test the software that will send those records. For that, check the FHIR your software makes.
 
 ## Files it can't read
 | File | What to do |

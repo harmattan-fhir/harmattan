@@ -77,4 +77,11 @@ Harmattan rejects the record, marks that line and says what to correct. The seco
 ## Without Docker
 One command installs Harmattan on Linux, macOS or Windows. It can also be installed on a computer with no internet. [Install and deploy](install.md) has the steps.
 
+Then use these in place of the Docker commands above:
+| Step | Command |
+|---|---|
+| See it work | `harmattan try` |
+| Open the checker | `harmattan serve` |
+| Check your own test records | `harmattan check my-records` |
+
 If you write Go, version 1.26.12 or later can build it: `go build -o bin/harmattan ./cmd/harmattan`.

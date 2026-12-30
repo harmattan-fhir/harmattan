@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/harmattan-fhir/harmattan/internal/changes"
@@ -22,7 +23,7 @@ import (
 
 func main() {
 	log.SetFlags(0)
-	base := flag.String("base", "https://harmattan.iexotech.com", "the public address")
+	base := flag.String("base", "https://harmattan-fhir.github.io/harmattan", "the public address")
 	source := flag.String("source", "", "where the code is, once it is public")
 	out := flag.String("out", "public", "the folder to write; it must be new or empty")
 	card := flag.String("card", "brand/social/card-1200x630.png", "the picture shown when a page is shared")
@@ -30,8 +31,9 @@ func main() {
 	proof := flag.String("proof", "", "with -show only: a JSON file of logos, numbers and quotes to try on the home page")
 	show := flag.String("show", "", "show the site at this address, such as 127.0.0.1:4888, and write nothing")
 	flag.Parse()
-	if u, err := url.Parse(*base); err != nil || u.Scheme != "https" || u.Host == "" || u.Path != "" {
-		log.Fatal("write -base as https and a name, with no slash at the end")
+	at, err := url.Parse(*base)
+	if err != nil || at.Scheme != "https" || at.Host == "" || strings.HasSuffix(at.Path, "/") {
+		log.Fatal("write -base as https and an address, with no slash at the end")
 	}
 	var said *site.Proof
 	if *proof != "" {
@@ -89,8 +91,13 @@ func main() {
 		log.Fatal(err)
 	}
 	if *show != "" {
-		fmt.Printf("The site is at http://%s\n", *show)
-		log.Fatal((&http.Server{Addr: *show, Handler: files, ReadHeaderTimeout: 5 * time.Second}).ListenAndServe())
+		mux := http.NewServeMux()
+		mux.Handle(at.Path+"/", http.StripPrefix(at.Path, files))
+		if at.Path != "" {
+			mux.Handle("/{$}", http.RedirectHandler(at.Path+"/", http.StatusFound))
+		}
+		fmt.Printf("The site is at http://%s%s/\n", *show, at.Path)
+		log.Fatal((&http.Server{Addr: *show, Handler: mux, ReadHeaderTimeout: 5 * time.Second}).ListenAndServe())
 	}
 	if old, _ := os.ReadDir(*out); len(old) > 0 {
 		log.Fatalf("%s already holds files. Name a new folder, or empty it yourself.", *out)

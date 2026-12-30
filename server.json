@@ -4,7 +4,7 @@
   "title": "Harmattan",
   "description": "Check FHIR R4 health records against the standard and real Nigerian situations. Offline.",
   "version": "1.0.0",
-  "websiteUrl": "https://harmattan.iexotech.com",
+  "websiteUrl": "https://harmattan-fhir.github.io/harmattan",
   "repository": { "url": "https://github.com/harmattan-fhir/harmattan", "source": "github" },
   "packages": [
     {
