@@ -115,15 +115,17 @@ func TestWebsite(t *testing.T) {
 			to, at, _ := strings.Cut(to, "#")
 			target := page
 			if to != "" {
-				full, ok := strings.CutPrefix(to, "/harmattan")
-				if !ok && strings.HasPrefix(to, "/") {
-					t.Errorf("%s leads to %s, outside the site's folder", name, to)
-				}
+				full := to
 				if !strings.HasPrefix(to, "/") {
-					full = path.Join(path.Dir(here+"x"), to)
+					full = path.Join(path.Dir("/harmattan"+here+"x"), to)
 					if strings.HasSuffix(to, "/") && full != "/" {
 						full += "/"
 					}
+				}
+				full, ok := strings.CutPrefix(full, "/harmattan")
+				if !ok || !strings.HasPrefix(full, "/") {
+					t.Errorf("%s leads to %s, outside the site's folder", name, to)
+					continue
 				}
 				got, ok := open(full)
 				if !ok {

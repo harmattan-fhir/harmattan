@@ -15,7 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ### Changed
 - The website is at [harmattan-fhir.github.io/harmattan](https://harmattan-fhir.github.io/harmattan/), and the installers come from there.
-- The README, the website and every guide are written in plain English, so that people who are not technical can follow them. Each page opens with what it is and who it is for, and [What is Harmattan?](docs/what-is-harmattan.md) explains the words we use.
+- The README, the website and every guide are written in plain English, so that people who are not technical can follow them. Each page opens with what it is and who it is for, and [What is Harmattan?](https://harmattan-fhir.github.io/harmattan/docs/what-is-harmattan) explains the words we use.
 
 ### Fixed
 - Two registers checked together no longer share patients. A child in one could be judged by the birth date of a child in the other.
@@ -37,12 +37,12 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 ### Added
 - **Team**, on a shared install, shows managers who did what, the most common problems and who may sign in. They can filter it and download it for a spreadsheet. The checker says who is signed in and what the team's server keeps.
 - `--wait 2m` for `harmattan test` and `harmattan simulate` gives a system that is still starting time to answer. The GitHub and GitLab files use it.
-- `harmattan demo` opens a [demo clinic](docs/demo-clinic.md) that uses Harmattan the way real software would. It plays 28 scenarios, all 46 situations and invented patients, and `--check` says whether each went as expected. The installer offers to open it, and the checker links to it. **Play** runs an ordinary day at the clinic, so you can watch records reach the exchange, until you pause it.
+- `harmattan demo` opens a [demo clinic](https://harmattan-fhir.github.io/harmattan/docs/demo-clinic) that uses Harmattan the way real software would. It plays 28 scenarios, all 46 situations and invented patients, and `--check` says whether each went as expected. The installer offers to open it, and the checker links to it. **Play** runs an ordinary day at the clinic, so you can watch records reach the exchange, until you pause it.
 - The checker opens on your own data. Every record in a file gets its own answer, and choosing one shows only its problems. Examples are beside it.
 - The practice exchange takes records from the demo clinic and from your own app. Each has its own traffic log, notes and sign-in help.
 - `harmattan demo --in-front-of <address> --test-system` sends the clinic's patients on to a test server of yours.
 - Search and Ask AI in the checker. Ask AI opens beside your record, so you do not lose it.
-- The checker and `harmattan check` read FHIR XML, and patient and vaccine registers in CSV or Excel. Problems point to the line or row, and any column that could not be read is named. See [file types](docs/files.md).
+- The checker and `harmattan check` read FHIR XML, and patient and vaccine registers in CSV or Excel. Problems point to the line or row, and any column that could not be read is named. See [file types](https://harmattan-fhir.github.io/harmattan/docs/files).
 - `POST /api/read` turns those files into FHIR JSON.
 - Copy buttons for the record and the answer in the checker.
 

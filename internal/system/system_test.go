@@ -428,6 +428,24 @@ func TestWaitsWithSignIn(t *testing.T) {
 	if _, err := Run(context.Background(), "t", e.Pack, "http://203.0.113.9/fhir", Options{Auth: "Bearer x", Wait: time.Minute}, time.Now()); err == nil || !strings.Contains(err.Error(), "use an https address") || time.Since(began) > 5*time.Second {
 		t.Error("a name that moved was sent the sign-in:", err)
 	}
+	// So is a name that gains a public address beside a near one, and no proxy may look the name up instead.
+	asked = 0
+	lookup = func(context.Context, string) ([]net.IPAddr, error) {
+		if asked++; asked == 1 {
+			return []net.IPAddr{{IP: net.IPv4(127, 0, 0, 1)}}, nil
+		}
+		return []net.IPAddr{{IP: net.IPv4(127, 0, 0, 1)}, {IP: net.IPv4(203, 0, 113, 9)}}, nil
+	}
+	if _, err := Run(context.Background(), "t", e.Pack, address, Options{Auth: "Bearer x", Wait: time.Minute}, time.Now()); err == nil || !strings.Contains(err.Error(), "use an https address") || asked != 2 {
+		t.Error("a name with a public address was used:", err, asked)
+	}
+	for auth, direct := range map[string]bool{"Bearer x": true, "": false} {
+		asked = 0
+		c, err := newClient(context.Background(), address, auth)
+		if err != nil || (c.http.Transport.(*http.Transport).Proxy == nil) != direct || (c.weak.Transport.(*http.Transport).Proxy == nil) != direct {
+			t.Error("the wrong requests go through a proxy:", auth != "", err)
+		}
+	}
 	// The wait and a stop both end the search for a name.
 	lookup = func(context.Context, string) ([]net.IPAddr, error) {
 		return nil, &net.DNSError{Err: "no such host", IsNotFound: true}

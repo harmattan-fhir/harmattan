@@ -42,7 +42,7 @@ var limits = []block{
 var questions = []block{
 	{Title: "What is FHIR?", Text: "FHIR, said “fire”, is the format that health software around the world uses to share patient records. Nigeria's plan for national health systems names it. Harmattan reads release 4, called R4."},
 	{Title: "Do I need to be technical to use it?", Text: "Not to understand it or to help. You can try examples on this page, read what each answer means, and tell us what software gets wrong in your clinic. Connecting it to health software is a job for a developer."},
-	{Title: "Do my records leave my computer?", Text: "No. Harmattan checks them on your own computer, and works with no internet. Only the commands that test another system send anything, and they send invented patients."},
+	{Title: "Do my records leave my computer?", Text: "Not when you run Harmattan on your own computer. It works with no internet. If your team shares one Harmattan, the check runs on your team's server. Only the tools that test another system send records on, and only to the test system you name."},
 	{Title: "What does it check against?", Text: "The FHIR standard, then Harmattan's own rules for Nigeria. If a record names one of Nigeria's two draft national guides (Nigeria Core and Immunisation 0.9.0), it is checked against that too. Each rule names its source."},
 	{Title: "Does my software need to use FHIR?", Text: "To test the software, yes, at the point where it sends or saves records. Harmattan can also check a patient or vaccine register kept in Excel or CSV."},
 	{Title: "Can I add rules for my state or programme?", Text: "Yes. You write them in one file, called a rule pack. It can add rules or make ours stricter. Making one gentler needs a written reason."},

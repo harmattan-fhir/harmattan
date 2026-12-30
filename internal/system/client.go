@@ -27,7 +27,6 @@ const (
 type client struct {
 	base string
 	auth string
-	name string // a host whose address is not known yet, so nothing may be sent to it
 	http *http.Client
 	weak *http.Client // sends in small pieces and never reuses a connection, for a bad line
 }
@@ -93,24 +92,28 @@ func newClient(ctx context.Context, address, auth string) (*client, error) {
 	if strings.ContainsAny(auth, "\r\n") {
 		return nil, errors.New("HARMATTAN_AUTH must be one line, such as: Bearer abc")
 	}
-	name := ""
-	if auth != "" && u.Scheme == "http" {
-		switch err := nearby(ctx, u.Hostname()); {
-		case errors.Is(err, errPublic):
-			return nil, err
-		case err != nil:
-			name = u.Hostname() // it may only be starting; each call looks again before it sends anything
-		}
+	open := auth != "" && u.Scheme == "http" // anyone on the way could read the sign-in, so it must stay near
+	if open && errors.Is(nearby(ctx, u.Hostname()), errPublic) {
+		return nil, errPublic // a name that is not there yet may only be starting, and each connection looks again
 	}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.ResponseHeaderTimeout = perCall
-	if auth != "" && u.Scheme == "http" { // a name can lead elsewhere by the time of the call, so the address itself is checked too
-		tr.DialContext = (&net.Dialer{Timeout: perCall, KeepAlive: perCall, Control: onlyNear}).DialContext
+	if open {
+		tr.Proxy = nil // a proxy would look the name up for itself
+		dial := (&net.Dialer{Timeout: perCall, KeepAlive: perCall, Control: onlyNear}).DialContext
+		tr.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
+			if host, _, err := net.SplitHostPort(address); err != nil {
+				return nil, err
+			} else if err := nearby(ctx, host); err != nil {
+				return nil, err
+			}
+			return dial(ctx, network, address)
+		}
 	}
 	weak := tr.Clone()
 	weak.WriteBufferSize, weak.DisableKeepAlives = 64, true
 	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &client{strings.TrimRight(u.String(), "/"), auth, name,
+	return &client{strings.TrimRight(u.String(), "/"), auth,
 		&http.Client{Transport: tr, Timeout: perCall, CheckRedirect: stay}, &http.Client{Transport: weak, Timeout: perCall, CheckRedirect: stay}}, nil
 }
 
@@ -150,12 +153,6 @@ func (c *client) call(ctx context.Context, method, path string, send any) (answe
 }
 
 func (c *client) callWith(ctx context.Context, method, path string, send any, x extra) (answer, error) {
-	if c.name != "" { // only the first call, before any others run beside it
-		if err := nearby(ctx, c.name); err != nil {
-			return answer{}, err
-		}
-		c.name = ""
-	}
 	var body io.Reader
 	size, use := 0, c.http
 	if send != nil {
@@ -234,9 +231,9 @@ func reason(err error) error {
 		return errCut
 	case errors.Is(err, errPublic):
 		return errPublic
-	case errors.Is(err, context.Canceled):
+	case errors.Is(err, errStopped), errors.Is(err, context.Canceled):
 		return errStopped
-	case errors.As(err, &dns):
+	case errors.Is(err, errNowhere), errors.As(err, &dns):
 		return errNowhere
 	case errors.As(err, &slow) && slow.Timeout():
 		return errors.New("it took over 30 seconds to answer")

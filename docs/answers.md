@@ -2,7 +2,7 @@
 
 Harmattan gives every record one of four answers. This page explains what each one means and what to do next.
 
-The answers come from fixed, written rules, and no AI model decides. The same record, checked on the same day with the same rules, always gets the same answer. The day matters because some rules look at dates, such as a birth date in the future.
+The answers come from fixed, written rules, and no AI model decides. The same records, checked together on the same day with the same rules, always get the same answers. The day matters because some rules look at dates. The other records matter because some rules compare them, such as two patients who share a phone number.
 
 | Answer | What it means | What to do |
 |---|---|---|
