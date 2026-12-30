@@ -157,6 +157,18 @@ func TestInstallFromAFolderWithoutInternet(t *testing.T) {
 	}
 }
 
+func TestInstallSaysTheDownloadCanBeSlow(t *testing.T) {
+	installable(t)
+	out, err := machine{t, t.TempDir(), served(t, release(t, "1.2.3"))}.run()
+	if err != nil || strings.Count(out, "several minutes") != 1 {
+		t.Errorf("%v %s", err, out)
+	}
+	out, err = machine{t, t.TempDir(), served(t, release(t, "1.2.3"))}.run("--fly")
+	if err == nil || strings.Contains(out, "several minutes") {
+		t.Errorf("%v %s", err, out)
+	}
+}
+
 func TestInstallExplainsWhatWentWrong(t *testing.T) {
 	installable(t)
 	url := served(t, release(t, "1.2.3"))

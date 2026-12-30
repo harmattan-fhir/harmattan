@@ -164,9 +164,17 @@ platform() {
 # get downloads one file, and turns a failure into something a person can act on.
 get() {
   say "Getting ${1##*/}"
+  how=-fsSL
+  exec 3>/dev/null
+  case "$1" in
+    *.tar.gz)
+      say "On a slow connection this can take several minutes."
+      if [ -t 2 ]; then how=-f#L; exec 3>&2; fi # a person is watching, so show how far it is
+      ;;
+  esac
   code=0
   if has curl; then
-    curl -fsSL --proto-redir '=https' --retry 3 --connect-timeout 15 -o "$2" "$1" 2>/dev/null || code=$?
+    curl "$how" --proto-redir '=https' --retry 3 --connect-timeout 15 -o "$2" "$1" 2>&3 || code=$?
     case "$code" in
       0) return 0 ;;
       22) stop "${1##*/} is not at $1. Check the version, or look at the releases page" ;;

@@ -229,3 +229,20 @@ func TestSARIFLeavesOutTheLeastAndSaysSo(t *testing.T) {
 		t.Errorf("%d results, first %s, %s", len(r.Results), r.Results[0].RuleID, errs)
 	}
 }
+
+func TestACopyMadeByGoInstallNamesItsRelease(t *testing.T) {
+	for _, c := range []struct{ set, module, want string }{
+		{"1.1.0-dev", "v1.1.0", "1.1.0"},
+		{"1.1.0-dev", "v1.2.0-rc.1", "1.2.0-rc.1"},
+		{"1.1.0-dev", "(devel)", "1.1.0-dev"},
+		{"1.1.0-dev", "", "1.1.0-dev"},
+		{"1.1.0-dev", "v1.1.0+dirty", "1.1.0-dev"},
+		{"1.1.0-dev", "v1.1.1-0.20261230201357-cd5e4c7aaaaa", "1.1.0-dev"},
+		{"1.1.0-dev", "v1.2.0-rc.1.0.20261230201357-cd5e4c7aaaaa", "1.1.0-dev"},
+		{"1.0.0", "v1.1.0", "1.0.0"},
+	} {
+		if got := named(c.set, c.module); got != c.want {
+			t.Errorf("%s built as %q is called %s, want %s", c.set, c.module, got, c.want)
+		}
+	}
+}

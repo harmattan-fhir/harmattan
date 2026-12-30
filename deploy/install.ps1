@@ -51,6 +51,7 @@ function Install-Harmattan {
 
   function Get-File($url, $file) {
     Write-Host "Getting $(Split-Path $url -Leaf)"
+    if ($url -like '*.zip') { Write-Host 'On a slow connection this can take several minutes.' }
     try { Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing }
     catch { throw "Cannot get $url. Check the internet connection, the version and this machine's clock ($(Get-Date)). Without internet, copy the release files here and use -From. It said: $($_.Exception.Message)" }
   }

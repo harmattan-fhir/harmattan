@@ -14,6 +14,10 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ### Changed
 - The first steps in the README, on the website and in the guides download Harmattan with one command. There is nothing to build.
+- The installers and `harmattan update` say that the download can take several minutes on a slow connection. In a terminal, the Linux and macOS installer also shows how far it is.
+
+### Fixed
+- A copy made with `go install` shows the release it came from, such as 1.1.0. It showed 1.1.0-dev, and `harmattan update` refused to update it.
 
 ## 1.1.0 - 2026-12-30
 

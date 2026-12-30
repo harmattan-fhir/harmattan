@@ -61,7 +61,7 @@ func (c Copy) Update() error {
 		fmt.Fprintf(c.Out, "This copy, %s, is newer than the newest release there, %s. Nothing was changed.\n", c.Version, version)
 		return nil
 	}
-	fmt.Fprintf(c.Out, "Getting %s\n", file)
+	fmt.Fprintf(c.Out, "Getting %s\nOn a slow connection this can take several minutes.\n", file)
 	raw, err := c.get("download/v"+version+"/", file, largest)
 	if err != nil {
 		return err
