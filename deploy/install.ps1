@@ -99,7 +99,7 @@ function Install-Harmattan {
   }
 
   function Get-Drawn($url, $file) {
-    $e = [string][char]27; $n = 0; $got = 0L; $in = $null; $to = $null; $answer = $null
+    $e = [string][char]27; $n = 0; $got = 0L; $ask = $null; $in = $null; $to = $null; $answer = $null
     $began = [Diagnostics.Stopwatch]::StartNew(); $last = -1000
     [Console]::Write("$e[?25l" + (Get-Picture 0 0 0 0 $false))
     try {
@@ -125,6 +125,7 @@ function Install-Harmattan {
       [Console]::Write("$e[8A" + (Get-Picture $got $got $began.Elapsed.TotalSeconds $n $true))
     }
     finally {
+      if ($ask) { $ask.Abort() } # it may still be waiting for an answer
       foreach ($open in $to, $in, $answer) { if ($open) { $open.Dispose() } }
       [Console]::Write("$e[?25h`n")
     }
