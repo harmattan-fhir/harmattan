@@ -607,7 +607,8 @@ func TestTheSeparatorIsNotGuessedFromAddresses(t *testing.T) {
 }
 
 func TestADoseThatDisagreesWithItsNameIsNotGuessed(t *testing.T) {
-	for in, coded := range map[string]bool{"OPV 1,2": false, "OPV 1,1": true, "OPV 1,": true, "OPV,2": true, "HepB 0,1": true, "Penta 3,Dose 2": false} {
+	for in, coded := range map[string]bool{"OPV 1,2": false, "OPV 1,1": true, "OPV 1,": true, "OPV,2": true, "HepB 0,1": true, "HepB,0": true, "Penta 3,Dose 2": false,
+		"IMMZ.Z.DE5,2": false, "IMMZ.Z.DE5,1": true, "OPV 1,2 or 3": false, "OPV 1,2 drops": true, "Penta 1,0.5 ml": true, "Penta 1,1 of 3": true, "OPV 1,01": true} {
 		f, err := Read("", []byte("Surname,Vaccine,Dose\nObi,"+in+"\n"))
 		if err != nil || strings.Contains(string(f.Docs[0].Raw), "coding") != coded {
 			t.Errorf("%s: %v %s", in, err, f.Docs[0].Raw)
@@ -620,19 +621,21 @@ func TestXMLKeepsWhatItWasGiven(t *testing.T) {
 		return []byte(`<Patient xmlns="http://hl7.org/fhir" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="a b">` + more + `</Patient>`)
 	}
 	for name, more := range map[string]string{
-		"an attribute round a record": `<contained arbitrary="dropped"><Organization><id value="o"/></Organization></contained>`,
-		"a value said to be nothing":  `<active xsi:nil="true" value="true"/>`,
+		"an attribute round a record":    `<contained arbitrary="dropped"><Organization><id value="o"/></Organization></contained>`,
+		"a document type in a narrative": `<text><status value="generated"/><h:div><!DOCTYPE x>a</h:div></text>`,
+		"an instruction in a narrative":  `<text><status value="generated"/><h:div><?x y?>a</h:div></text>`,
+		"a value said to be nothing":     `<active xsi:nil="true" value="true"/>`,
 	} {
 		if _, err := Read("", in(more)); err == nil || strings.Contains(err.Error(), "dropped") {
 			t.Error(name, err)
 		}
 	}
-	f, err := Read("", in(`<text><status value="generated"/><h:div xml:lang="en"><h:p title="&quot;a&quot;">Invented &amp; safe</h:p></h:div></text><multipleBirthInteger value="1.0"/>`))
+	f, err := Read("", in(`<text><status value="generated"/><h:div xml:lang="en"><h:p title="&quot;a&quot;">Invented &amp; safe&#13;</h:p></h:div></text><multipleBirthInteger value="1.0"/>`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	r := parse(t, f.Docs[0].Raw)
-	if got := r["text"].(map[string]any)["div"]; got != `<div xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"><p title="&quot;a&quot;">Invented &amp; safe</p></div>` {
+	if got := r["text"].(map[string]any)["div"]; got != `<div xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"><p title="&quot;a&quot;">Invented &amp; safe&#13;</p></div>` {
 		t.Error(got)
 	}
 	if got, ok := r["multipleBirthInteger"].(string); !ok || got != "1.0" {
@@ -687,6 +690,17 @@ func TestBlankTextCountsToo(t *testing.T) {
 		parts["xl/sharedStrings.xml"] = `<sst><si><t xml:space="preserve">` + strings.Repeat(" ", size) + `</t></si></sst>`
 		if _, err := Read("", packed(t, parts)); err == nil || !strings.Contains(err.Error(), want) {
 			t.Error(size, err)
+		}
+	}
+}
+
+// A row's number is part of the address its people get, so two rows cannot share one.
+func TestExcelRowsComeInOrder(t *testing.T) {
+	const top = `<row r="1"><c r="A1" t="str"><v>Surname</v></c><c r="B1" t="str"><v>Sex</v></c></row>`
+	line := func(n int) string { return fmt.Sprintf(`<row r="%d"><c t="str"><v>Obi</v></c></row>`, n) }
+	for rows, ok := range map[string]bool{line(2) + line(5): true, line(2) + line(2): false, line(3) + line(2): false} {
+		if _, err := Read("", packed(t, book(top+rows))); (err == nil) != ok {
+			t.Error(rows, err)
 		}
 	}
 }

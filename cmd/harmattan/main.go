@@ -559,10 +559,12 @@ func explain(p *rules.Pack, fhir rules.Set, args []string, out, errs io.Writer, 
 		return stop(errs, fmt.Errorf("there is no rule %q. See them all with harmattan rules", intake.Clean(args[0])))
 	}
 	review := map[string]string{"awaiting_clinician": "Not yet reviewed by a clinician.", "reviewed": "Reviewed by " + r.ReviewedBy + "."}[r.Review]
+	disagree := "harmattan wrong " + r.Code + " --start"
 	if r.From != "" {
 		review += "\nSet by the pack " + r.From + ", not by Harmattan."
+		disagree = "Tell whoever gave you the pack."
 	}
-	fmt.Fprintf(out, "%s  %s  %s\n\n%s\n\n%s %s\n\nSource: %s\nLast changed: %s\n%s\n\nDisagree with it? harmattan wrong %s --start\n", s.Word(r.Answer), s.Bold(r.Code), r.Title, s.Wrap(r.Why, 0), s.Bold("Fix:"), s.Wrap(r.Fix, 5), s.Wrap(r.Source, 8), r.Date, review, r.Code)
+	fmt.Fprintf(out, "%s  %s  %s\n\n%s\n\n%s %s\n\nSource: %s\nLast changed: %s\n%s\n\nDisagree with it? %s\n", s.Word(r.Answer), s.Bold(r.Code), r.Title, s.Wrap(r.Why, 0), s.Bold("Fix:"), s.Wrap(r.Fix, 5), s.Wrap(r.Source, 8), r.Date, review, disagree)
 	return passed
 }
 

@@ -77,3 +77,19 @@ func TestWrongRule(t *testing.T) {
 		}
 	}
 }
+
+// A rule from a pack is not Harmattan's, and the next command finds it only when it names the pack too.
+func TestAPackRuleLeadsToItsOwner(t *testing.T) {
+	pack := []string{"--pack", "../../packs/example/outreach.json"}
+	if code, out, errs := call(append([]string{"explain", "EXA-PHONE-001"}, pack...)...); code != 0 || strings.Contains(out, "harmattan wrong") || !strings.Contains(out, "whoever gave you the pack") {
+		t.Error(code, out, errs)
+	}
+	for _, args := range [][]string{{"wrong", "EXA-PHONE-001", "--start"}, {"wrong", "EXA-PHONE-001"}} {
+		if _, _, errs := call(append(args, pack...)...); !strings.Contains(errs, "same --pack") {
+			t.Error(args, errs)
+		}
+	}
+	if _, _, errs := call("wrong", "NG-PHONE-001", "--start"); strings.Contains(errs, "--pack") {
+		t.Error(errs)
+	}
+}

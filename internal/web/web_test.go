@@ -229,3 +229,31 @@ func TestTheExchangeRefusesOtherNamesInFHIR(t *testing.T) {
 		t.Error(w.Code, w.Header(), w.Body)
 	}
 }
+
+// A finding on a line after a record held inside still belongs to the record around it.
+func TestEachResultHasItsOwnLines(t *testing.T) {
+	e, err := loaded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := "{\"resourceType\":\"Patient\",\n\"contained\":[\n{\"resourceType\":\"Patient\",\"id\":\"a\"}],\n\"birthDate\":\"soon\"}"
+	r := httptest.NewRequest("POST", "http://localhost:4880/api/check", strings.NewReader(body))
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	Handler(Config{Version: "test", Engine: e, Clock: time.Now}).ServeHTTP(w, r)
+	var c Checked
+	if err := json.Unmarshal(w.Body.Bytes(), &c); err != nil || len(c.Near) != 2 || len(c.Results) != 2 {
+		t.Fatal(err, w.Body)
+	}
+	has := func(i int) bool {
+		for _, at := range c.Near[i] {
+			if slices.Contains(at, 4) {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(0) || has(1) {
+		t.Error(c.Near)
+	}
+}

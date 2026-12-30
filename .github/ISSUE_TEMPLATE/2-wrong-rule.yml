@@ -15,7 +15,7 @@ body:
     attributes:
       label: Your report
       description: |
-        Paste the report Harmattan wrote for you. To get one, open "Disagree with this answer?" under an answer in the checker, or run `harmattan wrong <rule> --start`.
+        Paste the report Harmattan wrote for you. To get one, open "Disagree with this answer?" under an answer in the checker, or [write one from a terminal](https://github.com/harmattan-fhir/harmattan/blob/main/docs/commands.md#wrong).
         No report? Say what the answer was, what you think it should be, and why. This is public, so leave out real names, numbers and places.
     validations:
       required: true

@@ -221,6 +221,7 @@ Send: WrongRule as application/json
 | `causes` | list of Cause | always | Worst first. |
 | `invented` | boolean | always | True when every record is marked as invented. |
 | `lines` | object | always | For each rule code, the lines of the text you sent that it points at. Positions only, never values. |
+| `near` | list of object | always | For each result, the lines its own findings point at, by rule code. Positions only, never values. |
 | `notice` | string | always |  |
 | `pack` | string | always | Every rule pack in use, with versions. |
 | `results` | list of Result | always |  |

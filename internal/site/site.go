@@ -54,6 +54,7 @@ type page struct {
 	Text                      string
 	Heads                     []heading
 	Body                      string
+	Pack                      bool // a rule that came from a rule pack, and not from Harmattan
 }
 
 // The order here is the order readers see.
@@ -222,10 +223,12 @@ func (s *Site) rulePage(r rules.Rule) *page {
 		fmt.Fprintf(&b, "| Last changed | %s |\n", r.Date)
 	}
 	fmt.Fprintf(&b, "\n```bash\nharmattan explain %s\n```\n", r.Code)
-	if strings.HasPrefix(r.Code, "NG-") {
+	if r.From != "" {
+		b.WriteString("\nThis rule comes from a rule pack. If you disagree with it, tell whoever gave you the pack.\n")
+	} else if strings.HasPrefix(r.Code, "NG-") {
 		b.WriteString("\nThink it is wrong? [Write it up](commands.md#wrong) with an invented example.\n")
 	}
-	return &page{Slug: "rules/" + strings.ToLower(r.Code), Group: "Rules", Text: b.String(), About: r.Code + ": " + r.Why + " How to fix it, its source, and an example."}
+	return &page{Pack: r.From != "", Slug: "rules/" + strings.ToLower(r.Code), Group: "Rules", Text: b.String(), About: r.Code + ": " + r.Why + " How to fix it, its source, and an example."}
 }
 
 var drawn = regexp.MustCompile(`viewBox="0 0 (\d+) (\d+)"`)
@@ -293,8 +296,10 @@ func (s *Site) write(out Files, i int, p *page) error {
 		if p.From != "" {
 			v["Edit"] = s.Source + "/edit/main/" + p.From
 		}
-		v["Report"] = issues.Page(s.Source, p.Title)
-		if code, ok := strings.CutPrefix(p.Slug, "rules/"); ok {
+		if !p.Pack { // Harmattan did not write it, and its title may be private
+			v["Report"] = issues.Page(s.Source, p.Title)
+		}
+		if code, ok := strings.CutPrefix(p.Slug, "rules/"); ok && !p.Pack {
 			v["Disagree"] = issues.Rule(s.Source, strings.ToUpper(code))
 		}
 	}

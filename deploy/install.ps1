@@ -99,7 +99,8 @@ function Install-Harmattan {
   $open = [bool]$Demo
   if (-not $Demo -and -not $NoDemo -and -not $env:CI -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
     Write-Host 'Harmattan comes with a demo clinic: a pretend clinic system, with invented patients only.'
-    $open = (Read-Host 'Open it now? [y/N]') -match '^(y|yes)$'
+    # -NonInteractive cannot ask, and that is a no.
+    try { $open = (Read-Host 'Open it now? [y/N]') -match '^(y|yes)$' } catch { $open = $false }
   }
   if ($open) { & $exe demo }
 }

@@ -17,6 +17,7 @@ import (
 
 	"github.com/harmattan-fhir/harmattan/internal/engine"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
+	"github.com/harmattan-fhir/harmattan/internal/practice"
 	"github.com/harmattan-fhir/harmattan/internal/web"
 )
 
@@ -590,5 +591,41 @@ func TestABrokenSignInIsTriedAgain(t *testing.T) {
 			t.Error(name, res.status, err)
 		}
 		s.Close()
+	}
+}
+
+// What one job saves is never counted for another, and a record saved after the clinic stopped waiting still counts.
+func TestEachJobCountsItsOwnRecords(t *testing.T) {
+	c, _ := open(t)
+	send := func(n int) {
+		for range n {
+			r := httptest.NewRequest("POST", "http://localhost/fhir/Patient", strings.NewReader(`{"resourceType":"Patient","name":[{"family":"Okafor"}]}`))
+			r.Header.Set("Content-Type", "application/fhir+json")
+			r.Header.Set(practice.From, "clinic")
+			w := httptest.NewRecorder()
+			c.exchange.Page().ServeHTTP(w, r)
+			if w.Code != http.StatusCreated {
+				t.Fatal(w.Code, w.Body)
+			}
+		}
+	}
+	a, b := &Job{ID: "a", State: "sent"}, &Job{ID: "b", State: "sent"}
+	c.mu.Lock()
+	c.jobs = []*Job{a, b}
+	c.mu.Unlock()
+	c.sending.Lock()
+	defer c.sending.Unlock()
+	c.tally(a)
+	send(1)
+	c.tally(a)
+	send(1) // late, from the same try
+	c.tally(b)
+	send(3)
+	c.tally(b)
+	c.tally(a)
+	send(2)
+	c.tally(a)
+	if a.kept != 4 || b.kept != 3 {
+		t.Error(a.kept, b.kept)
 	}
 }

@@ -47,9 +47,9 @@ main() {
   fi
 
   if [ -n "$from" ]; then
-    sh "$installer" --to /usr/local/bin --no-path --from "$from"
+    sh "$installer" --to /usr/local/bin --no-path --no-demo --from "$from"
   else
-    sh "$installer" --to /usr/local/bin --no-path
+    sh "$installer" --to /usr/local/bin --no-path --no-demo
   fi
 
   id harmattan >/dev/null 2>&1 || useradd --system --home-dir /var/lib/harmattan --shell /usr/sbin/nologin harmattan

@@ -47,7 +47,7 @@ async function turn(file, still) {
 }
 
 async function check(asOf) {
-  if (!$("record").value.trim()) { blank(); $("record").focus(); return; }
+  if (!$("record").value.trim()) { latest++; $("check").removeAttribute("aria-busy"); blank(); $("record").focus(); return; }
   const mine = ++latest, b = $("check");
   b.setAttribute("aria-busy", "true");
   try {
@@ -74,9 +74,7 @@ function one(r, i) {
   const x = r.results[i], totals = { accept: 0, flag: 0, reject: 0, notChecked: 0 }, by = new Map();
   totals[x.answer === "not_checked" ? "notChecked" : x.answer] = 1;
   for (const f of x.findings) { const c = by.get(f.code) || { ...f, count: 0, seen: [] }; c.count++; c.seen.push([f.where, f.detail].filter(Boolean).join(": ") || x.kind); by.set(f.code, c); }
-  const from = r.starts[i], next = Math.min(...r.starts.filter((n) => n > from)), near = {};
-  for (const c of by.keys()) near[c] = (r.lines[c] || []).filter((n) => n >= from && n < next);
-  return { ...r, warning: "", totals, causes: [...by.values()], lines: near };
+  return { ...r, warning: "", totals, causes: [...by.values()], lines: r.near[i] };
 }
 
 const spaced = (kind) => kind.replace(/([a-z])([A-Z])/g, (_, a, b) => `${a} ${b.toLowerCase()}`);
@@ -246,15 +244,16 @@ $("tidy").onclick = () => {
 $("open").onclick = () => $("file").click();
 async function read(f) {
   if (f.size > 20 * 1024 * 1024) { $("note").textContent = "That file is over 20 MB. Split it into smaller files."; return; }
-  own(); told = ""; rows = []; unsay();
+  unsay();
   const mine = ++latest, was = $("record").value, still = () => mine === latest && $("record").value === was;
   $("check").setAttribute("aria-busy", "true"); $("note").textContent = "Reading the file.";
   const over = () => { if (mine === latest) { $("check").removeAttribute("aria-busy"); $("note").textContent = "The file was not opened, because the record changed. Open it again."; } };
   try {
     let read = false;
-    if (/\.(nd)?json$/i.test(f.name)) { const text = await f.text(); if ((read = still())) { $("record").value = text; hits = new Map(); lines(); } } else await turn(f, () => (read = still()));
+    if (/\.(nd)?json$/i.test(f.name)) { const text = await f.text(); if ((read = still())) { $("record").value = text; told = ""; rows = []; hits = new Map(); lines(); } } else await turn(f, () => (read = still()));
     if (!read) { over(); return; }
-  } catch (e) { if (!still()) { over(); return; } latest++; $("check").removeAttribute("aria-busy"); $("record").value = ""; fail(e); return; }
+  } catch (e) { if (!still()) { over(); return; } latest++; $("check").removeAttribute("aria-busy"); fail(e); return; } // what was there stays
+  own();
   check("");
 }
 $("file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) read(f); };

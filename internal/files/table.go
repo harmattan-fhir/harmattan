@@ -56,7 +56,10 @@ var byHeading = sync.OnceValue(func() map[string]string {
 })
 
 // lists holds the national names for states, areas and vaccines, as registers write them.
-var lists = sync.OnceValue(func() (l struct{ states, areas, vaccines, series map[string]string }) {
+var lists = sync.OnceValue(func() (l struct {
+	states, areas, vaccines, series map[string]string
+	doses                           map[string]int // which dose a code stands for, as registers count them
+}) {
 	var ref struct {
 		States   map[string]string
 		LGAs     map[string]struct{ Name, State string }
@@ -85,7 +88,9 @@ var lists = sync.OnceValue(func() (l struct{ states, areas, vaccines, series map
 			l.areas[n] = code
 		}
 	}
+	l.doses = map[string]int{}
 	for code, v := range ref.Vaccines {
+		l.doses[code] = v.Dose
 		l.vaccines[v.Series+strconv.Itoa(v.Dose)], l.vaccines[strings.ToLower(code)] = code, code
 	}
 	return l
@@ -117,19 +122,33 @@ func heading(s string) string {
 	return ""
 }
 
-var digits = regexp.MustCompile(`[0-9]+`)
+var (
+	digits = regexp.MustCompile(`[0-9]+`)
+	amount = regexp.MustCompile(`(?i)[0-9]+\.[0-9]+|[0-9]+\s*(ml|drops?|mcg|mg|iu|units?)\b|\bof\s*[0-9]+`) // 0.5 ml, 2 drops, or the 3 in 1 of 3
+)
 
 // vaccine finds the national code for a name such as "OPV 1", or "" when the name does not settle it.
 func vaccine(name, dose string) string {
+	code := vaccineNamed(name, dose)
+	if code == "" {
+		return ""
+	}
+	for _, n := range digits.FindAllString(amount.ReplaceAllString(dose, " "), -1) {
+		is, err := strconv.Atoi(n)
+		if want := lists().doses[code]; err != nil || is != want && !(is == 0 && code == lists().vaccines["HepB birth dose1"]) {
+			return "" // "OPV 1" beside dose 2 does not say which was given, so the check rejects it
+		}
+	}
+	return code
+}
+
+func vaccineNamed(name, dose string) string {
 	l := lists()
 	word, n := strings.TrimSuffix(strings.TrimSuffix(plain(name), "dose"), "birth"), ""
 	if i := len(word) - 1; i >= 0 && word[i] >= '0' && word[i] <= '9' {
 		word, n = word[:i], word[i:]
 	}
 	series, ok := l.series[word]
-	if other := digits.FindAllString(dose, -1); ok && n != "" && len(other) == 1 && other[0] != n && series != "HepB birth dose" {
-		return "" // "OPV 1" beside dose 2 does not say which was given, so the check rejects it
-	}
 	if code := l.vaccines[strings.ToLower(strings.TrimSpace(name))]; code != "" {
 		return code
 	}

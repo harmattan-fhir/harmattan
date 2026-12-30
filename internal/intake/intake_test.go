@@ -107,6 +107,17 @@ func TestOtherKindsOfFile(t *testing.T) {
 	if got := b.Docs[0].Locate([]string{"gender", "name[0].family", "birthDate"}); got[0].Line != 3 || got[1].Line != 2 || got[2].Line != 1 {
 		t.Error(got)
 	}
+	odd := filepath.Join(t.TempDir(), "x.xml")
+	if err := os.WriteFile(odd, []byte("<Patient xmlns=\"http://hl7.org/fhir\">\n<birthDate value=\"2026-01-01\"><extension url=\"x\"/></birthDate>\n<_mystery value=\"a\"/></Patient>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	x, err := Paths([]string{odd})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := x.Docs[0].Locate([]string{"_birthDate.extension[0]", "_mystery"}); got[0].Line != 2 || got[1].Line != 3 {
+		t.Error("an underscore was read wrongly:", got)
+	}
 	if got := b.Docs[2].Locate([]string{"name[0]"}); got[0].Line != 3 || !strings.HasSuffix(b.Records[2].Name, "b.csv, row 3") {
 		t.Error(got, b.Records[2].Name)
 	}

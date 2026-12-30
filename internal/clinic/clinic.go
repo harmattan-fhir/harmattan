@@ -66,7 +66,7 @@ type Job struct {
 	fault  *fault
 	day    bool // it came while the day plays, so a pause stops it
 	expect *Expect
-	had    int // what the exchange held before
+	kept   int // what the exchange has saved from it
 }
 
 // Clinic is a clinic, the live service it asks and the exchange it sends to.
@@ -90,6 +90,8 @@ type Clinic struct {
 
 	cut     context.CancelFunc // stops the job on its way, or nil
 	sending sync.Mutex         // held while one job is on its way. Take it before mu, never after
+	held    int                // how many of its records the exchange had at the last look, under sending
+	last    string             // the job that sent last, under sending
 }
 
 // stay follows no redirect: a person named one test system, and patients go to no other.
@@ -474,7 +476,9 @@ func (c *Clinic) step(ctx context.Context, j *Job) {
 	if j.Answer == "" && !c.ask(ctx, j) {
 		return
 	}
+	c.tally(j)
 	res, err := c.send(ctx, http.MethodPost, "/fhir", j.record)
+	c.tally(j)
 	staff := func(why string) { j.State, j.Reasons = "staff", append(j.Reasons, reason{"", why}) }
 	switch {
 	case err != nil || slices.Contains([]int{http.StatusTooManyRequests, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout}, res.status):
@@ -494,7 +498,7 @@ func (c *Clinic) step(ctx context.Context, j *Job) {
 		c.find(ctx, j)
 	default:
 		if j.State = "sent"; j.expect != nil && j.expect.Kept > 0 {
-			n := c.exchange.Held("clinic") - j.had
+			n := j.kept
 			j.Kept = &n
 		}
 	}
@@ -534,12 +538,31 @@ func (c *Clinic) ask(ctx context.Context, j *Job) bool {
 		j.State = "staff"
 		return false
 	}
-	j.had = c.exchange.Held("clinic")
 	if j.fault != nil {
 		raw, _ := json.Marshal(j.fault)
 		_, _ = c.call(ctx, http.MethodPost, c.address+"/api/practice", raw, 5*time.Second, http.Header{"Content-Type": {"application/json"}})
 	}
 	return true
+}
+
+// tally counts what the exchange saved since the last look, for the job that sent last. A record can be saved after the
+// clinic stopped waiting for the answer, and other patients may be sent between two tries of one job.
+func (c *Clinic) tally(j *Job) {
+	held := c.exchange.Held("clinic")
+	more := max(0, held-c.held)
+	c.held = held
+	if c.last == j.ID {
+		j.kept += more
+		return
+	}
+	c.mu.Lock()
+	for _, k := range c.jobs {
+		if k.ID == c.last {
+			k.kept += more
+		}
+	}
+	c.mu.Unlock()
+	c.last = j.ID
 }
 
 // find asks the exchange which patients already have this national ID.

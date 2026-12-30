@@ -1068,7 +1068,8 @@
      "results",
      "invented",
      "lines",
-     "starts"
+     "starts",
+     "near"
     ],
     "properties": {
      "schemaVersion": {
@@ -1136,6 +1137,19 @@
        "type": "integer"
       },
       "description": "For each result, the line of the text you sent that its record starts on."
+     },
+     "near": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "array",
+        "items": {
+         "type": "integer"
+        }
+       }
+      },
+      "description": "For each result, the lines its own findings point at, by rule code. Positions only, never values."
      }
     }
    },

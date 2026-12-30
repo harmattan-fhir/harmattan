@@ -245,12 +245,12 @@ func (x *Exchange) Wrap(base string, next http.Handler) http.Handler {
 				say(see, http.StatusRequestEntityTooLarge, "too-long", "That is over 5 MB, or it broke off.")
 				return
 			}
+			e.Size = len(raw)
 			if intake.Shape(raw) != nil {
 				e.Sent = "something that is not a JSON record"
 				say(see, http.StatusBadRequest, "structure", "That is not the shape of a health record.")
 				return
 			}
-			e.Size = len(raw)
 			e.describe(raw)
 			r.Body = io.NopCloser(bytes.NewReader(raw))
 		}

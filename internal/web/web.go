@@ -71,9 +71,10 @@ type situation struct {
 // Checked is a report, whether every record said it was invented, and the lines each rule points at.
 type Checked struct {
 	report.Report
-	Invented bool             `json:"invented"`
-	Lines    map[string][]int `json:"lines"`
-	Starts   []int            `json:"starts"` // the line each result's record starts on
+	Invented bool               `json:"invented"`
+	Lines    map[string][]int   `json:"lines"`
+	Starts   []int              `json:"starts"` // the line each result's record starts on
+	Near     []map[string][]int `json:"near"`   // the lines each rule points at, for each result
 }
 
 // Paths lists every call, for the documentation test.
@@ -327,7 +328,8 @@ func (c Config) check(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	c.Counts.Add("page", c.Version, c.Engine.Pack, results, time.Since(start), c.Clock())
-	Send(w, http.StatusOK, Checked{rep, b.Invented, lines(rep, b), starts(results, b)})
+	all, near := lines(rep, b)
+	Send(w, http.StatusOK, Checked{rep, b.Invented, all, starts(results, b), near})
 }
 
 // starts says where each record begins in the text that was sent. Each document is read once.
@@ -348,18 +350,21 @@ func starts(results []rules.Result, b intake.Batch) []int {
 	return at
 }
 
-// lines says where each rule's findings are in the text that was sent. It holds positions only.
-func lines(r report.Report, b intake.Batch) map[string][]int {
-	at := map[string][]int{}
+// lines says where each rule's findings are in the text that was sent, for all results and for each. It holds positions only.
+func lines(r report.Report, b intake.Batch) (all map[string][]int, near []map[string][]int) {
+	all, near = map[string][]int{}, make([]map[string][]int, len(r.Results))
+	for i := range near {
+		near[i] = map[string][]int{}
+	}
 	for _, p := range problems.Find(r, b, 1000).All {
-		if p.Spot.Line > 0 && !slices.Contains(at[p.Code], p.Spot.Line) {
-			at[p.Code] = append(at[p.Code], p.Spot.Line)
+		for _, at := range []map[string][]int{all, near[p.Of]} {
+			if p.Spot.Line > 0 && !slices.Contains(at[p.Code], p.Spot.Line) {
+				at[p.Code] = append(at[p.Code], p.Spot.Line)
+				slices.Sort(at[p.Code])
+			}
 		}
 	}
-	for _, n := range at {
-		slices.Sort(n)
-	}
-	return at
+	return all, near
 }
 
 func (c Config) rules(w http.ResponseWriter, _ *http.Request) {

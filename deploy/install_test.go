@@ -337,3 +337,22 @@ func TestAMacCopyFromABrowser(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 }
+
+// Setting up a server must not stop to offer the demo.
+func TestTheServerInstallerNeverOffersTheDemo(t *testing.T) {
+	raw, err := os.ReadFile("server.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for l := range strings.Lines(string(raw)) {
+		if strings.Contains(l, `sh "$installer"`) {
+			if n++; !strings.Contains(l, "--no-demo") {
+				t.Error(l)
+			}
+		}
+	}
+	if n == 0 {
+		t.Error("the installer is no longer called")
+	}
+}

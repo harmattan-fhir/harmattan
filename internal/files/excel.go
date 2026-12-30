@@ -251,6 +251,9 @@ func (w *workbook) rows(sheet string) (out []row, err error) {
 				if n, err := strconv.Atoi(attr(t, "r")); err == nil && n > 0 {
 					line = n
 				}
+				if line <= now.line {
+					return fmt.Errorf("damaged: row %d comes twice or out of order; open it in Excel and save it again", line)
+				}
 				now, col, used = row{line: line}, 0, used[:0]
 			case "c":
 				kind, style = attr(t, "t"), 0

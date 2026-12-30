@@ -70,7 +70,7 @@ A rule can be wrong, or can miss something clinics see every day. Tell us, and w
 2. Read the report and copy it. It uses an invented example, and nothing has been sent.
 3. Open the GitHub form from the link beside it, paste the report and submit it. You need a free GitHub account.
 
-Anyone can read the form once it is posted, so leave out real names, numbers and places. Harmattan stops a phone number, national ID or email address, but it can't recognise a name or a place.
+Anyone can read the form once it is posted, so leave out real names, numbers and places. Harmattan tries to stop phone numbers, national IDs and email addresses, but it can miss some, and it can't recognise a name or a place. Read everything before you post it.
 
 From a terminal, [`harmattan wrong`](commands.md#wrong) does the same. If Harmattan accepted a record it should have refused, [fill in the form](https://github.com/harmattan-fhir/harmattan/issues/new?template=2-wrong-rule.yml) and describe it in your own words.
 

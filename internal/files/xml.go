@@ -289,7 +289,7 @@ func (x *reader) narrative(el xml.StartElement, start int) (string, error) {
 			} else if a.Name.Space != "" {
 				plain = false
 			}
-			again.WriteString(" " + name + `="` + escape.Replace(a.Value) + `"`)
+			again.WriteString(" " + name + `="` + inValue.Replace(a.Value) + `"`)
 		}
 		again.WriteString(">")
 	}
@@ -308,6 +308,8 @@ func (x *reader) narrative(el xml.StartElement, start int) (string, error) {
 		case xml.EndElement:
 			deep--
 			again.WriteString("</" + t.Name.Local + ">")
+		case xml.Directive, xml.ProcInst: // writing it again would lose this and mend the record
+			plain = false
 		case xml.CharData:
 			again.WriteString(escape.Replace(string(t)))
 		}
@@ -324,7 +326,10 @@ func (x *reader) narrative(el xml.StartElement, start int) (string, error) {
 
 const xmlSpace = "http://www.w3.org/XML/1998/namespace"
 
-var escape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
+var (
+	escape  = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "\r", "&#13;")
+	inValue = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "\r", "&#13;", "\n", "&#10;", "\t", "&#9;")
+)
 
 // namesIn lists every name in a piece of XML read by itself, or nothing when it cannot be.
 func namesIn(text []byte) (names []xml.Name) {

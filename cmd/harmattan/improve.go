@@ -106,7 +106,13 @@ func improve(args []string, out, errs io.Writer) int {
 
 // wrongNext is the second step of a write-up.
 func wrongNext(code string) string {
-	return "Then: harmattan wrong " + code + " --example example.json --expect accept --because \"why it is wrong\""
+	next := "Then: harmattan wrong " + code + " --example example.json --expect accept --because \"why it is wrong\""
+	if e, err := loadOnce(); err == nil {
+		if r, ok := e.Pack.Find(code); ok && r.From != "" {
+			next += "\nAdd the same --pack to each command, because this rule comes from a rule pack."
+		}
+	}
+	return next
 }
 
 // wrongRule writes up a rule that looks wrong. The person reads it and sends it themself.

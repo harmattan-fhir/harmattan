@@ -16,6 +16,7 @@ import (
 type Problem struct {
 	rules.Finding
 	Doc  int
+	Of   int    // which result it belongs to
 	File string // from the current folder, with forward slashes
 	Path string
 	Spot intake.Spot
@@ -31,7 +32,7 @@ type List struct {
 // Find lists the problems, at most `most` of them. When some are left out, the worst are kept.
 func Find(r report.Report, b intake.Batch, most int) List {
 	var l List
-	for _, res := range r.Results {
+	for i, res := range r.Results {
 		for _, f := range res.Findings {
 			at := f.At
 			if at == "" {
@@ -41,7 +42,7 @@ func Find(r report.Report, b intake.Batch, most int) List {
 				}
 				at = strings.TrimPrefix(at, res.Kind+".")
 			}
-			l.All = append(l.All, Problem{Finding: f, Doc: res.Doc, Path: strings.Trim(res.Base+"."+at, ".")})
+			l.All = append(l.All, Problem{Finding: f, Doc: res.Doc, Of: i, Path: strings.Trim(res.Base+"."+at, ".")})
 		}
 	}
 	if l.Left = max(0, len(l.All)-most); l.Left > 0 {

@@ -339,3 +339,15 @@ func TestLinksUseTheAddressTheSenderUsed(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestARefusedBodyKeepsItsSize(t *testing.T) {
+	g := open(t)
+	if code, _ := g.send("POST", "/fhir/Patient", strings.Repeat("[", 65)+strings.Repeat("]", 65), ""); code != http.StatusBadRequest {
+		t.Fatal(code)
+	}
+	g.x.mu.Lock()
+	defer g.x.mu.Unlock()
+	if n := g.x.log[len(g.x.log)-1].Size; n != 130 {
+		t.Error(n)
+	}
+}
