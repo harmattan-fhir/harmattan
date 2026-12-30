@@ -180,9 +180,10 @@ func (c *client) callWith(ctx context.Context, method, path string, send any, x 
 	return a, nil
 }
 
-// Asking again changes none of these.
+// The reasons that decide whether to ask again.
 var (
 	errStopped = errors.New("it was stopped")
+	errLate    = errors.New("it did not answer in time")
 	errTrust   = errors.New("its security certificate could not be trusted")
 	errPlain   = errors.New("it does not use https; write http:// instead")
 )

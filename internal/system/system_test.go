@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -317,30 +318,52 @@ func TestWaitsForASystemThatIsStarting(t *testing.T) {
 		t.Fatal(err)
 	}
 	pack := e.Pack
-	up, asked := time.Now().Add(700*time.Millisecond), 0
+	// Each answer a starting system gives, in turn, and then the real ones.
+	var early []func(http.ResponseWriter)
+	soon := []func(http.ResponseWriter){
+		func(http.ResponseWriter) { panic(http.ErrAbortHandler) }, // the line drops
+		func(w http.ResponseWriter) { w.WriteHeader(http.StatusNotFound) },
+		func(w http.ResponseWriter) { w.WriteHeader(http.StatusServiceUnavailable) },
+	}
+	var mu sync.Mutex
 	f := &fake{kept: map[string]map[string]any{}}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if asked++; time.Now().Before(up) {
-			switch asked % 3 {
-			case 0:
-				w.WriteHeader(http.StatusServiceUnavailable)
-			case 1:
-				w.WriteHeader(http.StatusNotFound)
-			default:
-				panic(http.ErrAbortHandler) // the line drops
-			}
+		mu.Lock()
+		defer mu.Unlock()
+		if len(early) > 0 {
+			next := early[0]
+			early = early[1:]
+			next(w)
 			return
 		}
 		f.ServeHTTP(w, r)
 	}))
 	defer srv.Close()
-	if _, err := Run(context.Background(), "t", pack, srv.URL+"/fhir", Options{}, time.Now()); err == nil || !strings.Contains(err.Error(), "--wait") {
-		t.Error("nothing says how to wait:", err)
+	set := func(all ...func(http.ResponseWriter)) { mu.Lock(); early = all; mu.Unlock() }
+	left := func() int { mu.Lock(); defer mu.Unlock(); return len(early) }
+	for i := 1; i < len(soon); i++ {
+		set(soon[i])
+		if _, err := Run(context.Background(), "t", pack, srv.URL+"/fhir", Options{}, time.Now()); err == nil || !strings.Contains(err.Error(), "--wait") {
+			t.Error("nothing says how to wait:", err)
+		}
 	}
-	if r, err := Run(context.Background(), "t", pack, srv.URL+"/fhir", Options{Wait: 20 * time.Second}, time.Now()); err != nil || r.Totals.Pass == 0 {
-		t.Error("did not wait:", err)
+	set(soon[1], soon[2], soon[1])
+	if r, err := Run(context.Background(), "t", pack, srv.URL+"/fhir", Options{Wait: time.Minute}, time.Now()); err != nil || r.Totals.Pass == 0 || left() != 0 {
+		t.Error("did not wait:", err, left())
 	}
+	set(soon[0], soon[0], soon[0], soon[0]) // a dropped line is asked for again by Go itself, so more than one
+	if _, err := Run(context.Background(), "t", pack, srv.URL+"/fhir", Options{Wait: time.Minute}, time.Now()); err != nil || left() != 0 {
+		t.Error("did not wait after a dropped line:", err, left())
+	}
+	set()
+	// Some systems that take bundles never describe themselves, so for them "not found" is the answer.
+	shy := httptest.NewServer(http.NotFoundHandler())
+	defer shy.Close()
 	start := time.Now()
+	if _, err := Run(context.Background(), "t", pack, shy.URL, Options{Bundles: true, Wait: time.Minute}, time.Now()); err != nil || time.Since(start) > 20*time.Second {
+		t.Error("waited for a description that never comes:", err, time.Since(start))
+	}
+	start = time.Now()
 	if _, err := Run(context.Background(), "t", pack, "http://127.0.0.1:1/fhir", Options{Wait: 600 * time.Millisecond}, time.Now()); err == nil || !strings.Contains(err.Error(), "600ms") || time.Since(start) < 500*time.Millisecond {
 		t.Error("the wait did not end as asked:", err)
 	}
@@ -349,5 +372,13 @@ func TestWaitsForASystemThatIsStarting(t *testing.T) {
 	start = time.Now()
 	if _, err := Run(context.Background(), "t", pack, no.URL, Options{Wait: time.Minute}, time.Now()); err == nil || time.Since(start) > 5*time.Second {
 		t.Error("waited for a system that had already answered:", err)
+	}
+	done := make(chan struct{})
+	hung := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-done }))
+	defer hung.Close()
+	defer close(done)
+	start = time.Now()
+	if _, err := Run(context.Background(), "t", pack, hung.URL, Options{Wait: 500 * time.Millisecond}, time.Now()); err == nil || time.Since(start) > 10*time.Second || !strings.Contains(err.Error(), "500ms") || strings.Contains(err.Error(), "30 seconds") {
+		t.Error("a system that never answers held the test past its wait:", err, time.Since(start))
 	}
 }

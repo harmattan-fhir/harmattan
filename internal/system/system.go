@@ -169,28 +169,37 @@ func (r *Report) Add(t Test) {
 
 // first asks for the server's description, again and again while it seems to be starting, for as long as Wait allows.
 func (r *runner) first(ctx context.Context) (answer, error) {
-	end, gap := time.Now().Add(r.Wait), 250*time.Millisecond
-	for {
-		a, err := r.call(ctx, http.MethodGet, "metadata", nil)
-		left := time.Until(end)
-		if left <= 0 || !starting(a, err) {
+	if r.Wait <= 0 {
+		return r.call(ctx, http.MethodGet, "metadata", nil)
+	}
+	limit, cancel := context.WithTimeout(ctx, r.Wait)
+	defer cancel()
+	for gap := 250 * time.Millisecond; ; gap = min(2*gap, 2*time.Second) {
+		a, err := r.call(limit, http.MethodGet, "metadata", nil)
+		if err != nil && limit.Err() != nil && ctx.Err() == nil {
+			return a, errLate
+		}
+		if !r.starting(a, err) {
 			return a, err
 		}
 		select {
-		case <-ctx.Done():
-			return a, reason(ctx.Err())
-		case <-time.After(min(gap, left)):
+		case <-limit.Done():
+			if ctx.Err() != nil {
+				return a, errStopped
+			}
+			return a, err
+		case <-time.After(gap):
 		}
-		gap = min(2*gap, 2*time.Second)
 	}
 }
 
 // starting reports whether an answer is one that a system gives before it is ready: none, not found or not available.
-func starting(a answer, err error) bool {
+func (r *runner) starting(a answer, err error) bool {
 	if err != nil {
 		return !errors.Is(err, errTrust) && !errors.Is(err, errPlain) && !errors.Is(err, errStopped)
 	}
-	return a.status == http.StatusNotFound || a.status >= 500
+	// With bundles, "not found" is an answer: some of those systems never describe themselves.
+	return a.status == http.StatusNotFound && !r.Bundles || a.status >= 500
 }
 
 // meet asks the server what it is, before anything is written.
@@ -198,7 +207,7 @@ func (r *runner) meet(ctx context.Context, rep *Report) error {
 	a, err := r.first(ctx)
 	hint := "" // what to do about a system that may only be starting
 	switch {
-	case !starting(a, err) || ctx.Err() != nil:
+	case !r.starting(a, err) || ctx.Err() != nil:
 	case r.Wait > 0:
 		hint = fmt.Sprintf(". Harmattan waited %s for it", r.Wait)
 	default:

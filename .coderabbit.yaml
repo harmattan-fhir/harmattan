@@ -18,10 +18,19 @@ reviews:
     enabled: true
     min_blocking_severity: major
     allow_author_approval: false
-  sequence_diagrams: true
-  estimate_code_review_effort: false
+  # What stays is a short summary, the comments on the lines, and the approval.
+  enable_prompt_for_ai_agents: false
+  sequence_diagrams: false
+  changed_files_summary: false
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
   suggested_reviewers: false
+  estimate_code_review_effort: false
+  review_info: false
   in_progress_fortune: false
+  pre_merge_checks:
+    docstrings: { mode: "off" }
   auto_review:
     ignore_usernames: ["dependabot[bot]"]
   path_filters:
