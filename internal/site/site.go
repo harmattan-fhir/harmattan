@@ -387,7 +387,12 @@ func (s *Site) top() string {
 }
 
 // address is the path people and search engines see: no ".html", and "docs/index" is "docs/".
-func address(name string) string { return "/" + strings.TrimSuffix(name, "index") }
+func address(name string) string {
+	if name == "index" || strings.HasSuffix(name, "/index") {
+		name = strings.TrimSuffix(name, "index")
+	}
+	return "/" + name
+}
 
 func (s *Site) foot(root string) []look.Group {
 	d := root + "docs/"

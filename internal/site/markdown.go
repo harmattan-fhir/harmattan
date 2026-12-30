@@ -65,6 +65,9 @@ func (md *markdown) render(src string) error {
 			}
 			fmt.Fprintf(&md.out, "<blockquote><p>%s</p></blockquote>\n", md.inline(strings.Join(part, " ")))
 		case picture.MatchString(l):
+			if md.size == nil {
+				return fmt.Errorf("line %d: this page cannot show a picture. Describe it in words, or link to it", i+1)
+			}
 			m := picture.FindStringSubmatch(l)
 			to, ok := md.link(m[2])
 			size := md.size(m[2])
@@ -232,6 +235,9 @@ func (md *markdown) code(lines []string, i int) (int, error) {
 		if next < len(lines) && strings.HasPrefix(lines[next], "```json try") {
 			i = next
 			continue
+		}
+		if md.try == nil {
+			return 0, fmt.Errorf("line %d: this page cannot run an example. Start the block with ```json alone", at+1)
 		}
 		s, err := md.try(set)
 		if err != nil {

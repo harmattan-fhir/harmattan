@@ -14,25 +14,30 @@ func TestAnArticleNeedsAnAgreedOutline(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the script runs on Linux")
 	}
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("needs jq")
+	}
 	const gh = `#!/bin/sh
 echo "$*" >> "$CALLS"
 case "$*" in
-  *collaborators/ada/permission*) echo "$ROLE" ;;
+  *collaborators/ada/permission*) test "$ROLE" != fails && echo "$ROLE" ;;
   *pulls/7/files*) printf "$FILES" ;;
-  "issue list --assignee ada"*) printf "$AGREED" ;;
+  "issue list --assignee ada"*) for q; do :; done; printf '%s' "$ISSUES" | jq -r "$q" ;;
   "pr close 7 "*) ;;
   *) echo "unexpected: $*" >&2; exit 1 ;;
 esac
 `
 	for name, c := range map[string]struct {
-		role, files, agreed string
-		closed              bool
+		role, files, issues string
+		closed, stopped     bool
 	}{
-		"no outline":              {"read", `insights/a.md\n`, "", true},
-		"moved out of insights":   {"read", `docs/a.md\ninsights/a.md\n`, "", true},
-		"outline agreed":          {"read", `insights/a.md\n`, `12\n`, false},
-		"code only":               {"read", `internal/insights/a.go\n`, "", false},
-		"written by a maintainer": {"admin", `insights/a.md\n`, "", false},
+		"no outline":              {"read", `insights/a.md\n`, `[]`, true, false},
+		"moved out of insights":   {"read", `docs/a.md\ninsights/a.md\n`, `[]`, true, false},
+		"only a bug is assigned":  {"read", `insights/a.md\n`, `[{"number":3,"body":"### What did you do?"}]`, true, false},
+		"GitHub does not say who": {"fails", `insights/a.md\n`, `[]`, false, true},
+		"outline agreed":          {"read", `insights/a.md\n`, `[{"number":3,"body":"a bug"},{"number":12,"body":"### Title\n\nA day\n\n### What will it say?\n\nWords"}]`, false, false},
+		"code only":               {"read", `internal/insights/a.go\n`, `[]`, false, false},
+		"written by a maintainer": {"admin", `insights/a.md\n`, `[]`, false, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -41,8 +46,8 @@ esac
 				t.Fatal(err)
 			}
 			cmd := exec.Command("sh", filepath.Join(root, ".github", "articles.sh"), "7", "ada")
-			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"), "GH_REPO=example/code", "CALLS="+calls, "ROLE="+c.role, "FILES="+c.files, "AGREED="+c.agreed)
-			if out, err := cmd.CombinedOutput(); err != nil {
+			cmd.Env = append(os.Environ(), "PATH="+dir+":"+os.Getenv("PATH"), "GH_REPO=example/code", "CALLS="+calls, "ROLE="+c.role, "FILES="+c.files, "ISSUES="+c.issues)
+			if out, err := cmd.CombinedOutput(); (err != nil) != c.stopped {
 				t.Fatalf("%v: %s", err, out)
 			}
 			b, err := os.ReadFile(calls)
@@ -53,6 +58,9 @@ esac
 				t.Errorf("closed is %v, want %v:\n%s", got, c.closed, b)
 			}
 		})
+	}
+	if !strings.Contains(fields(t, "7-article.yml"), "label: What will it say?\n") {
+		t.Error("the script looks for a question the form no longer asks")
 	}
 	b, err := os.ReadFile(filepath.Join(root, ".github", "articles.sh"))
 	if err != nil {

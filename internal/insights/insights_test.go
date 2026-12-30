@@ -49,6 +49,12 @@ func TestAuthors(t *testing.T) {
 	}
 }
 
+func TestCodeMayHoldAnything(t *testing.T) {
+	if _, err := Parse("a", good+"\n```bash\n# Explain this command\necho '[a](b.md)'\n```\n"); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestParseSaysWhatIsWrong(t *testing.T) {
 	for name, c := range map[string][3]string{
 		"no title":           {"a", strings.TrimPrefix(good, "# "), "title"},
@@ -58,6 +64,7 @@ func TestParseSaysWhatIsWrong(t *testing.T) {
 		"no such day":        {"a", strings.Replace(good, "3 February", "31 February", 1), "not a date"},
 		"no text":            {"a", good[:strings.Index(good, "\n\n")+2], "no text"},
 		"a second title":     {"a", good + "\n# Again\n", "second title"},
+		"a title after code": {"a", good + "\n```\nx\n```\n# Again\n", "second title"},
 		"a short link":       {"a", good + "\n[here](../docs/start.md)\n", "https"},
 		"a file name to fix": {"My Article", good, "small letters"},
 	} {

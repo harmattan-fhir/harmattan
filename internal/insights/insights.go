@@ -119,12 +119,22 @@ func Parse(slug, text string) (Article, error) {
 	if a.Text == "" {
 		return a, fmt.Errorf("the article has no text")
 	}
+	var prose []string // a command or an example may hold a # or any link
+	code := false
 	for _, l := range strings.Split(a.Text, "\n") {
+		if strings.HasPrefix(l, "```") {
+			code = !code
+			continue
+		}
+		if code {
+			continue
+		}
 		if strings.HasPrefix(l, "# ") {
 			return a, fmt.Errorf("%q is a second title. Start a section with ##", l)
 		}
+		prose = append(prose, l)
 	}
-	for _, m := range target.FindAllStringSubmatch(a.Text, -1) {
+	for _, m := range target.FindAllStringSubmatch(strings.Join(prose, "\n"), -1) {
 		if !strings.HasPrefix(m[1], "https://") {
 			return a, fmt.Errorf("the link %q would break on GitHub or on the website. Write the whole address, starting with https", m[1])
 		}

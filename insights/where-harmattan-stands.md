@@ -23,7 +23,7 @@ Version 1.1.0 has 42 Nigerian rules, each with a reason and a fix, and 46 situat
 - [Your AI agent](https://harmattan-fhir.github.io/harmattan/docs/agents), where fixed rules give the answer
 
 ## What we tested
-We sent the situations to HAPI FHIR 9.0.0, a widely used server, with its default settings. It kept every unusual but real patient, which is right. It also kept 10 of 11 wrong records. HAPI isn't broken: nobody had given it Nigeria's rules.
+We sent 23 situations to HAPI FHIR 9.0.0, a widely used server, with its default settings. It kept all 12 unusual but real ones, which is right. It also kept 10 of the 11 wrong ones. HAPI isn't broken: nobody had given it Nigeria's rules. You can [run the same kind of test](https://harmattan-fhir.github.io/harmattan/docs/commands#test) on your own test server.
 
 Nigeria's guide is still a draft, and there is no open national test system yet. We check the guide every week and update our rules when it changes.
 

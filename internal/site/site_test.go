@@ -284,12 +284,14 @@ func TestInsights(t *testing.T) {
 		t.Error("the page asks for articles with nowhere to send them")
 	}
 	s.Source = "https://example.org/code"
-	s.Insights[0].By = append(s.Insights[0].By, insights.Author{Name: "Ada Okafor", Handle: "ada"})
+	s.Insights = []insights.Article{{Slug: "vaccine-index", Title: "Where vaccines go", About: "About it.", Text: "Words.", By: []insights.Author{{Name: "Musa Bello", Handle: "musa", Picture: "musa.jpg"}, {Name: "Ada Okafor", Handle: "ada"}}}}
+	s.People = map[string][]byte{"musa.jpg": []byte("x")}
+	to = "insights/vaccine-index"
 	f, err := s.Public()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`src="../img/people/ikechukwuifeanyi.jpg"`, `href="https://github.com/ada"`, `>AO</i>`, `template=6-page.yml`} {
+	for _, want := range []string{`src="../img/people/musa.jpg"`, `href="https://github.com/ada"`, `>AO</i>`, `template=6-page.yml`, `<link rel="canonical" href="` + s.Base + "/" + to + `"`} {
 		if !strings.Contains(string(f[to+".html"]), want) {
 			t.Errorf("the article has no %q", want)
 		}
@@ -297,8 +299,17 @@ func TestInsights(t *testing.T) {
 	if strings.Contains(string(f[to+".html"]), "/edit/main/") {
 		t.Error("a correction should start with the form, not a pull request")
 	}
-	if len(f["img/people/ikechukwuifeanyi.jpg"]) == 0 {
+	if len(f["img/people/musa.jpg"]) == 0 {
 		t.Error("the author's picture is missing")
+	}
+	if !strings.Contains(string(f["sitemap.xml"]), s.Base+"/"+to+"<") {
+		t.Error("the sitemap has the wrong address for an article")
+	}
+	for name, text := range map[string]string{"picture": "![A map](https://example.org/map.svg)", "example": "```json case=ordinary\n{}\n```"} {
+		s.Insights[0].Text = text
+		if _, err := s.Public(); err == nil || !strings.Contains(err.Error(), "insights/vaccine-index.md: line 1: this page cannot") {
+			t.Errorf("%s: the writer should hear what to change, not %v", name, err)
+		}
 	}
 	b, err := os.ReadFile("../../CONTRIBUTING.md")
 	if err != nil {

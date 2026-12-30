@@ -4,7 +4,9 @@
 # sh .github/articles.sh <pull request number> <author>
 set -eu
 
-case "$(gh api "repos/$GH_REPO/collaborators/$2/permission" --jq .permission)" in
+# On its own line, so that a failed call stops the script here and closes nothing.
+role=$(gh api "repos/$GH_REPO/collaborators/$2/permission" --jq .permission)
+case "$role" in
   admin | write) echo "A maintainer opened it" && exit 0 ;;
 esac
 # A renamed file counts under its old name too.
@@ -13,7 +15,8 @@ if ! printf '%s\n' "$files" | grep -q '^insights/'; then
   echo "No article in it"
   exit 0
 fi
-agreed=$(gh issue list --assignee "$2" --state open --limit 1 --json number --jq '.[].number')
+# An outline is an issue made with the article form, so a bug assigned to the same person does not count.
+agreed=$(gh issue list --assignee "$2" --state open --limit 100 --json number,body --jq '[.[] | select(.body | contains("### What will it say?"))][0].number // empty')
 if [ -n "$agreed" ]; then
   echo "Outline agreed in issue $agreed"
   exit 0
