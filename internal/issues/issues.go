@@ -34,9 +34,9 @@ func Rule(project, code string) string {
 	return form(project, rule, "title", code+": ", "rule", code)
 }
 
-// Page is the form for a documentation page that is wrong or unclear.
+// Page is the form for a page or an article that is wrong or unclear.
 func Page(project, title string) string {
-	return form(project, page, "title", "Documentation: "+title, "page", title)
+	return form(project, page, "title", title+": ", "page", title)
 }
 
 // Situation is the form for something that happens in a clinic.

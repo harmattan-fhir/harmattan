@@ -109,8 +109,9 @@ func (s *Site) Public() (Files, error) {
 		c.Href = "docs/rules/" + strings.ToLower(g.code)
 		catches = append(catches, c)
 	}
+	latest := s.Insights[:min(1, len(s.Insights))]
 	var body bytes.Buffer
-	data := map[string]any{"Mark": look.Mark(), "Proof": s.Proof, "Promise": promise, "Source": s.Source, "Window": template.HTML(window), "Catches": catches, "Rules": len(s.Engine.Pack.Rules), "Cases": len(s.cases), "Questions": questions, "Kinds": kinds}
+	data := map[string]any{"Mark": look.Mark(), "Proof": s.Proof, "Promise": promise, "Window": template.HTML(window), "Catches": catches, "Rules": len(s.Engine.Pack.Rules), "Cases": len(s.cases), "Questions": questions, "Kinds": kinds, "Latest": latest}
 	if err := home.Execute(&body, data); err != nil {
 		return nil, err
 	}
@@ -157,7 +158,10 @@ func (s *Site) machines(out Files) {
 	for _, n := range []string{"practice", "receive", "live"} {
 		fmt.Fprintf(&b, "- [%s.json](%s/docs/files/%s.json): OpenAPI 3.1\n", n, s.Base, n)
 	}
-	fmt.Fprintf(&b, "\n## Project\n- [Changelog](%[1]s/changelog): what changed, and when\n- [Roadmap](%[1]s/roadmap): what comes next\n- [Support](%[1]s/support): where to get help\n", s.Base)
+	fmt.Fprintf(&b, "\n## Project\n- [Changelog](%[1]s/changelog): what changed, and when\n- [Roadmap](%[1]s/roadmap): what comes next\n- [Insights](%[1]s/insights): articles about what was built and tested\n- [Support](%[1]s/support): where to get help\n", s.Base)
+	for _, a := range s.Insights {
+		fmt.Fprintf(&b, "- [%s](%s/insights/%s): %s\n", a.Title, s.Base, a.Slug, a.About)
+	}
 	b.WriteString("\n## Optional\n")
 	for _, p := range s.pages {
 		if strings.HasPrefix(p.Slug, "rules/") {
@@ -210,9 +214,7 @@ func (s *Site) machines(out Files) {
 var home = template.Must(template.New("home").Parse(strings.TrimSpace(`
 <main id="main"><section class="hero dots"><h1>{{.Promise}}</h1><p class="lead">Harmattan is a free tool that checks health records for mistakes. <br>It shows what is wrong, why it matters and how to fix it.</p>
 <p class="go"><a class="main" href="docs/start">Run your first check</a><a class="quiet" href="docs/what-is-harmattan">What is Harmattan?</a></p>
-<div class="code first" data-copy><pre tabindex="0">{{with .Source}}git clone {{.}} harmattan &amp;&amp; cd harmattan
-{{end}}docker build -t harmattan:dev .
-docker run --rm --network none harmattan:dev try</pre></div><p class="beneath">{{if .Source}}You need Docker.{{else}}Run it in the project folder. You need Docker.{{end}} It checks {{.Cases}} situations with invented patients, and the internet off.</p></section>
+<div class="code first" data-copy><pre tabindex="0">docker run --rm --network none ghcr.io/harmattan-fhir/harmattan:1.1.0 try</pre></div><p class="beneath">It checks {{.Cases}} situations with invented patients, and the internet off. No Docker? <a href="docs/install">Install Harmattan</a>.</p></section>
 <div class="app-shot"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>localhost:4880</span>{{.Mark}}<b>Harmattan</b></div><picture><source media="(max-width:760px)" srcset="img/check-phone.webp" width="780" height="1169"><img src="img/check.webp" width="2600" height="1480" fetchpriority="high" alt="The Harmattan checker with a small sample register opened. 6 records checked: 3 accepted, 2 flagged, 1 rejected. An invented child's address puts Aninri, an Enugu area, in Kaduna, so the line is marked and the fix is to correct the state or the local government area."></picture></div>
 {{with .Proof}}<section class="part mid" data-proof><h2>Trusted by <b>teams that test first</b></h2><p class="under">{{.Names}}</p><div class="belt">{{range $i, $row := .Logos}}<div class="run{{if $i}} back{{end}}"><ul>{{range $row}}<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Code}}"/></svg>{{.Title}}</li>{{end}}</ul><ul aria-hidden="true">{{range $row}}<li><svg viewBox="0 0 24 24"><path d="{{.Code}}"/></svg>{{.Title}}</li>{{end}}</ul></div>{{end}}</div></section>{{end}}
 <section class="part mid" id="product"><h2>What is <b>Harmattan?</b></h2><p class="under">When a patient moves between clinics, their record should move too. Health software shares records in one agreed format, called FHIR. Harmattan checks that a record follows the format, and that it makes sense for a real patient in Nigeria.</p></section>
@@ -232,6 +234,7 @@ docker run --rm --network none harmattan:dev try</pre></div><p class="beneath">{
 <section class="part mid"><h2>Why does it <b>matter?</b></h2><p class="under">We tested HAPI FHIR 9.0.0, a widely used server for health records, with its default settings. It kept most of the wrong records we sent. It isn’t broken: nobody had given it Nigeria’s rules.</p></section>
 <div class="stats dots"><div><strong>10 of 11</strong><span>wrong records it kept</span></div><div><strong>{{.Rules}}</strong><span>Nigerian rules in Harmattan</span></div><div><strong>{{.Cases}}</strong><span>situations to test with</span></div></div><p class="beneath"><a href="docs/put-to-work#2-against-a-running-test-system">Run the same test on your server</a></p>
 {{with .Proof}}<section class="part mid" data-proof><h2>Don’t take <b>our word for it</b></h2><p class="under">{{.Words}}</p></section><div class="stats dots" data-proof>{{range .Crowd}}<div><strong>{{.Title}}</strong><span>{{.Text}}</span></div>{{end}}</div><div class="belt wide" data-proof>{{range $i, $row := .Quotes}}<div class="run{{if $i}} back{{end}}"><ul>{{range $row}}<li class="quote{{if .Code}} night{{end}}"><div><i></i><strong>{{.Title}}</strong><span>{{.Link}}</span></div><p>{{.Text}}</p></li>{{end}}</ul><ul aria-hidden="true">{{range $row}}<li class="quote{{if .Code}} night{{end}}"><div><i></i><strong>{{.Title}}</strong><span>{{.Link}}</span></div><p>{{.Text}}</p></li>{{end}}</ul></div>{{end}}</div>{{end}}
+{{range .Latest}}<section class="part mid"><h2>From <b>Insights</b></h2></section><div class="latest"><div><p>{{.When}}</p><h3><a href="insights/{{.Slug}}">{{.Title}}</a></h3><p>{{.About}}</p></div><a class="quiet" href="insights/{{.Slug}}">Read the article</a></div>{{end}}
 <section class="last">{{.Mark}}<h2>Would your software accept a baby with no name yet?</h2><p>Many Nigerian babies are vaccinated before their naming day. Find out in a few minutes.</p><p><a class="main" href="docs/start">Run your first check</a></p><p class="small">Free and open source. Linux, macOS and Windows. No account needed.</p></section>
 <section class="asks"><div><h2>Frequently asked questions</h2><p>Quick answers for developers and health teams.</p><div class="still"><h3>Still have questions?</h3><p>Search the documentation, <a href="docs/#ask">ask AI</a>, or tell us what went wrong.</p><a class="pill night" href="support">Get support</a></div></div><div class="asked">{{range $i, $q := .Questions}}<details name="faq"{{if eq $i 0}} open{{end}}><summary>{{.Title}}</summary><p>{{.Text}}</p></details>{{end}}</div></section></main>
 `)))

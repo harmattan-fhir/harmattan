@@ -20,6 +20,7 @@ import (
 // files name the version of Harmattan that people copy or see. A test finds any that is missing here.
 var files = []string{
 	"cmd/harmattan/main.go", "Dockerfile", "server.json", "CITATION.cff", "README.md", "CONTRIBUTING.md", ".github/SECURITY.md", "docs/install.md",
+	"docs/start.md", "docs/agents.md", "docs/demo-clinic.md", "internal/site/home.go",
 	"deploy/team.yml", "deploy/compose.yml", "deploy/kubernetes.yml", "deploy/github-actions.yml", "deploy/gitlab-ci.yml",
 	"deploy/install.sh", "deploy/install.ps1",
 }

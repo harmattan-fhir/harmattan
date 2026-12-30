@@ -1,5 +1,5 @@
 name: A page is wrong or unclear
-description: Something in the documentation is wrong, missing or hard to follow.
+description: Something in the documentation or an article is wrong, missing or hard to follow.
 labels: [documentation]
 body:
   - type: input

@@ -19,13 +19,14 @@ func TestOneVersion(t *testing.T) {
 		t.Error(err)
 	}
 	// A file that names a release and is not in the list would be forgotten by the next one.
+	// An article keeps the version it was written about.
 	out, err := exec.Command("git", "-C", "../..", "ls-files", "--cached", "--others", "--exclude-standard").Output()
 	if err != nil {
 		t.Skip("not a git checkout")
 	}
 	named := regexp.MustCompile(`harmattan[:_](?:[1-9]\d*\.\d+|0\.[1-9]\d*)\.\d+`) // 0.0.1 is the tests' stand-in
 	for _, f := range strings.Fields(string(out)) {
-		if strings.HasSuffix(f, "_test.go") || strings.HasPrefix(f, "docs/research/") || slices.Contains(files, f) {
+		if strings.HasSuffix(f, "_test.go") || strings.HasPrefix(f, "docs/research/") || strings.HasPrefix(f, "insights/") || slices.Contains(files, f) {
 			continue
 		}
 		if b, err := os.ReadFile(filepath.Join("../..", f)); err == nil && named.Match(b) {

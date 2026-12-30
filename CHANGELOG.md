@@ -9,6 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ## Unreleased
 
+### Added
+- [Insights](https://harmattan-fhir.github.io/harmattan/insights), a page of articles on the website. The first says what is built, what is tested and what comes next. Anyone can [propose an article](https://github.com/harmattan-fhir/harmattan/blob/main/CONTRIBUTING.md#write-an-article).
+
+### Changed
+- The first steps in the README, on the website and in the guides download Harmattan with one command. There is nothing to build.
+
 ## 1.1.0 - 2026-12-30
 
 ### Rules

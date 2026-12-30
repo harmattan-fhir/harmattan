@@ -12,13 +12,13 @@ Harmattan connects through MCP, a common way for AI assistants to use other tool
   "mcpServers": {
     "harmattan": {
       "command": "docker",
-      "args": ["run", "-i", "--rm", "--network", "none", "--read-only", "harmattan:dev", "agent"]
+      "args": ["run", "-i", "--rm", "--network", "none", "--read-only", "ghcr.io/harmattan-fhir/harmattan:1.1.0", "agent"]
     }
   }
 }
 ```
 
-Build the image first: see the [quick start](start.md).
+Run `docker pull ghcr.io/harmattan-fhir/harmattan:1.1.0` once before you connect, so that your assistant does not have to wait for the download.
 
 ## What an agent can do
 | Tool | Use it to |

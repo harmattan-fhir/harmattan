@@ -16,6 +16,7 @@ import (
 
 	"github.com/harmattan-fhir/harmattan/internal/changes"
 	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/insights"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 	"github.com/harmattan-fhir/harmattan/internal/plans"
 	"github.com/harmattan-fhir/harmattan/internal/site"
@@ -76,7 +77,21 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	s := site.Site{Engine: e, Version: news[0].Version, Changes: news, Roadmap: next, Base: *base, Source: *source, Proof: said, Pictures: pictures, Menu: site.Menu, Side: func(root string) []look.Link {
+	articles, err := insights.Read(os.DirFS("insights"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	people := map[string][]byte{}
+	for _, a := range articles {
+		for _, p := range a.By {
+			if p.Picture != "" {
+				if people[p.Picture], err = os.ReadFile("insights/people/" + p.Picture); err != nil {
+					log.Fatal(err)
+				}
+			}
+		}
+	}
+	s := site.Site{Engine: e, Insights: articles, People: people, Version: news[0].Version, Changes: news, Roadmap: next, Base: *base, Source: *source, Proof: said, Pictures: pictures, Menu: site.Menu, Side: func(root string) []look.Link {
 		start := look.Link{Text: "Get started", Href: root + "docs/start", Here: *source == ""}
 		if *source == "" {
 			return []look.Link{start}

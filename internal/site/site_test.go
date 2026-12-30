@@ -14,6 +14,7 @@ import (
 
 	"github.com/harmattan-fhir/harmattan/internal/changes"
 	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/insights"
 	"github.com/harmattan-fhir/harmattan/internal/layer"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 	"github.com/harmattan-fhir/harmattan/internal/plans"
@@ -33,7 +34,21 @@ func build(t *testing.T, proof *Proof) (*Site, Files) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Site{Engine: e, Version: "test", Roadmap: next, Base: "https://example.org/harmattan", Menu: Menu, Proof: proof, Pictures: map[string][]byte{}, Changes: []changes.Release{{Version: "1.2.0", Date: "2027-02-03", About: "Hello.", Groups: []changes.Group{{Name: "Fixed", News: []string{"A `thing` & more."}}}}}, Side: func(root string) []look.Link {
+	articles, err := insights.Read(os.DirFS("../../insights"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	people := map[string][]byte{}
+	for _, a := range articles {
+		for _, p := range a.By {
+			if p.Picture != "" {
+				if people[p.Picture], err = os.ReadFile("../../insights/people/" + p.Picture); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+	s := &Site{Engine: e, Insights: articles, People: people, Version: "test", Roadmap: next, Base: "https://example.org/harmattan", Menu: Menu, Proof: proof, Pictures: map[string][]byte{}, Changes: []changes.Release{{Version: "1.2.0", Date: "2027-02-03", About: "Hello.", Groups: []changes.Group{{Name: "Fixed", News: []string{"A `thing` & more."}}}}}, Side: func(root string) []look.Link {
 		return []look.Link{{Text: "Get started", Href: root + "docs/start"}}
 	}}
 	for _, n := range Screens {
@@ -241,33 +256,59 @@ func TestDocsTools(t *testing.T) {
 
 // A developer can copy the first run straight from the top of the home page.
 func TestHomeShowsTheFirstRun(t *testing.T) {
-	const run = "docker build -t harmattan:dev .\ndocker run --rm --network none harmattan:dev try"
-	s, f := build(t, nil)
+	_, f := build(t, nil)
 	home := string(f["index.html"])
-	at := strings.Index(home, run)
-	if at < 0 || at > strings.Index(home, `class="app-shot"`) {
+	run := regexp.MustCompile(`docker run --rm --network none ghcr\.io/harmattan-fhir/harmattan:[\d.]+ try`).FindString(home)
+	if at := strings.Index(home, run); run == "" || at > strings.Index(home, `class="app-shot"`) {
 		t.Error("the first run is not in the opening section")
 	}
-	start := string(f["docs/start.md"])
-	for _, line := range strings.Split(run, "\n") {
-		if !strings.Contains(start, line) {
-			t.Errorf("the quick start does not have %q", line)
-		}
-	}
-	if strings.Contains(home, "git clone") {
-		t.Error("it names a repository before there is one")
-	}
-	s.Source, s.pages = "https://code.example.org/harmattan", nil
-	f, err := s.Public()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(f["index.html"]), "git clone https://code.example.org/harmattan harmattan &amp;&amp; cd harmattan\n"+run) {
-		t.Error("it does not say where to get the code")
+	if !strings.Contains(string(f["docs/start.md"]), run) {
+		t.Errorf("the quick start does not have %q", run)
 	}
 }
 
 // Open source sites link to their code with GitHub's logo, and the name says where the link goes.
+func TestInsights(t *testing.T) {
+	s, f := build(t, nil)
+	if len(s.Insights) == 0 {
+		t.Fatal("no articles")
+	}
+	a := s.Insights[0]
+	to := "insights/" + a.Slug
+	for name, want := range map[string]string{"index.html": to, "insights.html": to, to + ".html": `property="og:type" content="article"`, "sitemap.xml": s.Base + "/" + to + "<", "llms.txt": s.Base + "/" + to + ")"} {
+		if !strings.Contains(string(f[name]), want) {
+			t.Errorf("%s has no %q", name, want)
+		}
+	}
+	if strings.Contains(string(f["insights.html"]), "CONTRIBUTING.md") {
+		t.Error("the page asks for articles with nowhere to send them")
+	}
+	s.Source = "https://example.org/code"
+	s.Insights[0].By = append(s.Insights[0].By, insights.Author{Name: "Ada Okafor", Handle: "ada"})
+	f, err := s.Public()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`src="../img/people/ikechukwuifeanyi.jpg"`, `href="https://github.com/ada"`, `>AO</i>`, `template=6-page.yml`} {
+		if !strings.Contains(string(f[to+".html"]), want) {
+			t.Errorf("the article has no %q", want)
+		}
+	}
+	if strings.Contains(string(f[to+".html"]), "/edit/main/") {
+		t.Error("a correction should start with the form, not a pull request")
+	}
+	if len(f["img/people/ikechukwuifeanyi.jpg"]) == 0 {
+		t.Error("the author's picture is missing")
+	}
+	b, err := os.ReadFile("../../CONTRIBUTING.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(f["insights.html"]), "CONTRIBUTING.md#write-an-article") || !strings.Contains(string(b), "\n## Write an article\n") {
+		t.Error("the invitation should lead to the guide for writers")
+	}
+}
+
 func TestTheRepositoryButton(t *testing.T) {
 	s, _ := build(t, nil)
 	s.Side = func(string) []look.Link {

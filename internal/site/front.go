@@ -2,6 +2,8 @@ package site
 
 import (
 	"bytes"
+	"encoding/json"
+	"fmt"
 	"html/template"
 	"strings"
 
@@ -16,7 +18,7 @@ func Menu(here, root string) []look.Link {
 	for _, l := range [][2]string{{"Rules", "rules"}, {"Commands", "commands"}, {"API", "api"}, {"Agents", "agents"}} {
 		bar = append(bar, look.Link{Text: l[0], Href: d + l[1], Here: here == "docs/"+l[1]})
 	}
-	return append(bar, look.Link{Text: "Resources", Sub: []look.Link{{Text: "Changelog", Href: root + "changelog", Here: here == "changelog"}, {Text: "Roadmap", Href: root + "roadmap", Here: here == "roadmap"}, {Text: "Support", Href: root + "support", Here: here == "support"}, {Text: "Exercises", Href: d + "exercises"}, {Text: "Demo clinic", Href: d + "demo-clinic"}, {Text: "Practice server", Href: d + "practice-server"}, {Text: "Clinic simulator", Href: d + "clinic-simulator"}}})
+	return append(bar, look.Link{Text: "Resources", Sub: []look.Link{{Text: "Insights", Href: root + "insights", Here: here == "insights"}, {Text: "Changelog", Href: root + "changelog", Here: here == "changelog"}, {Text: "Roadmap", Href: root + "roadmap", Here: here == "roadmap"}, {Text: "Support", Href: root + "support", Here: here == "support"}, {Text: "Exercises", Href: d + "exercises"}, {Text: "Demo clinic", Href: d + "demo-clinic"}, {Text: "Practice server", Href: d + "practice-server"}, {Text: "Clinic simulator", Href: d + "clinic-simulator"}}})
 }
 
 // Proof is what other people say about Harmattan. The published site shows none until its owners agree to it.
@@ -47,6 +49,7 @@ func (s *Site) front(out Files) error {
 		view               *template.Template
 		with               any
 	}{
+		{"insights", "Insights | Harmattan", "Articles about checking health records in Nigeria: what Harmattan does, what was tested and what we learned.", insightList, map[string]any{"All": s.Insights, "Write": s.guide()}},
 		{"changelog", "Changelog | Harmattan", "What changed in Harmattan, and when: new rules for Nigerian health records, commands and pages.", changelog, s.log()},
 		{"roadmap", "Roadmap | Harmattan", "What Harmattan builds next for Nigerian FHIR testing, the evidence for it, and what each plan waits for.", roadmap, plans},
 		{"support", "Support | Harmattan", "Get help with Harmattan: search the documentation, understand an answer or report a problem.", support, map[string]any{"Help": help, "Questions": questions}},
@@ -59,7 +62,7 @@ func (s *Site) front(out Files) error {
 			return err
 		}
 	}
-	return nil
+	return s.articles(out)
 }
 
 // log turns the changelog's releases into the page's words and links.
@@ -117,8 +120,67 @@ func (s *Site) plans() (any, error) {
 	return map[string]any{"Lead": s.Roadmap.Lead, "Checked": s.Roadmap.Checked, "Lanes": lanes, "Rest": template.HTML(md.out.String())}, nil
 }
 
+// guide is where someone learns to write an article. Without public code there is nowhere to send one.
+func (s *Site) guide() string {
+	if s.Source == "" {
+		return ""
+	}
+	return s.Source + "/blob/main/CONTRIBUTING.md#write-an-article"
+}
+
+// articles writes a page for each article.
+func (s *Site) articles(out Files) error {
+	for i, a := range s.Insights {
+		md := &markdown{link: func(to string) (string, bool) { return to, true }}
+		if err := md.render(a.Text); err != nil {
+			return fmt.Errorf("insights/%s.md: %w", a.Slug, err)
+		}
+		v := map[string]any{"A": a, "Body": template.HTML(md.out.String()), "Write": s.guide(), "Fix": ""}
+		if s.Source != "" {
+			v["Fix"] = issues.Page(s.Source, a.Title)
+		}
+		if i > 0 {
+			v["Newer"] = s.Insights[i-1]
+		}
+		if i+1 < len(s.Insights) {
+			v["Older"] = s.Insights[i+1]
+		}
+		var body bytes.Buffer
+		if err := insight.Execute(&body, v); err != nil {
+			return err
+		}
+		var people []any
+		for _, p := range a.By {
+			one := map[string]any{"@type": "Person", "name": p.Name}
+			if p.Handle != "" {
+				one["url"] = "https://github.com/" + p.Handle
+			}
+			people = append(people, one)
+			if p.Picture != "" {
+				picture, ok := s.People[p.Picture]
+				if !ok {
+					return fmt.Errorf("the picture %s is missing", p.Picture)
+				}
+				out["img/people/"+p.Picture] = picture
+			}
+		}
+		ld, err := json.Marshal(map[string]any{"@context": "https://schema.org", "@type": "BlogPosting", "headline": a.Title, "description": a.About, "datePublished": a.Date.Format("2006-01-02"), "url": s.Base + "/insights/" + a.Slug, "image": s.Base + "/card.png", "author": people, "publisher": map[string]any{"@type": "Organization", "name": "Harmattan", "url": s.Base + "/"}})
+		if err != nil {
+			return err
+		}
+		if err := s.put(out, "insights/"+a.Slug, "", look.Page{Title: a.Title + " | Harmattan", Description: a.About, Root: "../", Body: template.HTML(body.String()), Menu: s.Menu("insights", "../"), Class: "front", Styles: []string{"home.css"}, Scripts: []string{"docs.js"}, Head: template.HTML(`<script type="application/ld+json">` + string(ld) + `</script>`)}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// authors shows who wrote an article: small in a list, and with a link to each person on the article itself.
+const authors = `{{define "by"}}<div class="by small"><span class="faces" aria-hidden="true">{{range .By}}{{if .Picture}}<img src="img/people/{{.Picture}}" width="30" height="30" alt="">{{else}}<i>{{.Initials}}</i>{{end}}{{end}}</span><span>{{.Names}}</span></div>{{end}}
+{{define "people"}}<div class="by"><ul>{{range .By}}<li>{{if .Picture}}<img src="../img/people/{{.Picture}}" width="44" height="44" alt="">{{else}}<i aria-hidden="true">{{.Initials}}</i>{{end}}<span><strong>{{.Name}}</strong>{{with .Handle}}<a href="https://github.com/{{.}}">@{{.}}</a>{{end}}</span></li>{{end}}</ul><time datetime="{{.Date.Format "2006-01-02"}}">{{.When}}</time></div>{{end}}`
+
 func parse(text string) *template.Template {
-	return template.Must(template.New("front").Parse(strings.TrimSpace(text)))
+	return template.Must(template.Must(template.New("front").Parse(strings.TrimSpace(text))).Parse(authors))
 }
 
 var changelog = parse(`
@@ -135,3 +197,14 @@ var support = parse(`
 <div class="search" role="search"><label class="hide" for="q">Search guides, rules and commands</label><input type="search" id="q" data-at="docs/" placeholder="Search guides, rules and commands" autocomplete="off"><p id="found" role="status" class="soft"></p><ul id="hits"></ul></div></header>
 <ul class="help">{{range .Help}}<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Code}}"/></svg><h2>{{.Title}}</h2><p>{{.Text}}</p><a href="{{.Href}}">{{.Link}}</a></li>{{end}}</ul>
 <section class="middle"><h2>Frequently asked questions</h2><div class="asked">{{range $i, $q := .Questions}}<details name="faq"{{if eq $i 0}} open{{end}}><summary>{{.Title}}</summary><p>{{.Text}}</p></details>{{end}}</div></section></main>`)
+
+var insightList = parse(`
+<main id="main"><header class="title"><h1>Insights</h1><p class="lead">What we build, what we test and what we learn about health records in Nigeria.</p></header>
+<ul class="posts">{{range .All}}<li><p>{{.When}}</p><h2><a href="insights/{{.Slug}}">{{.Title}}</a></h2><p>{{.About}}</p>{{template "by" .}}</li>{{end}}</ul>
+{{with .Write}}<section class="invite"><h2>Write for Insights</h2><p>Have you connected a clinic, tested a system or taught a class with Harmattan? Share what you learned. You don’t need to be a developer.</p><a class="quiet" href="{{.}}">How to write an article</a></section>{{end}}</main>`)
+
+var insight = parse(`
+<main id="main"><article class="post"><header><p class="back"><a href="../insights">Insights</a></p><h1>{{.A.Title}}</h1><p class="lead">{{.A.About}}</p>{{template "people" .A}}</header>
+<div class="text">{{.Body}}</div></article>
+{{if or .Newer .Older}}<nav class="turn" aria-label="More articles">{{with .Newer}}<a href="{{.Slug}}"><span>Newer</span>{{.Title}}</a>{{end}}{{with .Older}}<a href="{{.Slug}}"><span>Older</span>{{.Title}}</a>{{end}}</nav>{{end}}
+{{with .Write}}<p class="after-post"><a href="{{.}}">Write an article</a><a href="{{$.Fix}}">Suggest a correction</a></p>{{end}}</main>`)

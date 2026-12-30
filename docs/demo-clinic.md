@@ -14,7 +14,7 @@ Then open http://localhost:4880/clinic/ in your browser. The installer also offe
 
 With Docker:
 ```bash
-docker run --rm -p 127.0.0.1:4880:4880 harmattan:dev demo --in-container
+docker run --rm -p 127.0.0.1:4880:4880 ghcr.io/harmattan-fhir/harmattan:1.1.0 demo --in-container
 ```
 Would you rather install nothing? [Open it in GitHub Codespaces](https://codespaces.new/harmattan-fhir/harmattan?quickstart=1). It runs on the free hours of your own GitHub account, so delete it when you are done.
 

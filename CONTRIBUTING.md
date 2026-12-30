@@ -30,7 +30,7 @@ Without Go, use Docker: `docker build -t harmattan:dev .`, then `docker run --rm
 | A clinician or records officer | [Tell us what happens in your clinic](https://github.com/harmattan-fhir/harmattan/issues/new?template=1-situation.yml), or review a rule in your field |
 | A developer | Fix a bug, add a rule, or test Harmattan with your system |
 | A student | Try the [exercises](docs/exercises/README.md) and [tell us where you got stuck](https://github.com/harmattan-fhir/harmattan/issues/new?template=6-page.yml) |
-| A writer or designer | Make a page or a message clearer |
+| A writer or designer | Make a page or a message clearer, or [write an article](#write-an-article) |
 | A programme or state team | Write a [rule pack](docs/rule-packs.md) |
 
 ## Suggest a situation
@@ -49,6 +49,7 @@ Without Go, use Docker: `docker build -t harmattan:dev .`, then `docker run --rm
 | `packs/ng-codes/rules.json` | what each rule for diagnosis and lab codes says |
 | `packs/ng/requirements.json` | what Nigeria asks of health software, with sources |
 | `ROADMAP.md` | what comes next, with the evidence; the website shows the same page |
+| `insights` | the articles on the website, one file each |
 | `packs/ng/seen.txt` | the version of each national guide we last looked at |
 | `packs/example/outreach.json` | an invented programme pack to copy |
 | `packs/ng/reference.json` | states, local government areas and vaccines |
@@ -118,6 +119,32 @@ The list names every rule that should speak, in alphabetical order.
 The tests fail if you miss any of steps 1 to 4.
 
 **Does the draft national guide refuse a record you only flag?** Add it to `exceptions` in the same file, and say why in your change.
+
+## Write an article
+[Insights](https://harmattan-fhir.github.io/harmattan/insights) is open to everyone who works with health records, not only developers. Good subjects are a system you connected, a test and its result, a problem from a clinic, or how you teach FHIR.
+
+1. **Send the outline first.** [Fill in the article form](https://github.com/harmattan-fhir/harmattan/issues/new?template=7-article.yml): the title and three or four lines. A maintainer assigns it to you when it fits. An article without an agreed outline is closed automatically, and a maintainer reopens it once the outline is agreed.
+2. **Add one file** to `insights/`, named after the title, such as `insights/a-day-at-the-clinic.md`. It starts like this:
+
+```
+# A day at the clinic
+What we learned from checking one week of vaccine records.
+By Ada Okafor (@ada-okafor) and Musa Bello on 3 February 2027
+```
+Everyone who wrote it is named, with a comma or "and" between them. A GitHub name in brackets is optional, and links to that person's profile. For a photo, add a square one of 160 by 160 pixels to `insights/people/`, named after the GitHub name, such as `ada-okafor.jpg`. Without one, the page shows initials.
+
+3. **Look at it.** `go run ./cmd/site -show 127.0.0.1:4888` shows the website on your computer, and says what to fix if the file can't be read.
+4. **Open a pull request,** the same way as for code. Your names stay on the article. If you wrote it together, name each other in the commit too, with a `Co-authored-by` line, and GitHub shows all of you there.
+
+To correct an article, use **Suggest a correction** under it. You don't need a pull request.
+
+What we ask:
+- It is your own work, and it helps the reader do or understand something. An advert doesn't fit, but you may say where you work.
+- Say where each number and claim comes from, and link to it.
+- Every patient is invented. Get permission before you name a clinic, a company or a person.
+- Write links in full, starting with `https`.
+
+You can also publish it on your own site. Link the two, so readers know which came first.
 
 ## Before you send a change
 ```bash

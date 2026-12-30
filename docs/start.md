@@ -2,26 +2,22 @@
 
 This guide takes you from nothing to your first answer in a few minutes. By the end you will have seen Harmattan check invented patients, and checked a record of your own.
 
-You need Docker, a free program that runs other programs in a sealed box, and a copy of this project. If you would rather not use Docker, [install Harmattan directly](#without-docker). There is no account to make, and your records stay on your computer.
+You need Docker, a free program that runs other programs in a sealed box. If you would rather not use Docker, [install Harmattan directly](#without-docker). There is no account to make, and your records stay on your computer.
 
 New to all this? [What is Harmattan?](what-is-harmattan.md) explains it without technical words.
 
-## 1. Build it once
-Open a terminal in the project folder and run:
+## 1. See it work
+Open a terminal and run:
 ```bash
-docker build -t harmattan:dev .
+docker run --rm --network none ghcr.io/harmattan-fhir/harmattan:1.1.0 try
 ```
-This prepares Harmattan on your computer. The first time takes a few minutes.
+The first time, Docker downloads Harmattan, about 35 MB. After that it starts at once.
 
-## 2. See it work
-```bash
-docker run --rm --network none harmattan:dev try
-```
-Harmattan comes with invented patients based on real situations in Nigerian clinics: a baby with no name yet, twins who share one phone number, a claim for the wrong patient. This command checks all of them and shows each answer with its reason. `--network none` turns the internet off, so you can see that nothing is sent.
+Harmattan comes with invented patients based on real situations in Nigerian clinics: a baby with no name yet, twins who share one phone number, a claim for the wrong patient. This command checks all of them and shows each answer with its reason. `--network none` turns the internet off while Harmattan runs, so you can see that nothing is sent.
 
-## 3. Open the checker
+## 2. Open the checker
 ```bash
-docker run --rm -p 127.0.0.1:4880:4880 harmattan:dev
+docker run --rm -p 127.0.0.1:4880:4880 ghcr.io/harmattan-fhir/harmattan:1.1.0
 ```
 Now open http://localhost:4880 in your browser. The checker is a page where you paste a record, drop a file or open one. Every record gets its own answer, and choosing a record shows only its problems. If you have nothing to check yet, try the sample register or pick an example on the left.
 
@@ -29,10 +25,10 @@ When you change a record, the old answer fades until you check again. Ctrl+Enter
 
 **Demo clinic**, at the top of the page, shows a pretend clinic using Harmattan. [Read more about it](demo-clinic.md).
 
-## 4. Check your own test records
+## 3. Check your own test records
 Put your test records in a folder named `my-records`, then run:
 ```bash
-docker run --rm --network none -v "$PWD/my-records:/data:ro" harmattan:dev check /data
+docker run --rm --network none -v "$PWD/my-records:/data:ro" ghcr.io/harmattan-fhir/harmattan:1.1.0 check /data
 ```
 Harmattan reads FHIR files, and patient or vaccine registers in Excel or CSV. [See which files work](files.md). Use invented patients only, never real ones.
 

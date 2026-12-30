@@ -56,11 +56,11 @@ Windows, in PowerShell:
 ```powershell
 irm https://harmattan-fhir.github.io/harmattan/install.ps1 | iex
 ```
-Or build it here with Docker:
+Or try it with Docker, without installing anything:
 ```bash
-docker build -t harmattan:dev . && docker run --rm --network none harmattan:dev try
+docker run --rm --network none ghcr.io/harmattan-fhir/harmattan:1.1.0 try
 ```
-It works with software written in any language, and you don't need anything else installed. The installer checks what it downloads, and there is a way to [install without internet](docs/install.md#without-internet). If something goes wrong, `harmattan doctor --fix` finds the problem and repairs what it safely can. [Every way to install](docs/install.md)
+It works with software written in any language, and the installed program needs nothing else. The installer checks what it downloads, and there is a way to [install without internet](docs/install.md#without-internet). If something goes wrong, `harmattan doctor --fix` finds the problem and repairs what it safely can. [Every way to install](docs/install.md)
 
 ## Use it
 | Type this | What happens |

@@ -20,6 +20,7 @@ import (
 	"github.com/harmattan-fhir/harmattan/docs"
 	"github.com/harmattan-fhir/harmattan/internal/changes"
 	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/insights"
 	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
@@ -39,12 +40,14 @@ type Site struct {
 	Pictures map[string][]byte             // the Screens, by name
 	Live     bool                          // examples can be changed and checked, because the program is running
 
-	cases   []patients.Situation
-	pages   []*page
-	files   map[string]string // a source file, and the page or file it becomes under docs/
-	Changes []changes.Release // from CHANGELOG.md
-	Roadmap plans.Roadmap     // from ROADMAP.md
-	Plain   []string          // links that lead to nothing public, shown as plain text
+	cases    []patients.Situation
+	pages    []*page
+	files    map[string]string  // a source file, and the page or file it becomes under docs/
+	Changes  []changes.Release  // from CHANGELOG.md
+	Roadmap  plans.Roadmap      // from ROADMAP.md
+	Insights []insights.Article // from insights/, newest first
+	People   map[string][]byte  // the authors' pictures, by file name
+	Plain    []string           // links that lead to nothing public, shown as plain text
 }
 
 // page is one document. Its Markdown is the only source, for people and for agents.
@@ -342,8 +345,12 @@ func (s *Site) put(out Files, name, plain string, p look.Page) error {
 			at := template.HTMLEscapeString(s.Base + address(name))
 			fmt.Fprintf(&head, `<link rel="canonical" href="%s"><meta property="og:url" content="%s">`, at, at)
 		}
+		kind := "website"
+		if strings.HasPrefix(name, "insights/") {
+			kind = "article"
+		}
 		title, about := template.HTMLEscapeString(strings.TrimSuffix(p.Title, " | Harmattan")), template.HTMLEscapeString(p.Description)
-		fmt.Fprintf(&head, `<meta property="og:type" content="website"><meta property="og:site_name" content="Harmattan"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%s/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Harmattan"><meta name="twitter:card" content="summary_large_image">`, title, about, s.Base)
+		fmt.Fprintf(&head, `<meta property="og:type" content="%s"><meta property="og:site_name" content="Harmattan"><meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%s/card.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Harmattan"><meta name="twitter:card" content="summary_large_image">`, kind, title, about, s.Base)
 		p.Side = s.Side(p.Root)
 		p.Changes = p.Root + "changelog"
 		p.Styles = append([]string{"site.css"}, p.Styles...)
@@ -387,7 +394,7 @@ func (s *Site) foot(root string) []look.Group {
 	project := []look.Link{{Text: "How it works", Href: d + "architecture"}, {Text: "Add your own rules", Href: d + "rule-packs"}, {Text: "Go library", Href: d + "library"}}
 	trust := []look.Link{{Text: "Security and privacy", Href: d + "security"}, {Text: "What it counts", Href: d + "usage-counts"}}
 	if s.Base != "" { // pages that only the website has
-		project = []look.Link{{Text: "Changelog", Href: root + "changelog"}, {Text: "Roadmap", Href: root + "roadmap"}, {Text: "Support", Href: root + "support"}, {Text: "How it works", Href: d + "architecture"}}
+		project = []look.Link{{Text: "Insights", Href: root + "insights"}, {Text: "Changelog", Href: root + "changelog"}, {Text: "Roadmap", Href: root + "roadmap"}, {Text: "Support", Href: root + "support"}, {Text: "How it works", Href: d + "architecture"}}
 		trust = append(trust, look.Link{Text: "For agents: llms.txt", Href: root + "llms.txt"})
 	}
 	if s.Source != "" {
