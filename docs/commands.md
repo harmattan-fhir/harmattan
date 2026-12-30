@@ -188,7 +188,7 @@ Makes ordinary invented children. The same seed makes the same children.
 harmattan wrong NG-PHONE-001 --start > example.json
 harmattan wrong NG-PHONE-001 --example example.json --expect accept --because "why it is wrong"
 ```
-Writes up a rule that looks wrong, for you to read and send yourself. `--save file` saves it.
+Writes a report for when you [disagree with an answer](answers.md#if-you-disagree). The first command gives an invented example to change; the second writes the report and the link to the GitHub form. Nothing is sent. `--save file` saves the report.
 
 ## improve
 ```bash

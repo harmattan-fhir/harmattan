@@ -340,7 +340,7 @@ func TestANameThatLooksEmptyIsKept(t *testing.T) {
 	if err != nil || len(f.Docs) != 2 {
 		t.Fatal(err)
 	}
-	if got := string(f.Docs[0].Raw); !strings.Contains(got, `"Null"`) || !strings.Contains(got, `"Na"`) || strings.Contains(got, "Nil") || strings.Contains(got, "none") {
+	if got := string(f.Docs[0].Raw); !strings.Contains(got, `"Null"`) || !strings.Contains(got, `"Na"`) || !strings.Contains(got, `"Nil"`) || strings.Contains(got, "none") {
 		t.Error(got)
 	}
 	if !strings.Contains(f.Note, "were kept") {
@@ -574,5 +574,119 @@ func TestASmallExcelFileCannotMakeALargeOne(t *testing.T) {
 	}
 	if _, err := Read("", []byte("Surname,Sex\n"+strings.Repeat("a", 40_000)+",F\n")); err == nil || !strings.Contains(err.Error(), "32,767") {
 		t.Error("a CSV cell of any length was read:", err)
+	}
+}
+
+// Two registers checked together must not give two people one address.
+func TestTwoRegistersShareNobody(t *testing.T) {
+	const top = "First name,Surname,Date of birth,Vaccine,Date given\n"
+	one, err := Read("", []byte(top+"Ada,Obi,01/02/2026,OPV 1,20/03/2026\n"))
+	two, err2 := Read("", []byte(top+"Musa,Bello,01/02/2025,OPV 1,20/03/2025\n"))
+	if err != nil || err2 != nil {
+		t.Fatal(err, err2)
+	}
+	link := func(f File) any { return parse(t, f.Docs[0].Raw)["entry"].([]any)[0].(map[string]any)["fullUrl"] }
+	if link(one) == link(two) {
+		t.Error("two people have one address")
+	}
+	if again, _ := Read("", []byte(top+"Ada,Obi,01/02/2026,OPV 1,20/03/2026\n")); link(one) != link(again) {
+		t.Error("the same file gave another address")
+	}
+}
+
+func TestTheSeparatorIsNotGuessedFromAddresses(t *testing.T) {
+	for _, in := range []string{
+		"Surname;Sex;Address\nObi;F;\"Road, Town, State, Country, Extra\"\n",
+		"Surname;Sex;Address\nObi;F;Road, Town, State, Country, Extra\n",
+	} {
+		f, err := Read("", []byte(in))
+		if err != nil || !strings.Contains(string(f.Docs[0].Raw), "Road, Town, State, Country, Extra") {
+			t.Errorf("%q: %v", in, err)
+		}
+	}
+}
+
+func TestADoseThatDisagreesWithItsNameIsNotGuessed(t *testing.T) {
+	for in, coded := range map[string]bool{"OPV 1,2": false, "OPV 1,1": true, "OPV 1,": true, "OPV,2": true, "HepB 0,1": true, "Penta 3,Dose 2": false} {
+		f, err := Read("", []byte("Surname,Vaccine,Dose\nObi,"+in+"\n"))
+		if err != nil || strings.Contains(string(f.Docs[0].Raw), "coding") != coded {
+			t.Errorf("%s: %v %s", in, err, f.Docs[0].Raw)
+		}
+	}
+}
+
+func TestXMLKeepsWhatItWasGiven(t *testing.T) {
+	in := func(more string) []byte {
+		return []byte(`<Patient xmlns="http://hl7.org/fhir" xmlns:h="http://www.w3.org/1999/xhtml" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="a b">` + more + `</Patient>`)
+	}
+	for name, more := range map[string]string{
+		"an attribute round a record": `<contained arbitrary="dropped"><Organization><id value="o"/></Organization></contained>`,
+		"a value said to be nothing":  `<active xsi:nil="true" value="true"/>`,
+	} {
+		if _, err := Read("", in(more)); err == nil || strings.Contains(err.Error(), "dropped") {
+			t.Error(name, err)
+		}
+	}
+	f, err := Read("", in(`<text><status value="generated"/><h:div xml:lang="en"><h:p title="&quot;a&quot;">Invented &amp; safe</h:p></h:div></text><multipleBirthInteger value="1.0"/>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := parse(t, f.Docs[0].Raw)
+	if got := r["text"].(map[string]any)["div"]; got != `<div xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"><p title="&quot;a&quot;">Invented &amp; safe</p></div>` {
+		t.Error(got)
+	}
+	if got, ok := r["multipleBirthInteger"].(string); !ok || got != "1.0" {
+		t.Error("a whole number with a point was let through:", r["multipleBirthInteger"])
+	}
+	lines := map[string]int{}
+	f, err = Read("", in("\n<text>\n<status value=\"generated\"/>\n<h:div>Invented</h:div></text>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Docs[0].Lines(func(path string, line int) { lines[path] = line })
+	if lines["text"] != 2 || lines["text.div"] != 4 {
+		t.Error(lines)
+	}
+}
+
+func TestExcelCellsAreReadAsTheyStand(t *testing.T) {
+	const top = `<row r="1"><c r="A1" t="str"><v>Surname</v></c><c r="B1" t="str"><v>Date of birth</v></c></row>`
+	const styles = `<styleSheet><cellXfs><xf numFmtId="14"/></cellXfs></styleSheet>`
+	read := func(cells, book1904 string) (string, error) {
+		parts := book(top + `<row r="2"><c r="A2" t="str"><v>Obi</v></c>` + cells + `</row>`)
+		parts["xl/styles.xml"] = styles
+		if book1904 != "" {
+			parts["xl/workbook.xml"] = strings.Replace(parts["xl/workbook.xml"], "<sheets>", book1904+"<sheets>", 1)
+		}
+		f, err := Read("", packed(t, parts))
+		if err != nil {
+			return "", err
+		}
+		s, _ := parse(t, f.Docs[0].Raw)["birthDate"].(string)
+		return s, nil
+	}
+	if got, err := read(`<c r="B2" s="0"><v>46000.999999</v></c>`, ""); got != "2025-12-09" {
+		t.Error("the last second of a day became the next day:", got, err)
+	}
+	if got, err := read(`<c r="B2" s="0"><v>0</v></c>`, `<workbookPr date1904="1"/>`); got != "1904-01-01" {
+		t.Error(got, err)
+	}
+	if _, err := read(`<c r="B2" s="0"><v>46000</v></c><c r="B2" s="0"><v>46001</v></c>`, ""); err == nil || !strings.Contains(err.Error(), "row 2 holds one cell twice") {
+		t.Error(err)
+	}
+}
+
+// One long blank text in many cells makes a tiny file that takes a long time to read.
+func TestBlankTextCountsToo(t *testing.T) {
+	for want, size := range map[string]int{"32,767 characters": 1_000_000, "too much text": 32_000} {
+		var cells strings.Builder
+		for i := range 2_000 {
+			fmt.Fprintf(&cells, `<row r="%d"><c r="A%d" t="s"><v>0</v></c></row>`, i+1, i+1)
+		}
+		parts := book(cells.String())
+		parts["xl/sharedStrings.xml"] = `<sst><si><t xml:space="preserve">` + strings.Repeat(" ", size) + `</t></si></sst>`
+		if _, err := Read("", packed(t, parts)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Error(size, err)
+		}
 	}
 }

@@ -117,17 +117,22 @@ func heading(s string) string {
 	return ""
 }
 
+var digits = regexp.MustCompile(`[0-9]+`)
+
 // vaccine finds the national code for a name such as "OPV 1", or "" when the name does not settle it.
 func vaccine(name, dose string) string {
 	l := lists()
-	if code := l.vaccines[strings.ToLower(strings.TrimSpace(name))]; code != "" {
-		return code
-	}
 	word, n := strings.TrimSuffix(strings.TrimSuffix(plain(name), "dose"), "birth"), ""
 	if i := len(word) - 1; i >= 0 && word[i] >= '0' && word[i] <= '9' {
 		word, n = word[:i], word[i:]
 	}
 	series, ok := l.series[word]
+	if other := digits.FindAllString(dose, -1); ok && n != "" && len(other) == 1 && other[0] != n && series != "HepB birth dose" {
+		return "" // "OPV 1" beside dose 2 does not say which was given, so the check rejects it
+	}
+	if code := l.vaccines[strings.ToLower(strings.TrimSpace(name))]; code != "" {
+		return code
+	}
 	if !ok {
 		return ""
 	}
@@ -143,19 +148,31 @@ func vaccine(name, dose string) string {
 	return l.vaccines[series+n]
 }
 
-func fromCSV(raw []byte) (File, error) {
-	head := raw
-	for i, n := 0, 0; i < len(raw); i++ {
-		if raw[i] == '\n' {
-			if n++; n == 5 {
-				head = raw[:i]
+// separator finds what stands between cells: whatever gives the most headings we know, then whatever is most common
+// outside quote marks, because an address may hold many commas.
+func separator(raw []byte) rune {
+	best, most, common := ',', -1, -1
+	for _, mark := range []rune{',', ';', '\t'} {
+		r := csv.NewReader(bytes.NewReader(raw))
+		r.Comma, r.FieldsPerRecord, r.LazyQuotes = mark, -1, true
+		known, seen := 0, 0
+		for range headRows {
+			cells, err := r.Read()
+			if err != nil {
 				break
 			}
+			n, _ := (row{cells: cells}).headings()
+			known, seen = max(known, n), seen+len(cells)
+		}
+		if known > most || known == most && seen > common {
+			best, most, common = mark, known, seen
 		}
 	}
-	mark := slices.MaxFunc([]rune{',', ';', '\t'}, func(a, b rune) int {
-		return bytes.Count(head, []byte(string(a))) - bytes.Count(head, []byte(string(b)))
-	})
+	return best
+}
+
+func fromCSV(raw []byte) (File, error) {
+	mark := separator(raw)
 	r := csv.NewReader(bytes.NewReader(raw))
 	r.Comma, r.FieldsPerRecord = mark, -1
 	var rows []row
@@ -190,7 +207,7 @@ func fromCSV(raw []byte) (File, error) {
 		}
 		rows = append(rows, row{line: line, cells: cells, folds: folds, alike: alike})
 	}
-	return register(rows)
+	return register(rows, sha256.Sum256(raw))
 }
 
 // telling reports whether a cell holds what registers have in cells of their own, and addresses seldom do.
@@ -206,19 +223,28 @@ func telling(c string) bool {
 
 const headRows = 20 // titles may stand above the headings
 
-// register makes one document for each person, with their doses.
-func register(rows []row) (File, error) {
+var errText = errors.New("holding too much text to be a health record; split it into smaller files")
+
+func tooLong(s string) bool { return len(s) > maxCell && utf8.RuneCountInString(s) > maxCell }
+
+func longCell(line int) error {
+	return fmt.Errorf("not a register Harmattan can read: row %d has a cell of over 32,767 characters", line)
+}
+
+// register makes one document for each person, with their doses. file is the mark of the whole file: two registers
+// checked together must not give two people one address.
+func register(rows []row, file [sha256.Size]byte) (File, error) {
 	text := 0
 	for _, r := range rows {
 		for _, c := range r.cells {
-			if len(c) > maxCell && utf8.RuneCountInString(c) > maxCell {
-				return File{}, fmt.Errorf("not a register Harmattan can read: row %d has a cell of over 32,767 characters", r.line)
+			if tooLong(c) {
+				return File{}, longCell(r.line)
 			}
 			text += len(c)
 		}
 	}
 	if text > maxText {
-		return File{}, errors.New("holding too much text to be a health record; split it into smaller files")
+		return File{}, errText
 	}
 	at, best, sure := -1, 1, false
 	for i, r := range rows[:min(len(rows), headRows)] {
@@ -275,7 +301,7 @@ func register(rows []row) (File, error) {
 	}
 	f := File{Docs: make([]Doc, len(b.docs))}
 	for i, d := range b.docs {
-		f.Docs[i] = d.finish()
+		f.Docs[i] = d.finish(file)
 	}
 	note := []string{fmt.Sprintf("Read as a register. Harmattan made the FHIR records from its %s, so this checks the register and not your software's FHIR.", count(b.rows, "row"))}
 	if slices.ContainsFunc(rows[:at], func(r row) bool { return r.width() > 1 }) {
@@ -403,7 +429,7 @@ var empty = map[string]bool{"": true, "-": true, "--": true, "na": true, "n/a": 
 
 // kept says a word that often means nothing is still kept, because Null and Na are also names.
 func kept(h, c string) bool {
-	return (h == "given" || h == "family" || h == "name") && !strings.ContainsAny(c, "-/")
+	return (h == "given" || h == "middle" || h == "family" || h == "name") && !strings.ContainsAny(c, "-/")
 }
 
 func (b *builder) row(r row) {
@@ -609,7 +635,7 @@ func (b *builder) date(s string) string {
 	return whole
 }
 
-func (p *person) finish() Doc {
+func (p *person) finish(file [sha256.Size]byte) Doc {
 	p.patient["resourceType"] = "Patient"
 	d := Doc{Label: "row " + strconv.Itoa(p.line)}
 	if len(p.doses) == 0 {
@@ -619,7 +645,7 @@ func (p *person) finish() Doc {
 	}
 	entries, lines := []m{}, []int{}
 	add := func(r m, line int) string {
-		sum := sha256.Sum256(fmt.Appendf(nil, "%d %d", line, len(entries)))
+		sum := sha256.Sum256(fmt.Appendf(nil, "%x %d %d", file, line, len(entries)))
 		sum[6], sum[8] = sum[6]&0x0f|0x50, sum[8]&0x3f|0x80
 		id := fmt.Sprintf("urn:uuid:%x-%x-%x-%x-%x", sum[:4], sum[4:6], sum[6:8], sum[8:10], sum[10:16])
 		entries, lines = append(entries, m{"fullUrl": id, "resource": r}), append(lines, line)

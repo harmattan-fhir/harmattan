@@ -23,7 +23,7 @@ One Go program with a clean core and thin edges. The core takes records and rule
 | `harmattan` (root folder) | The Go library: a small public face over the core | Show a type from `internal/` |
 | `privacy` | Guess whether records are about real people | Say what it saw, or claim to be sure |
 | `update` | Move to a newer release when asked, and back | Look for updates by itself, or replace a copy that works with one that does not |
-| `usage`, `feedback` | Local counts; write-ups of wrong rules | Send anything |
+| `usage`, `feedback`, `issues` | Local counts; write-ups of wrong answers; the address of each GitHub form | Send anything, or put more than a rule code in an address |
 | `api`, `apidoc` | OpenAPI contracts, and the pages made from them | Differ from the services; tests check every call |
 | `web`, `live`, `agent` | The checker and its API, the live check, the MCP connection | Hold rules of their own |
 | `look` | Colours, type, menu and footer for every page | Load anything from outside |
@@ -34,7 +34,7 @@ One Go program with a clean core and thin edges. The core takes records and rule
 2. **Go.** Single file to install, fast start, safe concurrency. Existing FHIR tools in Java remain usable beside it.
 3. **Two checks, one answer.** GoFHIR checks the FHIR standard behind a small interface, a layer of our own covers its known gaps, and our Nigerian rules run beside it. `internal/engine` joins them: accept needs both. Library messages quote patient values, so they are replaced with our own words.
 4. **Rules are data.** Simple rules use FHIRPath, the health standard's own rule language, so a good rule can be offered back to the national guide unchanged. Lookups (state and LGA) use tables. History rules (dose order) use a small set of named Go functions, reviewed like code.
-5. **Three answers, never auto-repair.** The National Health Act 2014, s.29, makes changing a record without authority an offence. Harmattan suggests a fix; a person makes it.
+5. **Three answers, never auto-repair.** A record that could not be fully checked is marked not checked, which is never a pass. The National Health Act 2014, s.29, makes changing a record without authority an offence. Harmattan suggests a fix; a person makes it.
 6. **Stateless by default.** A shared install keeps an optional history, one short line of text for each event. One service writes it, so a database would add a large dependency for no gain. History stores rule codes and counts, not patient records.
 7. **Simulation runs from one seed.** Every run prints it, so anyone can send exactly the same records again. The clock is real, because a running server has its own.
 8. **Practice server: small in-memory server for the interactions we test,** with a fault proxy that also works in front of HAPI or any test server. We don't write a full FHIR server.

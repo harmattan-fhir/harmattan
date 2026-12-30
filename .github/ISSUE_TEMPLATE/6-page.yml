@@ -1,0 +1,24 @@
+name: A page is wrong or unclear
+description: Something in the documentation is wrong, missing or hard to follow.
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      placeholder: Quick start
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or unclear?
+      description: Paste the sentence if you can, and say what you were trying to do.
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Patients
+      options:
+        - label: Nothing here comes from a real person's record
+          required: true

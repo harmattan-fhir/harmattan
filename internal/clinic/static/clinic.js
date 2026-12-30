@@ -1,5 +1,5 @@
 "use strict";
-const ENDS = { waiting: "Waiting to send", sent: "Sent", staff: "Held for staff", found: "Found at the exchange", checked: "Checked only" };
+const ENDS = { waiting: "Waiting to send", sent: "Sent", staff: "Held for staff", found: "Found at the exchange", checked: "Checked, not sent" };
 const shown = new Map(), seen = new Set();
 let trouble = "", codes = [];
 
@@ -7,7 +7,7 @@ let trouble = "", codes = [];
 // A line has no colour until its end is known, so it never turns from green to red.
 const refused = (j) => j.state === "staff" && (j.answer === "accept" || j.answer === "flag"); // Harmattan took it, the exchange did not
 const tone = (j) => (j.state === "waiting" ? "wait" : refused(j) ? "reject" : j.answer);
-const copier = (what, about) => { const b = button("Copy", "copy", async () => { try { copy(b, await what()); } catch (e) { trouble = problem(e); show(); } }); b.setAttribute("aria-label", "Copy " + about); return b; };
+const copier = (what, about, from) => { const b = button("Copy", "copy", async () => { try { copy(b, await what(), from); } catch (e) { trouble = problem(e); show(); } }); b.setAttribute("aria-label", "Copy " + about); return b; };
 
 // draw makes one line of the log: when, who, what, Harmattan's answer, and where the record went. The line opens to show the record.
 function draw(j) {
@@ -18,7 +18,7 @@ function draw(j) {
   const when = el("time", new Date(j.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })), end = el("span", refused(j) ? "Refused" : ENDS[j.state], refused(j) ? "end bad" : "end");
   const more = [j.tries > 1 && `${j.tries} tries`, j.kept !== null && `${j.kept} records kept`].filter(Boolean).join(", ");
   if (more) end.append(el("small", more));
-  line.append(when, el("span", j.who || "Ready-made", "who"), el("span", j.title, "what"), badge, end);
+  line.append(when, el("span", j.who || "Example", "who"), el("span", j.title, "what"), badge, end);
   const record = async () => JSON.stringify(await ask("api/record?id=" + j.id), null, 2);
   d.append(line);
   d.ontoggle = async () => {
@@ -26,7 +26,7 @@ function draw(j) {
     try {
       const text = await record(), box = el("div", null, "code"), pre = el("pre", text);
       pre.tabIndex = 0;
-      box.append(pre, copier(() => text, "the record")); d.append(box);
+      box.append(pre, copier(() => text, "the record", pre)); d.append(box);
     } catch (e) { d.append(el("p", problem(e))); }
   };
   li.append(d);
@@ -34,10 +34,11 @@ function draw(j) {
     const box = el("div", null, "why"), p = el("p");
     if (r.rule) p.append(el("code", r.rule), " ");
     p.append(r.text);
+    if (r.rule) { const a = el("a", "Read about this rule"); a.href = `../docs/rules/${r.rule.toLowerCase()}`; a.target = "_blank"; a.rel = "noopener"; a.append(el("span", " (opens a new tab)", "sr")); p.append(" ", a); }
     box.append(p, copier(() => (r.rule ? `${r.rule}: ${r.text}` : r.text), "this finding"));
     li.append(box);
   }
-  if (j.asExpected === false) li.append(el("p", "This is not what the scenario expects. Is a bug or a fault still switched on?", "odd"));
+  if (j.asExpected === false) li.append(el("p", "This is not what the scenario expects. Something may still be switched on: look under Bugs, and at Make something go wrong on the Exchange page.", "odd"));
   return li;
 }
 

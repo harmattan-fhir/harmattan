@@ -362,12 +362,15 @@ func (e *Entry) describe(raw []byte) {
 	}
 	list, _ := b["entry"].([]any)
 	count, order := map[string]int{}, []string{}
+	guards, bare := 0, false
 	for _, x := range list {
 		one, _ := x.(m)
 		rec, _ := one["resource"].(m)
 		req, _ := one["request"].(m)
 		if req["ifNoneExist"] != nil || req["ifMatch"] != nil {
-			e.Guarded = true
+			guards++
+		} else if req["method"] == "POST" {
+			bare = true // one unguarded record is enough to make a second copy
 		}
 		s, _ := rec["resourceType"].(string)
 		if rec == nil && req["method"] == "DELETE" {
@@ -379,6 +382,7 @@ func (e *Entry) describe(raw []byte) {
 			order = append(order, s)
 		}
 	}
+	e.Guarded = e.Guarded || guards > 0 && !bare
 	form := "bundle"
 	if b["type"] == "transaction" || b["type"] == "batch" {
 		form = b["type"].(string)

@@ -63,6 +63,17 @@ Codes from lists Harmattan does not hold, such as SNOMED CT and LOINC, get a fla
 
 An answer is a practice check, not a government certificate.
 
+## If you disagree
+A rule can be wrong, or can miss something clinics see every day. Tell us, and we look at the rule again.
+
+1. In the checker, open **Disagree with this answer?** under the answer. Choose the answer you think is right, say why, and press **Write my report**.
+2. Read the report and copy it. It uses an invented example, and nothing has been sent.
+3. Open the GitHub form from the link beside it, paste the report and submit it. You need a free GitHub account.
+
+Anyone can read the form once it is posted, so leave out real names, numbers and places. Harmattan stops a phone number, national ID or email address, but it can't recognise a name or a place.
+
+From a terminal, [`harmattan wrong`](commands.md#wrong) does the same. If Harmattan accepted a record it should have refused, [fill in the form](https://github.com/harmattan-fhir/harmattan/issues/new?template=2-wrong-rule.yml) and describe it in your own words.
+
 ## In a pipeline
 | Exit code | Meaning |
 |---|---|

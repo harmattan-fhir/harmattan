@@ -13,7 +13,7 @@ Work that can start now, in this order.
 Let rules read visits, procedures, lab samples and patient summaries. Today the 42 Nigerian rules read seven kinds of record, such as patients, vaccines and claims.
 
 - **Why:** The draft national guide, [Nigeria Core](https://github.com/digitalhealth-gov-ng/ng-core/tree/published), already describes these records.
-- **How to help:** Tell us which record your clinic or software exchanges most.
+- **How to help:** [Tell us](https://github.com/harmattan-fhir/harmattan/issues/new?template=4-idea.yml) which record your clinic or software exchanges most.
 
 ### Dates and identity
 
@@ -50,7 +50,7 @@ Show which situations cover each national requirement, and save it as a file to 
 Run the OpenMRS guide on a working system and keep it tested.
 
 - **Why:** [OpenMRS](https://github.com/openmrs/openmrs-module-fhir2) already shares its records as FHIR.
-- **How to help:** Tell us how your OpenMRS is set up. Never send a real record.
+- **How to help:** [Tell us](https://github.com/harmattan-fhir/harmattan/issues/new?template=4-idea.yml) how your OpenMRS is set up. Never send a real record.
 
 ## Needs an expert
 
@@ -134,7 +134,7 @@ Use the same engine with another country's rules, written by people who work the
 
 We check the sources and update this page before each release. Finished work moves to the [changelog](https://github.com/harmattan-fhir/harmattan/blob/main/CHANGELOG.md).
 
-We give an order and no dates, because many plans depend on other people. To suggest or question a plan, [open an issue](https://github.com/harmattan-fhir/harmattan/issues). The maintainers decide, and say why on the issue.
+We give an order and no dates, because many plans depend on other people. To suggest or question a plan, [share your idea](https://github.com/harmattan-fhir/harmattan/issues/new?template=4-idea.yml). The maintainers decide, and say why on the issue.
 
 ## How a rule gets in
 

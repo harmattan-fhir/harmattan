@@ -147,7 +147,7 @@ jobs:
 | Writing Go | [The library](docs/library.md) |
 | A coding agent, or working with one | [The MCP server](docs/agents.md) and [`AGENTS.md`](AGENTS.md) |
 | Learning or teaching FHIR | [Eight short exercises](docs/exercises/README.md) |
-| Working in a clinic | [Tell us what software gets wrong](https://github.com/harmattan-fhir/harmattan/issues/new/choose). No code needed |
+| Working in a clinic | [Tell us what software gets wrong](https://github.com/harmattan-fhir/harmattan/issues/new?template=1-situation.yml). No code needed |
 
 ## Deploy it for a team
 | Where | How |

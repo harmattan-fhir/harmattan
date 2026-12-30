@@ -18,6 +18,9 @@ func (d Doc) Locate(paths []string) []Spot {
 	root := &part{}
 	ends := make([]*part, len(paths))
 	for i, p := range paths {
+		if d.lines != nil { // JSON keeps what is said about a plain value apart, as _birthDate; other files do not
+			p = strings.ReplaceAll(strings.TrimPrefix(p, "_"), "._", ".")
+		}
 		ends[i] = root.at(p)
 	}
 	if d.lines != nil {

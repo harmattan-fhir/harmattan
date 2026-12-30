@@ -22,6 +22,7 @@ import (
 	"github.com/harmattan-fhir/harmattan/internal/feedback"
 	"github.com/harmattan-fhir/harmattan/internal/files"
 	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
 	"github.com/harmattan-fhir/harmattan/internal/privacy"
@@ -133,7 +134,7 @@ func Calm(log io.Writer, next http.Handler) http.Handler {
 			if log != nil {
 				fmt.Fprintf(log, "Harmattan broke while answering, and gave no answer (%T). Please report it, without the record.\n", p)
 			}
-			Fail(w, http.StatusInternalServerError, "Harmattan broke while answering. Nothing was checked.")
+			Fail(w, http.StatusInternalServerError, "Harmattan broke while answering, and nothing was checked. Try again. If it happens again, report it at "+issues.Bug(issues.Project))
 		}()
 		next.ServeHTTP(w, r)
 	})
@@ -241,7 +242,7 @@ func (c Config) turn(w http.ResponseWriter, r *http.Request) bool {
 	case <-wait.C:
 		_, _ = io.Copy(io.Discard, http.MaxBytesReader(w, r.Body, intake.MaxFile)) // or a sender who is not done sees a dropped line, not this answer
 		w.Header().Set("Retry-After", "5")
-		Fail(w, http.StatusServiceUnavailable, "Too many checks at once. Try again shortly.")
+		Fail(w, http.StatusServiceUnavailable, "Too many checks at once. Wait a few seconds, then try again.")
 	case <-r.Context().Done(): // the reader has gone
 	}
 	return false
@@ -282,6 +283,10 @@ func (c Config) read(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		out.Record = string(bytes.Join(all, []byte("\n")))
+		if len(out.Record) > file { // FHIR takes more room than a register, and the check that comes next has the same limit
+			Fail(w, http.StatusRequestEntityTooLarge, fmt.Sprintf("This file makes over %d MB of FHIR records, more than this page can check. Split it into smaller files, or run harmattan check on it.", size(int64(file))))
+			return
+		}
 	}
 	Send(w, http.StatusOK, out)
 }
@@ -317,7 +322,7 @@ func (c Config) check(w http.ResponseWriter, r *http.Request) {
 	rep.Warning = privacy.Check(b.Records).Warning()
 	if c.Desk != nil { // an answer nobody can trace is not given
 		if err := c.Desk.Checked(who(r), c.Engine.Pack.ID(), results, c.Clock()); err != nil {
-			Fail(w, http.StatusInternalServerError, "The history cannot be written, so no answer is given.")
+			Fail(w, http.StatusInternalServerError, "The history cannot be written, so no answer is given. Ask the person who runs Harmattan to check its data folder.")
 			return
 		}
 	}
@@ -367,7 +372,7 @@ func (c Config) rule(w http.ResponseWriter, r *http.Request) {
 		one, ok = c.Engine.FHIR().Find(r.PathValue("code"))
 	}
 	if !ok {
-		Fail(w, http.StatusNotFound, "There is no rule with that code.")
+		Fail(w, http.StatusNotFound, "There is no rule with that code. See every code under Documentation, Every rule.")
 		return
 	}
 	Send(w, http.StatusOK, one)
@@ -376,7 +381,7 @@ func (c Config) rule(w http.ResponseWriter, r *http.Request) {
 func (c Config) example(w http.ResponseWriter, r *http.Request) {
 	doc, err := feedback.Start(c.Engine, r.PathValue("code"))
 	if err != nil {
-		Fail(w, http.StatusNotFound, "There is no rule with that code.")
+		Fail(w, http.StatusNotFound, "There is no rule with that code. See every code under Documentation, Every rule.")
 		return
 	}
 	Send(w, http.StatusOK, doc)
@@ -393,7 +398,7 @@ func (c Config) wrong(w http.ResponseWriter, r *http.Request) {
 	}
 	var in feedback.Input
 	if json.Unmarshal(raw, &in) != nil {
-		Fail(w, http.StatusBadRequest, "That is not valid JSON.")
+		Fail(w, http.StatusBadRequest, "That is not valid JSON. Look for a missing comma, quote mark or bracket.")
 		return
 	}
 	out, err := feedback.Write(r.Context(), c.Version, c.Engine, in, now)
@@ -420,7 +425,7 @@ func (c Config) patients(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := patients.Bundle(n, seed)
 	if err != nil {
-		Fail(w, http.StatusInternalServerError, "The patients could not be made.")
+		Fail(w, http.StatusInternalServerError, "The patients could not be made. Try another seed.")
 		return
 	}
 	Send(w, http.StatusOK, json.RawMessage(raw))
@@ -429,7 +434,7 @@ func (c Config) patients(w http.ResponseWriter, r *http.Request) {
 func (c Config) counts(w http.ResponseWriter, _ *http.Request) {
 	got, err := c.Counts.Read()
 	if err != nil {
-		Fail(w, http.StatusInternalServerError, "The usage counts cannot be read.")
+		Fail(w, http.StatusInternalServerError, "The usage counts cannot be read. Run harmattan doctor to see why.")
 		return
 	}
 	Send(w, http.StatusOK, got)
@@ -438,13 +443,13 @@ func (c Config) counts(w http.ResponseWriter, _ *http.Request) {
 func (c Config) clear(w http.ResponseWriter, r *http.Request) {
 	if c.Desk != nil {
 		if err := c.Desk.Did(who(r), "cleared the counts", c.Clock()); err != nil {
-			Fail(w, http.StatusInternalServerError, "The history cannot be written, so nothing was cleared.")
+			Fail(w, http.StatusInternalServerError, "The history cannot be written, so nothing was cleared. Ask the person who runs Harmattan to check its data folder.")
 			return
 		}
 	}
 	if c.Counts.Path() != "" {
 		if err := c.Counts.Clear(); err != nil {
-			Fail(w, http.StatusInternalServerError, "The usage counts cannot be cleared.")
+			Fail(w, http.StatusInternalServerError, "The usage counts cannot be cleared. Run harmattan doctor to see why.")
 			return
 		}
 	}
@@ -493,7 +498,7 @@ func (c Config) signIn(next http.Handler) http.Handler {
 			return
 		}
 		if role != shared.Manager && (r.URL.Path == "/api/history" || r.URL.Path == "/api/counts") {
-			Fail(w, http.StatusForbidden, "Only a manager can see this.")
+			Fail(w, http.StatusForbidden, "Only a manager can see this. Ask the person who runs Harmattan to change your role.")
 			return
 		}
 		w.Header().Set("X-Harmattan-Role", role) // the page shows managers a link to the history
@@ -503,12 +508,12 @@ func (c Config) signIn(next http.Handler) http.Handler {
 
 func (c Config) history(w http.ResponseWriter, _ *http.Request) {
 	if c.Desk == nil {
-		Fail(w, http.StatusNotFound, "Only a shared install keeps history.")
+		Fail(w, http.StatusNotFound, "Only a shared install keeps history. Start one with harmattan serve --shared and a folder.")
 		return
 	}
 	list, broken, err := c.Desk.History(500)
 	if err != nil {
-		Fail(w, http.StatusInternalServerError, "The history cannot be read.")
+		Fail(w, http.StatusInternalServerError, "The history cannot be read. Ask the person who runs Harmattan to check its data folder.")
 		return
 	}
 	Send(w, http.StatusOK, map[string]any{"events": list, "unreadable": broken})

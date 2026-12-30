@@ -44,7 +44,7 @@ func TestOwnClinicsPass(t *testing.T) {
 					t.Errorf("%s, bundles %v: %s %s: %s", kind, bundles, x.Code, x.Result, x.What)
 				}
 			}
-			if n := l.s.store.count(); n != 0 || len(r.Left) != 0 {
+			if n := l.s.store.count(""); n != 0 || len(r.Left) != 0 {
 				t.Errorf("%s, bundles %v: %d records left behind", kind, bundles, n)
 			}
 		}
@@ -122,15 +122,15 @@ func TestBundlesAreWholeOrSeparate(t *testing.T) {
 	}
 	l := strict(t)
 	c, out := l.call("POST", "/fhir", send("transaction", child, future))
-	if c != 422 || l.s.store.count() != 0 {
-		t.Errorf("half a transaction was kept: %d, %d records", c, l.s.store.count())
+	if c != 422 || l.s.store.count("") != 0 {
+		t.Errorf("half a transaction was kept: %d, %d records", c, l.s.store.count(""))
 	}
 	if raw, _ := json.Marshal(out); strings.Contains(string(raw), "2090") || strings.Contains(string(raw), "Bello") {
 		t.Errorf("the refusal repeats the record: %s", raw)
 	}
 	c, out = l.call("POST", "/fhir", send("batch", child, future))
-	if c != 200 || out["type"] != "batch-response" || l.s.store.count() != 1 {
-		t.Error(c, out, l.s.store.count())
+	if c != 200 || out["type"] != "batch-response" || l.s.store.count("") != 1 {
+		t.Error(c, out, l.s.store.count(""))
 	}
 	for i, want := range []string{"201 Created", "422 Unprocessable Entity"} {
 		if got := asMap(asMap(asList(out["entry"])[i])["response"])["status"]; got != want {
@@ -218,14 +218,14 @@ func TestInFront(t *testing.T) {
 	l.s = New("test", l.s.engine, Options{Strict: true, Front: u}, time.Now())
 	l.h = l.s.Handler()
 	child := m{"resourceType": "Patient"}
-	if c, out := l.call("POST", "/fhir/Patient", child); c != 201 || out["id"] == nil || back.s.store.count() != 1 || l.s.store.count() != 0 {
-		t.Error(c, out, back.s.store.count())
+	if c, out := l.call("POST", "/fhir/Patient", child); c != 201 || out["id"] == nil || back.s.store.count("") != 1 || l.s.store.count("") != 0 {
+		t.Error(c, out, back.s.store.count(""))
 	}
-	if c, _ := l.call("POST", "/fhir", m{"resourceType": "Bundle", "type": "transaction", "entry": []any{m{"resource": child, "request": m{"method": "POST", "url": "Patient"}}}}); c != 200 || back.s.store.count() != 2 {
+	if c, _ := l.call("POST", "/fhir", m{"resourceType": "Bundle", "type": "transaction", "entry": []any{m{"resource": child, "request": m{"method": "POST", "url": "Patient"}}}}); c != 200 || back.s.store.count("") != 2 {
 		t.Error("a bundle did not pass through", c)
 	}
 	l.call("POST", "/api/practice", m{"fault": "down", "times": 1})
-	if c, _ := l.call("POST", "/fhir/Patient", child); c != 503 || back.s.store.count() != 2 {
+	if c, _ := l.call("POST", "/fhir/Patient", child); c != 503 || back.s.store.count("") != 2 {
 		t.Error("the fault did not hold the record back", c)
 	}
 	if c, _ := l.call("POST", "/api/practice", m{"signIn": true}); c != 400 {

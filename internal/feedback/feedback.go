@@ -15,6 +15,7 @@ import (
 
 	"github.com/harmattan-fhir/harmattan/internal/engine"
 	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
 	"github.com/harmattan-fhir/harmattan/internal/privacy"
 	"github.com/harmattan-fhir/harmattan/internal/report"
@@ -37,6 +38,7 @@ type Input struct {
 
 // Output is the write-up.
 type Output struct {
+	Form  string       `json:"form,omitempty"` // where to post it; empty for a rule Harmattan did not write
 	Title string       `json:"title"`
 	Text  string       `json:"text"` // Markdown
 	Spoke bool         `json:"spoke"`
@@ -65,7 +67,7 @@ func find(e *engine.Engine, code string) (rules.Rule, error) {
 	if r, ok := e.FHIR().Find(code); ok {
 		return r, nil
 	}
-	return rules.Rule{}, errors.New("there is no rule with that code; harmattan rules lists them")
+	return rules.Rule{}, errors.New("there is no rule with that code. See them all with harmattan rules")
 }
 
 // Write checks the example and writes the report.
@@ -139,6 +141,9 @@ func Write(ctx context.Context, version string, e *engine.Engine, in Input, now 
 	fmt.Fprintf(&w, "## Versions\n- %s\n- Rules: %s, id %s\n- Checked as of %s\n", rep.Tool, rep.Pack, rep.RulesID, rep.AsOf)
 	if r.From != "" {
 		fmt.Fprintf(&w, "- This rule was set by %s, not by Harmattan. Send this to whoever publishes that pack.\n", r.From)
+	}
+	if r.From == "" {
+		out.Form = issues.Rule(issues.Project, r.Code)
 	}
 	out.Text = w.String()
 	return out, nil

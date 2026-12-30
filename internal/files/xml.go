@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -215,6 +216,12 @@ func attribute(def string, record bool, name string) bool {
 	return name == "id" && !record || name == "url" && def == "Extension" || name == "value" && def == "Element"
 }
 
+// about says whether an attribute is about the file and not the record: a namespace, or where its schema is.
+func about(a xml.Attr) bool {
+	return a.Name.Space == "xmlns" || a.Name.Space == "" && a.Name.Local == "xmlns" ||
+		a.Name.Space == "http://www.w3.org/2001/XMLSchema-instance" && (a.Name.Local == "schemaLocation" || a.Name.Local == "noNamespaceSchemaLocation")
+}
+
 // fill reads everything up to the end of an element.
 func (x *reader) fill(o *object, def string, record bool, from xml.StartElement, path string, depth int) error {
 	if depth > maxDepth {
@@ -225,7 +232,7 @@ func (x *reader) fill(o *object, def string, record bool, from xml.StartElement,
 		x.see(path, line)
 	}
 	for _, a := range from.Attr {
-		if a.Name.Space == "xmlns" || a.Name.Local == "xmlns" || a.Name.Space == "http://www.w3.org/2001/XMLSchema-instance" {
+		if about(a) {
 			continue
 		}
 		if a.Name.Space != "" || !attribute(def, record, a.Name.Local) {
@@ -258,6 +265,89 @@ func (x *reader) fill(o *object, def string, record bool, from xml.StartElement,
 	}
 }
 
+// narrative gives the text of a record as it stands in the file. When its names depend on something declared further
+// out, which would be lost with the rest of the file, it is written again so that it stands by itself.
+func (x *reader) narrative(el xml.StartElement, start int) (string, error) {
+	var again strings.Builder
+	var names []xml.Name // every name in it, as the whole file means them
+	plain := true
+	open := func(e xml.StartElement) {
+		names = append(names, e.Name)
+		plain = plain && e.Name.Space == xhtmlSpace
+		again.WriteString("<" + e.Name.Local)
+		if len(names) == 1 {
+			again.WriteString(` xmlns="` + xhtmlSpace + `"`)
+		}
+		for _, a := range e.Attr {
+			if a.Name.Space == "xmlns" || a.Name.Space == "" && a.Name.Local == "xmlns" {
+				continue
+			}
+			names = append(names, a.Name)
+			name := a.Name.Local
+			if a.Name.Space == xmlSpace {
+				name = "xml:" + name
+			} else if a.Name.Space != "" {
+				plain = false
+			}
+			again.WriteString(" " + name + `="` + escape.Replace(a.Value) + `"`)
+		}
+		again.WriteString(">")
+	}
+	open(el)
+	for deep := 1; deep > 0; {
+		t, err := x.d.Token()
+		if err != nil {
+			return "", x.bad("not valid XML")
+		}
+		switch t := t.(type) {
+		case xml.StartElement:
+			if deep++; deep > 10*maxDepth {
+				return "", errors.New("nested too deeply to be a health record")
+			}
+			open(t)
+		case xml.EndElement:
+			deep--
+			again.WriteString("</" + t.Name.Local + ">")
+		case xml.CharData:
+			again.WriteString(escape.Replace(string(t)))
+		}
+	}
+	text := x.raw[start:x.d.InputOffset()]
+	if slices.Equal(names, namesIn(text)) {
+		return string(text), nil
+	}
+	if !plain {
+		return "", x.bad("not a FHIR record in XML: its narrative is not XHTML")
+	}
+	return again.String(), nil
+}
+
+const xmlSpace = "http://www.w3.org/XML/1998/namespace"
+
+var escape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
+
+// namesIn lists every name in a piece of XML read by itself, or nothing when it cannot be.
+func namesIn(text []byte) (names []xml.Name) {
+	d := xml.NewDecoder(bytes.NewReader(text))
+	for {
+		t, err := d.Token()
+		if errors.Is(err, io.EOF) {
+			return names
+		}
+		if err != nil {
+			return nil
+		}
+		if e, ok := t.(xml.StartElement); ok {
+			names = append(names, e.Name)
+			for _, a := range e.Attr {
+				if a.Name.Space != "xmlns" && (a.Name.Space != "" || a.Name.Local != "xmlns") {
+					names = append(names, a.Name)
+				}
+			}
+		}
+	}
+}
+
 func (x *reader) child(o *object, def string, el xml.StartElement, start int, path string, depth int) error {
 	name := el.Name.Local
 	f := types()[def][name]
@@ -277,10 +367,15 @@ func (x *reader) child(o *object, def string, el xml.StartElement, start int, pa
 		if el.Name.Space != xhtmlSpace {
 			return x.bad("not a FHIR record in XML: its narrative is not XHTML")
 		}
-		if err := x.d.Skip(); err != nil {
-			return x.bad("not valid XML")
+		if x.see != nil {
+			line, _ := x.d.InputPos()
+			x.see(path, line)
 		}
-		add(string(x.raw[start:x.d.InputOffset()]), nil)
+		text, err := x.narrative(el, start)
+		if err != nil {
+			return err
+		}
+		add(text, nil)
 		return nil
 	}
 	if el.Name.Space != fhirSpace {
@@ -288,6 +383,11 @@ func (x *reader) child(o *object, def string, el xml.StartElement, start int, pa
 	}
 	switch {
 	case f.kind == "Resource":
+		for _, a := range el.Attr {
+			if !about(a) {
+				return x.bad("not a FHIR record in XML: it has an attribute that FHIR does not")
+			}
+		}
 		t, _, err := x.next()
 		inner, ok := t.(xml.StartElement)
 		if err != nil || !ok || inner.Name.Space != fhirSpace {
@@ -342,6 +442,8 @@ func (x *reader) child(o *object, def string, el xml.StartElement, start int, pa
 
 var number = regexp.MustCompile(`^-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?$`)
 
+var whole = regexp.MustCompile(`^-?(0|[1-9][0-9]*)$`)
+
 // typed writes a value as JSON has it. One that does not fit its type stays text, so the check finds it.
 func typed(kind, s string) any {
 	switch kind {
@@ -349,7 +451,11 @@ func typed(kind, s string) any {
 		if s == "true" || s == "false" {
 			return s == "true"
 		}
-	case "integer", "positiveInt", "unsignedInt", "decimal":
+	case "integer", "positiveInt", "unsignedInt":
+		if whole.MatchString(s) {
+			return json.Number(s)
+		}
+	case "decimal":
 		if number.MatchString(s) {
 			return json.Number(s)
 		}

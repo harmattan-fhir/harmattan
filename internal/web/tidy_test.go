@@ -35,7 +35,7 @@ try { process.stdout.write(JSON.stringify(tidy(process.argv[1]))); } catch { pro
 		}
 		return *s, true
 	}
-	for _, in := range []string{`{"nin": 12 34}`, `{"value": 11 .2}`, `{"a": 1"}`, `{"a":tr ue}`, `{"a": "b" "c"}`, `["a" 1]`} {
+	for _, in := range []string{`{"nin": 12 34}`, `{"value": 11 .2}`, `{"a": 1"}`, `{"a":tr ue}`, `{"a": "b" "c"}`, `["a" 1]`, "{\"a\":1,\u00a0\"b\":2}"} {
 		if out, ok := try(in); ok {
 			t.Errorf("%s became %s", in, out)
 		}

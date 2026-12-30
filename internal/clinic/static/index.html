@@ -42,7 +42,7 @@
           <div><label for="lot">Lot number</label><input id="lot" name="lot" value="INVENTED-1" maxlength="40"></div>
           <div><label for="expiry">Expiry</label><input id="expiry" name="expiry" type="date"></div>
         </div>
-        <button class="main">Save</button>
+        <button class="main">Save this visit</button>
       </form>
     </div>
     <div class="fill" id="break" role="tabpanel" aria-labelledby="tab-break" hidden>
@@ -52,7 +52,7 @@
     </div>
   </section>
   <section class="pane" aria-label="Clinic log">
-    <header><h1>Clinic log</h1><button class="main" id="day" type="button" title="Patients come in one after another until you pause"><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M4 2.300v11.400a.6.6 0 0 0 .9.500l9.200-5.700a.6.6 0 0 0 0-1L4.900 1.800a.6.6 0 0 0-.9.500z"/><path class="off" d="M3.500 2h3v12h-3zM9.500 2h3v12h-3z"/></svg><span>Play</span></button><button class="quiet" id="copy" type="button">Copy log</button><button class="quiet" id="clear" type="button">Clear</button></header>
+    <header><h1>Clinic log</h1><button class="main" id="day" type="button" title="Patients come in one after another until you pause"><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path class="on" d="M4 2.300v11.400a.6.6 0 0 0 .9.500l9.200-5.700a.6.6 0 0 0 0-1L4.900 1.800a.6.6 0 0 0-.9.500z"/><path class="off" d="M3.500 2h3v12h-3zM9.500 2h3v12h-3z"/></svg><span>Play</span></button><button class="quiet" id="copy" type="button">Copy log</button><button class="quiet" id="clear" type="button" title="Empty the log and the exchange, and switch every bug off">Clear</button></header>
     <p class="tally" id="tally" role="status"></p>
     <p class="tally flag" id="far" role="status" hidden><b></b><a href="../exchange/">Change it at the exchange</a></p>
     <div class="fill entries"><div class="cols" id="cols" aria-hidden="true" hidden><span>Time</span><span>Patient</span><span>What happened</span><span>Harmattan's answer</span><span>Then</span></div>

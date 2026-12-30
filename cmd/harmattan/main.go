@@ -26,6 +26,7 @@ import (
 	"github.com/harmattan-fhir/harmattan/internal/diff"
 	"github.com/harmattan-fhir/harmattan/internal/engine"
 	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/layer"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
@@ -561,7 +562,7 @@ func explain(p *rules.Pack, fhir rules.Set, args []string, out, errs io.Writer, 
 	if r.From != "" {
 		review += "\nSet by the pack " + r.From + ", not by Harmattan."
 	}
-	fmt.Fprintf(out, "%s  %s  %s\n\n%s\n\n%s %s\n\nSource: %s\nLast changed: %s\n%s\n", s.Word(r.Answer), s.Bold(r.Code), r.Title, s.Wrap(r.Why, 0), s.Bold("Fix:"), s.Wrap(r.Fix, 5), s.Wrap(r.Source, 8), r.Date, review)
+	fmt.Fprintf(out, "%s  %s  %s\n\n%s\n\n%s %s\n\nSource: %s\nLast changed: %s\n%s\n\nDisagree with it? harmattan wrong %s --start\n", s.Word(r.Answer), s.Bold(r.Code), r.Title, s.Wrap(r.Why, 0), s.Bold("Fix:"), s.Wrap(r.Fix, 5), s.Wrap(r.Source, 8), r.Date, review, r.Code)
 	return passed
 }
 
@@ -728,11 +729,11 @@ func open(p page, out, errs io.Writer, s report.Style) int {
 	} else if p.path != "" {
 		return stop(errs, errors.New("a team page has no demo clinic. Run harmattan demo on your own computer"))
 	}
-	pages := sync.OnceValues((&site.Site{Engine: e, Version: version, Menu: menu, Live: true}).Docs) // made on the first visit
+	pages := sync.OnceValues((&site.Site{Engine: e, Version: version, Source: issues.Project, Menu: menu, Live: true}).Docs) // made on the first visit
 	c.Docs = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f, err := pages()
 		if err != nil {
-			http.Error(w, "The documentation could not be opened.", http.StatusInternalServerError)
+			http.Error(w, "The documentation could not be opened. Run harmattan doctor to see why.", http.StatusInternalServerError)
 			return
 		}
 		f.ServeHTTP(w, r)

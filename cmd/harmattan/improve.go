@@ -104,6 +104,11 @@ func improve(args []string, out, errs io.Writer) int {
 	return passed
 }
 
+// wrongNext is the second step of a write-up.
+func wrongNext(code string) string {
+	return "Then: harmattan wrong " + code + " --example example.json --expect accept --because \"why it is wrong\""
+}
+
 // wrongRule writes up a rule that looks wrong. The person reads it and sends it themself.
 func wrongRule(args []string, out, errs io.Writer, s report.Style) int {
 	fs := flags("wrong")
@@ -115,8 +120,11 @@ func wrongRule(args []string, out, errs io.Writer, s report.Style) int {
 		return stop(errs, err)
 	}
 	if len(rest) != 1 || !*start && *file == "" {
-		return stop(errs, errors.New(`first get an invented example to change: harmattan wrong NG-PHONE-001 --start > example.json
-Then: harmattan wrong NG-PHONE-001 --example example.json --expect accept --because "why it is wrong"`))
+		code := "NG-PHONE-001"
+		if len(rest) == 1 {
+			code = strings.ToUpper(intake.Clean(rest[0]))
+		}
+		return stop(errs, fmt.Errorf("first get an invented example to change: harmattan wrong %s --start > example.json\n%s", code, wrongNext(code)))
 	}
 	now := time.Now()
 	if *asOf != "" {
@@ -140,6 +148,7 @@ Then: harmattan wrong NG-PHONE-001 --example example.json --expect accept --beca
 		if enc.Encode(doc) != nil {
 			return unable
 		}
+		fmt.Fprintln(errs, "This is an invented example. Save it as example.json and change it until it shows the problem.\n"+wrongNext(strings.ToUpper(intake.Clean(rest[0]))))
 		return passed
 	}
 	f, err := os.Open(*file)
@@ -158,7 +167,11 @@ Then: harmattan wrong NG-PHONE-001 --example example.json --expect accept --beca
 	if !r.Spoke && rules.Answer(*expect) == r.Got {
 		fmt.Fprintln(errs, "This rule did not speak, and the answer is the one you expected. Check that the example shows the problem.")
 	}
-	fmt.Fprintln(errs, "Read this before you share it. Nothing was sent.")
+	where := "Then paste it into this GitHub form: " + r.Form
+	if r.Form == "" {
+		where = "Then send it to whoever gave you this rule pack. Harmattan did not write this rule."
+	}
+	fmt.Fprintln(errs, "Nothing was sent. Read the report first, because anyone can see it once you post it.\n"+where)
 	if *saveAs == "" {
 		fmt.Fprint(out, r.Text)
 		return passed

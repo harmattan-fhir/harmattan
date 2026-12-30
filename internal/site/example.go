@@ -99,7 +99,7 @@ func spoken(n []int) string {
 
 var names = map[rules.Answer][2]string{
 	rules.Accept: {"Accept", "Usable. Nothing to do."}, rules.Flag: {"Accept with a flag", "Usable now. Follow it up later."},
-	rules.Reject: {"Reject", "Fix this before using the record."}, rules.NotChecked: {"Not fully checked", "Not a pass. We could not tell."},
+	rules.Reject: {"Reject", "Fix this before using the record."}, rules.NotChecked: {"Not fully checked", "Not a pass. Follow the fix, then check again."},
 }
 
 var shapes = map[rules.Answer]template.HTML{

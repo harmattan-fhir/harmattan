@@ -131,11 +131,16 @@ func TestCareFollowsItsPatient(t *testing.T) {
 		return p
 	}
 	people := map[string]obj{
-		"no name":      change(func(p obj) { delete(p, "name") }),
-		"no ID":        change(func(p obj) { delete(p, "identifier") }),
-		"one name":     change(func(p obj) { p["name"] = []any{obj{"family": "Invented"}} }),
-		"no guide":     change(func(p obj) { delete(p, "name"); delete(p["meta"].(obj), "profile") }),
-		"at a clinic":  change(func(p obj) { delete(p, "name"); p["managingOrganization"] = obj{"reference": "Organization/x"} }),
+		"no name":     change(func(p obj) { delete(p, "name") }),
+		"no ID":       change(func(p obj) { delete(p, "identifier") }),
+		"one name":    change(func(p obj) { p["name"] = []any{obj{"family": "Invented"}} }),
+		"no guide":    change(func(p obj) { delete(p, "name"); delete(p["meta"].(obj), "profile") }),
+		"at a clinic": change(func(p obj) { delete(p, "name"); p["managingOrganization"] = obj{"reference": "Organization/x"} }),
+		"one clinic, named two ways": change(func(p obj) {
+			delete(p, "name")
+			p["managingOrganization"] = obj{"reference": "Organization/o"}
+			p["generalPractitioner"] = []any{obj{"reference": "https://clinic.example.org/Organization/o"}}
+		}),
 		"named doctor": change(func(p obj) { delete(p, "name"); p["generalPractitioner"] = []any{obj{"display": "Invented Doctor"}} }),
 	}
 	alert := coreFlag()

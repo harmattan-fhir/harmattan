@@ -319,9 +319,14 @@ func (e *Engine) lacks(ctx context.Context, all []rules.Record, doc intake.Doc, 
 	if len(to) > 20 {
 		return "Patient" // no ordinary patient has so many, and each costs a search
 	}
+	added := map[int]bool{at: true} // two links may name one record in two ways
 	for _, ref := range to {
 		for _, i := range doc.Entries {
-			if i != at && answers(all[i], ref) {
+			if added[i] && answers(all[i], ref) {
+				break
+			}
+			if answers(all[i], ref) {
+				added[i] = true
 				entries = append(entries, entry(all[i].URL, all[i].Data))
 				break
 			}

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
@@ -37,7 +38,7 @@ const onlyTest = "It writes invented patients, reads them back and removes them.
 
 var commands = []command{
 	{name: "try", group: "Start here", does: "See the built-in Nigerian cases at work", examples: []string{"harmattan try"}},
-	{name: "demo", group: "Start here", does: "Open a demo clinic that uses Harmattan", more: "A pretend clinic system beside the checker. Every patient is invented, and nothing leaves this computer.",
+	{name: "demo", group: "Start here", does: "Open a demo clinic that uses Harmattan", more: "A pretend clinic system beside the checker. Every patient is invented, and nothing leaves this computer unless you use --in-front-of.",
 		options:  [][2]string{{"port number", "Use another port; 4880 unless you say"}, {"check", "Play everything once, without the page, and say how it went"}, {"json", "With --check, print the results as JSON"}, {"in-front-of address", "Send the clinic's records on to a test system of yours"}, {"test-system", "Confirm that it is a test system"}, {"in-container", "Used by the container image"}},
 		examples: []string{"harmattan demo", "harmattan demo --check", "harmattan demo --in-front-of http://localhost:8080/fhir --test-system"}},
 	{name: "check", use: "<file or folder>...", group: "Start here", does: "Check your own test records", more: "Reads FHIR in .json, .ndjson and .xml files, and registers in .csv and .xlsx files. Use invented patients only. No record is saved or sent.",
@@ -66,7 +67,7 @@ var commands = []command{
 
 	{name: "explain", use: "<rule>", group: "Rules", does: "Learn one rule and how to fix what it finds", examples: []string{"harmattan explain NG-PLACE-002"}},
 	{name: "rules", group: "Rules", does: "List every rule, or see what changed", options: [][2]string{{"json", "Print the rules in use, to save"}, {"compare file", "Show what changed since a saved list"}}, examples: []string{"harmattan rules", "harmattan rules --json > before.json", "harmattan rules --compare before.json"}},
-	{name: "wrong", use: "<rule>", group: "Rules", does: "Write up a rule that looks wrong", more: "Nothing is sent. Read what it writes, then send it yourself.",
+	{name: "wrong", use: "<rule>", group: "Rules", does: "Disagree with a rule, and write a report", more: "Nothing is sent. Read what it writes, then post it with the GitHub link it gives you.",
 		options:  [][2]string{{"start", "Print an invented example to change"}, {"example file", "The example that shows the problem"}, {"expect answer", "The answer you expected: accept, flag or reject"}, {"because text", "Why the rule is wrong"}, {"save file", "Save it instead of printing it"}, {"as-of date", "Check as if today were that day"}},
 		examples: []string{"harmattan wrong NG-PHONE-001 --start > example.json", `harmattan wrong NG-PHONE-001 --example example.json --expect accept --because "why"`}},
 
@@ -128,7 +129,10 @@ func firstPage(out io.Writer, s report.Style) {
 Accept means a record passed the FHIR standard and the Nigerian rules.
 Exit codes: 0 nothing to fix, 1 something to fix, 2 could not check.
 Records are never saved. Use invented patients only.
-`, s.Bold("Examples"))
+
+Something wrong? Run harmattan doctor, or tell us:
+%s
+`, s.Bold("Examples"), issues.All(issues.Project))
 }
 
 func (c command) page(out io.Writer, s report.Style) {

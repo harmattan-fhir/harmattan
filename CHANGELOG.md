@@ -9,15 +9,22 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ## Unreleased
 
-### Fixed
+### Rules
 - Care for a patient with no name, one name or no ID is as usable as the patient's own record. A blood test, prescription or claim that named Nigeria Core was rejected for such a patient, and so was a vaccine dose when the patient's record named their clinic.
+- A vaccine row that says one dose in the name and another beside it, such as OPV 1 and dose 2, is no longer read as the first. It is rejected until the row says which was given.
+
+### Fixed
+- Two registers checked together no longer share patients. A child in one could be judged by the birth date of a child in the other.
 - When a link is rejected because the patient doesn't meet a guide, the answer names the part of the patient to look at.
 - Removing Harmattan also removes the copy an update kept and the usage counts.
 - Every page starts in light colours. The button at the top changes to dark, or to the same as your device, and other open pages follow.
 - An answer in the checker fades as soon as the record changes, until you check again. **Tidy up** checks the record again, and keeps every digit and repeated field.
 - The practice exchange keeps the fault you choose until you switch it off, and has a traffic log whose lines open to show what happened. A new request no longer loses your click.
 - The practice exchange's log names medicines, claims, referrals and other common records, and shows which were flagged.
+- Excel files with one cell twice are refused, and FHIR XML with an attribute FHIR does not have is refused instead of read without it.
 - **Tidy up** leaves broken JSON as it was. It could close a gap inside a number and so change it.
+- **Disagree with this answer?**, under each answer in the checker, writes a report and leads to the GitHub form to post it on. `harmattan wrong` prints the same link.
+- Links for reporting something open the right GitHub form, and error messages say what to do next.
 - Removing Harmattan leaves another program of the same name alone.
 - The checker page no longer scrolls past its end, and tables in the documentation no longer push a phone's screen sideways.
 

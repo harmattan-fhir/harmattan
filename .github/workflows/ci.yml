@@ -122,7 +122,12 @@ jobs:
           $env:HARMATTAN_COUNTS = '' # so there is a count to remove
           & $to\harmattan.exe check docs\research\reality-check\cases\p00-ordinary-child.json
           if ($LASTEXITCODE) { exit 1 }
-          Copy-Item $to\harmattan.exe $to\harmattan.previous.exe
+          # A program of someone else's with that name is never removed.
+          Copy-Item $env:SystemRoot\System32\where.exe $to\harmattan.previous.exe
+          $refused = $false
+          try { .\deploy\install.ps1 -Uninstall -To $to } catch { $refused = $true }
+          if (-not $refused -or -not (Test-Path $to\harmattan.exe) -or -not (Test-Path $to\harmattan.previous.exe)) { exit 1 }
+          Copy-Item $to\harmattan.exe $to\harmattan.previous.exe -Force
           .\deploy\install.ps1 -Uninstall -To $to
           if ((Test-Path $to) -or (Test-Path $env:APPDATA\harmattan)) { exit 1 }
 

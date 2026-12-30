@@ -371,6 +371,7 @@ Send: WrongRule as application/json
 
 | Field | Kind | There | What it is |
 |---|---|---|---|
+| `form` | string | sometimes | The GitHub form to post it on. Left out when a rule pack set the rule, because its publisher should hear instead. |
 | `got` | Answer | always |  |
 | `spoke` | boolean | always | Whether the rule spoke about the example. |
 | `text` | string | always | Markdown. |

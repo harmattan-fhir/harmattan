@@ -9,7 +9,6 @@ import (
 	"html/template"
 	"io/fs"
 	"net/http"
-	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -20,6 +19,7 @@ import (
 	"github.com/harmattan-fhir/harmattan/docs"
 	"github.com/harmattan-fhir/harmattan/internal/changes"
 	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
 	"github.com/harmattan-fhir/harmattan/internal/plans"
@@ -288,12 +288,15 @@ func (s *Site) write(out Files, i int, p *page) error {
 	}
 	out["docs/"+p.Slug+".md"] = []byte(plain)
 	var body bytes.Buffer
-	v := map[string]any{"P": p, "Body": template.HTML(p.Body), "Nav": s.contents(p), "Up": p.up(), "Live": s.Live, "File": path.Base(p.Slug) + ".md", "Rule": strings.HasPrefix(p.Slug, "rules/"), "Edit": "", "Report": ""}
+	v := map[string]any{"P": p, "Body": template.HTML(p.Body), "Nav": s.contents(p), "Up": p.up(), "Live": s.Live, "File": path.Base(p.Slug) + ".md", "Rule": strings.HasPrefix(p.Slug, "rules/"), "Edit": "", "Report": "", "Disagree": ""}
 	if s.Source != "" {
 		if p.From != "" {
 			v["Edit"] = s.Source + "/edit/main/" + p.From
 		}
-		v["Report"] = s.Source + "/issues/new?title=" + url.QueryEscape("Documentation: "+p.Title)
+		v["Report"] = issues.Page(s.Source, p.Title)
+		if code, ok := strings.CutPrefix(p.Slug, "rules/"); ok {
+			v["Disagree"] = issues.Rule(s.Source, strings.ToUpper(code))
+		}
 	}
 	if !strings.HasPrefix(p.Slug, "rules/") {
 		main := slices.DeleteFunc(slices.Clone(s.pages), func(x *page) bool { return strings.HasPrefix(x.Slug, "rules/") })
@@ -368,7 +371,7 @@ func (s *Site) foot(root string) []look.Group {
 		trust = append(trust, look.Link{Text: "For agents: llms.txt", Href: root + "llms.txt"})
 	}
 	if s.Source != "" {
-		project = append(project, look.Link{Text: "Source code", Href: s.Source})
+		project = append(project, look.Link{Text: "Source code", Href: s.Source}, look.Link{Text: "Report a problem", Href: issues.All(s.Source)})
 	}
 	return []look.Group{
 		{Title: "Product", Links: []look.Link{{Text: "Quick start", Href: d + "start"}, {Text: "CI pipelines", Href: d + "put-to-work"}, {Text: "Practice server", Href: d + "practice-server"}, {Text: "Clinic simulator", Href: d + "clinic-simulator"}, {Text: "AI agents", Href: d + "agents"}}},

@@ -1277,6 +1277,10 @@
      },
      "got": {
       "$ref": "#/components/schemas/Answer"
+     },
+     "form": {
+      "type": "string",
+      "description": "The GitHub form to post it on. Left out when a rule pack set the rule, because its publisher should hear instead."
      }
     }
    },

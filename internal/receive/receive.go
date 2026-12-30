@@ -115,11 +115,11 @@ func (s *Server) Fault() string {
 	return ""
 }
 
-// Held is how many records the exchange has.
-func (s *Server) Held() int {
+// Held is how many records one sender has at the exchange.
+func (s *Server) Held(from string) int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.store.count()
+	return s.store.count(from)
 }
 
 // Page serves the pages and their calls, without the guard. In the demo it takes records too.
@@ -251,7 +251,7 @@ func (s *Server) controls() any {
 	c["rules"] = about
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	c["records"], c["notes"], c["inFrontOf"] = s.store.count(), slices.Clone(s.notes), ""
+	c["records"], c["notes"], c["inFrontOf"] = s.store.count(""), slices.Clone(s.notes), ""
 	if s.notes == nil {
 		c["notes"] = []Note{}
 	}

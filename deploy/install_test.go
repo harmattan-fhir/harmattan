@@ -213,7 +213,7 @@ func TestUninstall(t *testing.T) {
 	mine := []string{".local/bin/harmattan.previous", ".config/harmattan/counts.json", "Library/Application Support/harmattan/counts.json"}
 	for _, f := range append(mine, ".config/other/keep.json") {
 		p := filepath.Join(m.home, f)
-		if os.MkdirAll(filepath.Dir(p), 0o755) != nil || os.WriteFile(p, nil, 0o600) != nil {
+		if os.MkdirAll(filepath.Dir(p), 0o755) != nil || os.WriteFile(p, []byte("#!/bin/sh\necho 'harmattan 1.2.2, rules x'\n"), 0o755) != nil {
 			t.Fatal("cannot write " + p)
 		}
 	}
@@ -260,6 +260,13 @@ func TestUninstallTakesOnlyWhatIsOurs(t *testing.T) {
 	}
 	if err := os.Remove(filepath.Join(at, "harmattan")); err != nil {
 		t.Fatal(err)
+	}
+	write("harmattan.previous", "other 1.0")
+	if out, err := m.run("--uninstall"); err == nil || !strings.Contains(out, "is not Harmattan") {
+		t.Error(err, out)
+	}
+	if _, err := os.Stat(filepath.Join(at, "harmattan.previous")); err != nil {
+		t.Error("it removed another program's file")
 	}
 	write("harmattan.previous", "harmattan 1.0.0, rules x")
 	if out, err := m.run("--uninstall"); err != nil {

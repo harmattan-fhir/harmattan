@@ -1,4 +1,4 @@
-name: A rule looks wrong
+name: Disagree with an answer
 description: Harmattan refused or flagged a record it should not have, or accepted a wrong one.
 labels: [rule]
 body:
@@ -6,19 +6,17 @@ body:
     id: rule
     attributes:
       label: Which rule?
+      description: The code beside the answer. If a wrong record was accepted, write "none".
       placeholder: NG-PLACE-002
     validations:
       required: true
   - type: textarea
     id: report
     attributes:
-      label: What `harmattan wrong` wrote
-      description: Run `harmattan wrong <rule> --start` for an invented example to change.
-      render: markdown
-  - type: textarea
-    id: why
-    attributes:
-      label: Why is it wrong?
+      label: Your report
+      description: |
+        Paste the report Harmattan wrote for you. To get one, open "Disagree with this answer?" under an answer in the checker, or run `harmattan wrong <rule> --start`.
+        No report? Say what the answer was, what you think it should be, and why. This is public, so leave out real names, numbers and places.
     validations:
       required: true
   - type: checkboxes

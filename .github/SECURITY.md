@@ -1,7 +1,7 @@
 # Security policy
 
 ## Report a problem privately
-Use **Report a vulnerability** in this repository's Security tab. Please don't open a public issue.
+[Report it privately on GitHub](https://github.com/harmattan-fhir/harmattan/security/advisories/new). Please don't open a public issue.
 
 Report these the same way:
 - a way to read, change or leak a record

@@ -15,8 +15,8 @@ harmattan improve show
 ```
 This prints everything it holds. `improve clear` removes it, `improve off` stops it, and so does setting `HARMATTAN_COUNTS=off`.
 
-## When a rule looks wrong
-`harmattan wrong` writes a short report with the rule, the version and an invented example. You read it and share it yourself. It refuses an example that looks like a real person. See [the command](commands.md#wrong).
+## When you disagree with an answer
+Harmattan writes a short report with the rule, the version and an invented example. You read it and post it yourself. See [how to write one](answers.md#if-you-disagree).
 
 ## What we don't do
 We don't train AI models on your records, and rules never change by themselves. A person proposes each change, with a source and an example that shows it.

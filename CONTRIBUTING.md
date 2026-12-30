@@ -25,9 +25,9 @@ Without Go, use Docker: `docker build -t harmattan:dev .`, then `docker run --rm
 ## Ways to help
 | You are | You can |
 |---|---|
-| A clinician or records officer | Tell us what happens in your clinic, or review a rule in your field |
+| A clinician or records officer | [Tell us what happens in your clinic](https://github.com/harmattan-fhir/harmattan/issues/new?template=1-situation.yml), or review a rule in your field |
 | A developer | Fix a bug, add a rule, or test Harmattan with your system |
-| A student | Try the [exercises](docs/exercises/README.md) and tell us where you got stuck |
+| A student | Try the [exercises](docs/exercises/README.md) and [tell us where you got stuck](https://github.com/harmattan-fhir/harmattan/issues/new?template=6-page.yml) |
 | A writer or designer | Make a page or a message clearer |
 | A programme or state team | Write a [rule pack](docs/rule-packs.md) |
 
@@ -173,7 +173,7 @@ A person always decides. If you hear nothing for a week, leave a comment on the 
 - Add the example rule above.
 - Find the official document behind a rule whose source has no link, such as `NG-ID-001`.
 - Add an edge case to `TestEdges` for a rule that has none.
-- Open a `--sarif` report in your code editor and tell us what is hard to read.
+- Open a `--sarif` report in your code editor and [tell us what is hard to read](https://github.com/harmattan-fhir/harmattan/issues/new?template=4-idea.yml).
 
 ## Say what changed
 Add a line under `## Unreleased` in `CHANGELOG.md`, in the same pull request, when people will notice the change. Use Added, Changed, Removed, Fixed or Security, and **Rules** for anything that can change an answer. Write for the person who updates, not for us.
@@ -189,4 +189,4 @@ For maintainers. Versions follow the rules at the top of `CHANGELOG.md`.
 `standards.yml` looks at Nigeria's guides every Monday and opens an issue when one changes. Read the change, then write its new commit in `packs/ng/seen.txt`. Dependabot does the same for libraries.
 
 ## Security problems and real patient data
-Don't open a public issue for a security problem, or if you find real patient data in the project. Report it privately from the repository's Security tab.
+Don't open a public issue for a security problem, or if you find real patient data in the project. [Report it privately](https://github.com/harmattan-fhir/harmattan/security/advisories/new).

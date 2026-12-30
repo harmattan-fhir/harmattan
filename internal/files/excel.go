@@ -3,8 +3,10 @@ package files
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"encoding/xml"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"path"
@@ -26,6 +28,7 @@ type workbook struct {
 	parts map[string]*zip.File
 	room  int64
 	cells int
+	text  int // characters in every cell read so far, blank ones too
 	words []string
 	dates []bool // for each cell style, whether its numbers are days
 	zeros []int  // and how many digits it always shows, as 007 does
@@ -63,7 +66,7 @@ func fromExcel(raw []byte) (File, error) {
 			more = true
 			continue
 		}
-		f, err := register(rows)
+		f, err := register(rows, sha256.Sum256(raw))
 		if errors.Is(err, ErrOther) {
 			none, more = err, true
 			continue
@@ -237,6 +240,7 @@ func (w *workbook) styles() error {
 func (w *workbook) rows(sheet string) (out []row, err error) {
 	var now row
 	var value strings.Builder
+	var used []bool // the columns this row has filled
 	kind, style, col, inside, sound, sum, said := "", 0, 0, false, false, false, false
 	err = w.each(sheet, func(t xml.Token) error {
 		switch t := t.(type) {
@@ -247,7 +251,7 @@ func (w *workbook) rows(sheet string) (out []row, err error) {
 				if n, err := strconv.Atoi(attr(t, "r")); err == nil && n > 0 {
 					line = n
 				}
-				now, col = row{line: line}, 0
+				now, col, used = row{line: line}, 0, used[:0]
 			case "c":
 				kind, style = attr(t, "t"), 0
 				if n, err := strconv.Atoi(attr(t, "s")); err == nil {
@@ -277,6 +281,22 @@ func (w *workbook) rows(sheet string) (out []row, err error) {
 				sound = false
 			case "c":
 				s, ok := w.show(kind, style, value.String())
+				// One long text can stand in many cells, so its length counts each time, before anything reads it through.
+				if tooLong(s) {
+					return longCell(now.line)
+				}
+				if w.text += len(s); w.text > maxText {
+					return errText
+				}
+				if col < maxColumns {
+					for len(used) <= col {
+						used = append(used, false)
+					}
+					if used[col] {
+						return fmt.Errorf("damaged: row %d holds one cell twice; open it in Excel and save it again", now.line)
+					}
+					used[col] = true
+				}
 				why := ""
 				if sum && s == "" && !(said && kind == "str") { // an answer that is empty text is a real one
 					why = "missing the answer to a formula in cell %s; open it in Excel, save it again and use the new file"
@@ -345,12 +365,12 @@ func (w *workbook) number(style int, v string) string {
 	switch {
 	case err != nil:
 		return v
-	case style >= 0 && style < len(w.dates) && w.dates[style] && n >= 1 && n < 3_000_000:
+	case style >= 0 && style < len(w.dates) && w.dates[style] && (n >= 1 || n >= 0 && w.first.Year() == 1904) && n < 3_000_000:
 		if w.first.Year() == 1899 && n < 60 {
 			n++ // Excel counts a 29 February 1900 that never was
 		}
 		day, part := math.Modf(n)
-		at := w.first.AddDate(0, 0, int(day)).Add(time.Duration(math.Round(part*86400)) * time.Second)
+		at := w.first.AddDate(0, 0, int(day)).Add(time.Duration(min(math.Round(part*86400), 86399)) * time.Second) // rounding never reaches the next day
 		if at.Hour()+at.Minute()+at.Second() == 0 {
 			return at.Format(time.DateOnly)
 		}

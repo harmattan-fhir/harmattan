@@ -5,7 +5,7 @@ Harmattan reads records in the files people really keep them in.
 | File | What Harmattan does |
 |---|---|
 | FHIR JSON (`.json`, `.ndjson`) | Checks it as it is |
-| FHIR XML (`.xml`) | Reads the same record in FHIR's other main format, then checks it. Problems point to the line in your XML |
+| FHIR XML (`.xml`) | Reads the same record in FHIR's other main format, then checks it. In a terminal, problems point to the line in your XML. The checker shows the JSON it made, and points to the line there |
 | CSV and Excel (`.csv`, `.tsv`, `.xlsx`) | Reads a patient or vaccine register, makes a FHIR record from each person's rows, then checks them. Problems point to the row |
 
 In the checker, choose **Open a file**, drop a file on the page, or paste rows straight from Excel. In a terminal:
@@ -53,4 +53,4 @@ Two limits in XML: Harmattan doesn't check the order of the elements, and it ref
 
 A register can have 200,000 people, and a cell 32,767 characters, as in Excel.
 
-Files are read on your own computer, up to 20 MB each. Use invented patients only.
+Files are read on your own computer, up to 20 MB each. FHIR takes more room than a register, so the checker may ask you to split a large one; `harmattan check` reads it whole. Use invented patients only.

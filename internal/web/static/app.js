@@ -3,33 +3,47 @@ const AREA = { patients: "Patients", vaccines: "Vaccines", medicines: "Medicines
 let said = "", told = "", rows = [], latest = 0, cases = [], now = null, kept = { text: "", told: "", rows: [] };
 let seen = null; // the text the answer on screen is about, with its marked lines and its note
 
-// wrong lets a person write up a rule that looks wrong. Nothing is sent: they copy it and share it themself.
+// wrong lets a person say an answer should have been another one. It writes a report and says where to post it. Nothing is sent.
 const wrong = (asOf) => (c) => {
-  const d = el("details", null, "wrong"), id = `w-${c.code}`;
-  const expect = el("select"), because = el("textarea", null, "short"), out = el("div"), says = el("label", "What should the answer be?"), why = el("label", "Why? Leave out real names, numbers and places.");
-  for (const v of ["accept", "flag", "reject"]) { const o = el("option", NAME[v]); o.value = v; expect.append(o); }
-  expect.id = says.htmlFor = `${id}-e`; because.id = why.htmlFor = `${id}-b`;
+  const d = el("details", null, "wrong"), id = `w-${c.code}`, from = seen; // the answer this is about, even after another check
+  const expect = el("select"), because = el("textarea", null, "short"), out = el("div"), says = el("label", "What do you think the answer should be?"), why = el("label", "Why?");
+  const about = el("p", "This is public, so leave out real names, numbers and places.", "soft");
+  expect.append(new Option("Choose an answer", ""));
+  for (const v of ["accept", "flag", "reject"]) if (v !== c.answer) expect.append(new Option(NAME[v], v));
+  expect.id = says.htmlFor = `${id}-e`; because.id = why.htmlFor = `${id}-b`; about.id = `${id}-a`;
+  because.setAttribute("aria-describedby", about.id);
   out.setAttribute("aria-live", "polite");
-  const go = button("Write it up", "quiet", async () => {
-    let example;
-    try { example = JSON.parse($("record").value); } catch { out.replaceChildren(el("p", "This needs one record or one bundle in the record box.")); return; }
+  const stop = (say, at) => { out.replaceChildren(el("p", say, "said")); at.focus(); };
+  const go = button("Write my report", "main", async () => {
+    if (!expect.value) return stop("Choose the answer you think is right.", expect);
+    if (!because.value.trim()) return stop("Say why, in a sentence or two.", because);
+    let example, swapped = false;
+    try { if (!from.r.invented) throw new Error(); example = JSON.parse(from.text); } catch { swapped = true; } // only one invented record or bundle may go in a report
     try {
-      const body = await ask("api/wrong-rule" + (asOf ? "?asOf=" + asOf : ""), { code: c.code, expect: expect.value, because: because.value, example });
-      const text = el("textarea"); text.readOnly = true; text.value = body.text; text.setAttribute("aria-label", "Your write-up");
-      const b = button("Copy", "main", () => { text.select(); copy(b, text.value); });
-      out.replaceChildren(el("p", "Read this before you share it. Nothing was sent."), text, b);
-    } catch (e) { out.replaceChildren(el("p", problem(e))); }
+      if (swapped) example = await ask(`api/rules/${c.code}/example`);
+      const body = await ask("api/wrong-rule" + (asOf && !swapped ? "?asOf=" + asOf : ""), { code: c.code, expect: expect.value, because: because.value, example });
+      const text = el("textarea"), steps = el("ol"), step = (...of) => { const li = el("li"); li.append(...of); steps.append(li); };
+      text.readOnly = true; text.value = body.text; text.setAttribute("aria-label", "Your report");
+      const b = button("Copy my report", "main", () => { copy(b, text.value, text); });
+      step(el("p", "Read it. Everything in it will be public."), text);
+      step(b);
+      if (body.form) {
+        const a = el("a", "Open the GitHub form", "quiet"); a.href = body.form; a.target = "_blank"; a.rel = "noopener"; a.append(el("span", " (opens a new tab)", "sr"));
+        step(a, el("p", "Paste your report there and submit it. You need a free GitHub account.", "soft"));
+      } else step(el("p", `Send it to whoever gave you the ${c.from} rules. Harmattan did not write this one.`));
+      out.replaceChildren(el("h4", "Your report is ready. Nothing has been sent."), ...(swapped ? [el("p", "It uses an example from Harmattan, not your own data.", "soft")] : []), steps);
+    } catch (e) { stop(problem(e), because); }
   });
-  d.append(el("summary", "This rule looks wrong"), says, expect, why, because, go, out);
+  d.append(el("summary", "Disagree with this answer?"), el("p", c.from ? "Write a short report for the people who set this rule." : "Write a short report for the people who look after this rule. You post it on GitHub yourself."), says, expect, why, about, because, go, out);
   return d;
 };
 
 // turn has another kind of file read into FHIR JSON, on this computer, and shows it. told is what to know about it, and rows is where each record came from.
-async function turn(file, mine) {
+async function turn(file, still) {
   const res = await fetch("api/read", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
   const body = await res.json();
   if (!res.ok) throw new Error(body.error);
-  if (mine === latest) { $("record").value = body.record; hits = new Map(); lines(); told = body.note; rows = body.rows; }
+  if (still()) { $("record").value = body.record; hits = new Map(); lines(); told = body.note; rows = body.rows; }
 }
 
 async function check(asOf) {
@@ -38,8 +52,11 @@ async function check(asOf) {
   b.setAttribute("aria-busy", "true");
   try {
     if (/^\s*[^\s{[]/.test($("record").value)) { // pasted XML, or rows from a register
-      await turn(new Blob([$("record").value]), mine);
-      if (mine === latest) { asOf = ""; own(); }
+      const was = $("record").value, still = () => mine === latest && $("record").value === was;
+      let read = false;
+      await turn(new Blob([was]), () => (read = still()));
+      if (!read) return; // changed meanwhile, and the newer text is not lost
+      asOf = ""; own();
     }
     if (mine !== latest) return;
     const text = $("record").value, r = await ask("api/check" + (asOf ? "?asOf=" + asOf : ""), text);
@@ -69,6 +86,7 @@ const MOST = 200;
 
 // draw shows the answer: a grade for every record, then what was found. at picks one record, or -1 for all of them.
 function draw(at) {
+  if (!seen) return; // its record is being replaced
   const { r, asOf } = seen, many = r.results.length > 1, now = at < 0 ? r : one(r, at), out = [];
   const each = (c) => { const both = document.createDocumentFragment(); both.append(more(c, "docs/", true), wrong(asOf)(c)); return both; };
   if (told) out.push(el("p", told, "note"));
@@ -101,8 +119,8 @@ function draw(at) {
 function blank() {
   seen = null; told = ""; rows = []; hits = new Map(); lines(); $("old").hidden = true; $("out").classList.remove("stale"); $("copyout").hidden = true; $("note").textContent = "";
   const list = el("ul", null, "means");
-  for (const k of ["accept", "flag", "reject"]) { const li = el("li"), w = el("span"); w.append(el("strong", NAME[k]), MEANS[k]); li.append(shape(k), w); list.append(li); }
-  $("out").replaceChildren(el("p", "Each record gets one of three answers, with the reason and the fix."), list);
+  for (const k of ["accept", "flag", "reject", "not_checked"]) { const li = el("li"), w = el("span"); w.append(el("strong", NAME[k]), MEANS[k]); li.append(shape(k), w); list.append(li); }
+  $("out").replaceChildren(el("p", "Each record gets one of four answers, with the reason and what to do next."), list);
 }
 
 // The record is coloured behind the text box, line by line. A very large record stays plain, so typing never waits.
@@ -148,8 +166,8 @@ function fresh(show) {
 
 // tidy lays JSON out again, one field to a line. It moves white space only: a number keeps its digits, and a field written twice stays, so the check still finds it.
 function tidy(text) {
-  const parts = /"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s"{}[\],:]+/g;
-  if (/\S/.test(text.replace(parts, ""))) throw new Error("a quote mark is not closed");
+  const parts = /"(?:[^"\\]|\\.)*"|[{}[\],:]|[^ \t\r\n"{}[\],:]+/g; // only the four blanks JSON has may move
+  if (/[^ \t\r\n]/.test(text.replace(parts, ""))) throw new Error("a quote mark is not closed");
   let out = "", deep = 0, open = false, word = false;
   const line = () => "\n" + "  ".repeat(deep);
   for (const [t] of text.matchAll(parts)) {
@@ -184,13 +202,16 @@ function mark(s) {
   $("case").value = s ? s.code : "";
 }
 
+// unsay fades an answer about a record that is being replaced, and keeps it from being copied.
+function unsay() { seen = null; $("old").hidden = true; $("copyout").hidden = true; $("out").classList.add("stale"); }
+
 // own makes what is on screen the person's own data. The address then names no example.
 function own() { mark(null); history.replaceState(null, "", location.pathname); }
 
 // pick shows an example. The person's own data waits until they come back to it.
 function pick(s, keep) {
   if (!now) kept = { text: $("record").value, told, rows };
-  mark(s); told = ""; rows = []; seen = null;
+  mark(s); told = ""; rows = []; unsay();
   $("record").value = JSON.stringify(s.record, null, 2); $("record").scrollTop = $("record").scrollLeft = 0; hits = new Map(); lines();
   if (!keep) history.replaceState(null, "", "?case=" + s.code); // the address names the case, never a record
   check(s.asOf);
@@ -212,7 +233,7 @@ $("sample").onclick = () => read(new File(["Card No,Surname,First name,Date of b
 $("again").onclick = () => { $("check").click(); $("check").focus(); };
 $("record").onscroll = follow;
 $("record").onkeydown = (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("check").click(); } };
-$("copy").onclick = () => copy($("copy"), $("record").value);
+$("copy").onclick = () => copy($("copy"), $("record").value, $("record"));
 $("copyout").onclick = () => copy($("copyout"), said);
 $("tidy").onclick = () => {
   const was = $("record").value, on = seen && was === seen.text;
@@ -225,10 +246,15 @@ $("tidy").onclick = () => {
 $("open").onclick = () => $("file").click();
 async function read(f) {
   if (f.size > 20 * 1024 * 1024) { $("note").textContent = "That file is over 20 MB. Split it into smaller files."; return; }
-  own(); told = ""; rows = []; seen = null;
+  own(); told = ""; rows = []; unsay();
+  const mine = ++latest, was = $("record").value, still = () => mine === latest && $("record").value === was;
+  $("check").setAttribute("aria-busy", "true"); $("note").textContent = "Reading the file.";
+  const over = () => { if (mine === latest) { $("check").removeAttribute("aria-busy"); $("note").textContent = "The file was not opened, because the record changed. Open it again."; } };
   try {
-    if (/\.(nd)?json$/i.test(f.name)) { $("record").value = await f.text(); hits = new Map(); lines(); } else await turn(f, ++latest);
-  } catch (e) { latest++; $("check").removeAttribute("aria-busy"); $("record").value = ""; fail(e); return; }
+    let read = false;
+    if (/\.(nd)?json$/i.test(f.name)) { const text = await f.text(); if ((read = still())) { $("record").value = text; hits = new Map(); lines(); } } else await turn(f, () => (read = still()));
+    if (!read) { over(); return; }
+  } catch (e) { if (!still()) { over(); return; } latest++; $("check").removeAttribute("aria-busy"); $("record").value = ""; fail(e); return; }
   check("");
 }
 $("file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) read(f); };

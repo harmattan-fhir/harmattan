@@ -52,11 +52,11 @@ Turn on **Sign-in** and the exchange answers 401 until a request carries a token
 
 ## Use it in your own work
 - **Research:** `harmattan demo --check --json` prints the results with the version and the rules they came from, so others can repeat them. To cite Harmattan, use [`CITATION.cff`](https://github.com/harmattan-fhir/harmattan/blob/main/CITATION.cff).
-- **Your own app:** [`internal/clinic`](https://github.com/harmattan-fhir/harmattan/tree/main/internal/clinic) is a short example of calling Harmattan and an exchange over HTTP, keeping a visit when either is down, and never sending it twice.
+- **Your own app:** [`internal/clinic`](https://github.com/harmattan-fhir/harmattan/tree/main/internal/clinic) is a short example of calling Harmattan and an exchange over HTTP, keeping a visit when either is down, and sending it again in a way that keeps one copy.
 - **A new scenario:** add one entry to `scenarios.go` there. It then appears on the page and in the run.
 
 ## What it does to your computer
-- It answers on your own computer only, and sends nothing to the internet.
+- It answers on your own computer only, and sends nothing to the internet. With `--in-front-of`, it sends the clinic's invented records to the test system you name, wherever that is.
 - It starts when you first open it, keeps everything in memory, and forgets it all when you press Ctrl+C.
 - A [team page](shared.md) never has it, so invented records stay away from real work.
 

@@ -207,9 +207,11 @@ uninstall() {
     say "Harmattan is not installed in $to"
     return 0
   fi
-  if [ -e "$to/harmattan" ] && ! ours "$to/harmattan"; then
-    stop "$to/harmattan is not Harmattan, or no longer runs, so nothing was removed. If it is yours to remove, delete it by hand"
-  fi
+  for f in "$to/harmattan" "$to/harmattan.previous"; do
+    if [ -e "$f" ] && ! ours "$f"; then
+      stop "$f is not Harmattan, or no longer runs, so nothing was removed. If it is yours to remove, delete it by hand"
+    fi
+  done
   rm -f "$to/harmattan" "$to/harmattan.previous" # the second is the copy an update keeps
   for d in "${XDG_CONFIG_HOME:-$HOME/.config}/harmattan" "$HOME/Library/Application Support/harmattan"; do
     rm -f "$d/counts.json"

@@ -174,7 +174,7 @@ func (c *Clinic) add(j *Job, record any) error {
 // save writes the records of one visit, with the mistakes switched on for everyone and those of this visit.
 func (c *Clinic) save(title, kind string, f Form, s scenario) error {
 	if kinds[kind] == nil {
-		return errBad("No such kind of work")
+		return errBad("There is no such kind of visit. Pick one from the list")
 	}
 	b := maker{}
 	c.mu.Lock()
@@ -262,7 +262,7 @@ func (c *Clinic) play(code string, seed *uint64) error {
 		}
 		return c.save(title, s.kind, f, s)
 	}
-	return errBad("No such scenario")
+	return errBad("There is no such scenario. Pick one from the list")
 }
 
 func (c *Clinic) situation(code string) error {
@@ -271,7 +271,7 @@ func (c *Clinic) situation(code string) error {
 			return c.add(&Job{Title: s.Title, Kind: "situation", expect: &Expect{State: "checked", Answer: s.Expect}}, json.RawMessage(s.Text()))
 		}
 	}
-	return errBad("No such situation")
+	return errBad("There is no such situation. Pick one from the list")
 }
 
 // often is the work an invented patient can have, in the order a mix takes it.
@@ -285,7 +285,7 @@ func (c *Clinic) crowd(n int, seed uint64, kind string) error {
 	if kind != "mixed" {
 		i := slices.IndexFunc(often, func(k [2]string) bool { return k[0] == kind })
 		if i < 0 {
-			return errBad("No such kind of work")
+			return errBad("There is no such kind of visit. Pick one from the list")
 		}
 		some = often[i : i+1]
 	}
@@ -384,7 +384,7 @@ func (c *Clinic) visit(code string, seed uint64) error {
 			return c.save(s.Title, s.kind, f, scenario{bugs: s.bugs, day: true})
 		}
 	}
-	return errBad("No such scenario")
+	return errBad("There is no such scenario. Pick one from the list")
 }
 
 // work takes jobs one at a time and in order. One that keeps failing lets those behind it go first.
@@ -494,7 +494,7 @@ func (c *Clinic) step(ctx context.Context, j *Job) {
 		c.find(ctx, j)
 	default:
 		if j.State = "sent"; j.expect != nil && j.expect.Kept > 0 {
-			n := c.exchange.Held() - j.had
+			n := c.exchange.Held("clinic") - j.had
 			j.Kept = &n
 		}
 	}
@@ -534,7 +534,7 @@ func (c *Clinic) ask(ctx context.Context, j *Job) bool {
 		j.State = "staff"
 		return false
 	}
-	j.had = c.exchange.Held()
+	j.had = c.exchange.Held("clinic")
 	if j.fault != nil {
 		raw, _ := json.Marshal(j.fault)
 		_, _ = c.call(ctx, http.MethodPost, c.address+"/api/practice", raw, 5*time.Second, http.Header{"Content-Type": {"application/json"}})
@@ -589,7 +589,13 @@ func (c *Clinic) send(ctx context.Context, method, path string, body []byte) (an
 	var t struct {
 		Token string `json:"access_token"`
 	}
-	if err != nil || json.Unmarshal(got.body, &t) != nil || t.Token == "" {
+	if err != nil {
+		return got, err // the line broke, so the visit waits and is sent again
+	}
+	if got.status == http.StatusTooManyRequests || got.status >= 500 {
+		return got, nil
+	}
+	if json.Unmarshal(got.body, &t) != nil || t.Token == "" {
 		return res, nil
 	}
 	c.token = t.Token
@@ -765,7 +771,7 @@ func (c *Clinic) Page(menu []look.Link) http.Handler {
 		}
 		c.mu.Unlock()
 		if raw == nil {
-			web.Fail(w, http.StatusNotFound, "That record is no longer here.")
+			web.Fail(w, http.StatusNotFound, "That record was cleared. Run the scenario again to see it.")
 			return
 		}
 		var v any
@@ -805,7 +811,7 @@ func (c *Clinic) Page(menu []look.Link) http.Handler {
 		defer c.mu.Unlock()
 		i := slices.IndexFunc(c.bugs, func(b bug) bool { return b.Code == in.Code })
 		if i < 0 {
-			return errBad("No such mistake")
+			return errBad("There is no such bug. Pick one from the list")
 		}
 		c.bugs[i].On = in.On
 		return nil
@@ -826,14 +832,14 @@ func act[T any](mux *http.ServeMux, path string, do func(T) error) {
 		}
 		var in T
 		if err := json.Unmarshal(raw, &in); err != nil {
-			web.Fail(w, http.StatusBadRequest, "That is not usable. Check what was typed.")
+			web.Fail(w, http.StatusBadRequest, "Something in the form can't be used. Check each part, then try again.")
 			return
 		}
 		err := do(in)
 		if bad := errBad(""); errors.As(err, &bad) {
 			web.Fail(w, http.StatusBadRequest, bad.Error()+".")
 		} else if err != nil {
-			web.Fail(w, http.StatusInternalServerError, "The demo clinic could not do that.")
+			web.Fail(w, http.StatusInternalServerError, "The demo clinic could not do that. Press Clear, then try again.")
 		} else {
 			web.Send(w, http.StatusOK, m{"ok": true})
 		}

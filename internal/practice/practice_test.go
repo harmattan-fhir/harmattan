@@ -316,3 +316,26 @@ func TestTheMarkerNeverGoesFurther(t *testing.T) {
 		}
 	}
 }
+
+// One record without a guard is enough to make a second copy, so the bundle is not safe to repeat.
+func TestABundleIsGuardedOnlyAsAWhole(t *testing.T) {
+	const one, other = `{"resource":{"resourceType":"Patient"},"request":{"method":"POST","ifNoneExist":"identifier=a"}}`, `{"resource":{"resourceType":"Patient"},"request":{"method":"POST"}}`
+	for entries, want := range map[string]bool{one: true, one + "," + one: true, one + "," + other: false, other: false} {
+		var e Entry
+		e.describe([]byte(`{"resourceType":"Bundle","type":"transaction","entry":[` + entries + `]}`))
+		if e.Guarded != want {
+			t.Error(entries, e.Guarded)
+		}
+	}
+}
+
+func TestLinksUseTheAddressTheSenderUsed(t *testing.T) {
+	r := httptest.NewRequest("GET", "http://practice.example.org/fhir/Patient", nil)
+	if got := Base(r); got != "http://practice.example.org/fhir/" {
+		t.Error(got)
+	}
+	r.Header.Set("X-Forwarded-Proto", "https")
+	if got := Base(r); got != "https://practice.example.org/fhir/" {
+		t.Error(got)
+	}
+}

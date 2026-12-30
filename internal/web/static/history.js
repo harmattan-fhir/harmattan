@@ -3,7 +3,7 @@ const WORD = { accept: "accept", flag: "flag", reject: "reject", not_checked: "n
 (async () => {
   try {
     const out = await ask("api/history");
-    $("say").textContent = (out.events.length ? `The last ${out.events.length}, newest first.` : "Nothing yet.") + (out.unreadable ? ` ${out.unreadable} damaged line${out.unreadable > 1 ? "s" : ""} left out.` : "");
+    $("say").textContent = (out.events.length ? `The last ${out.events.length}, newest first.` : "Nothing yet. Each check made on this page will show here.") + (out.unreadable ? ` ${out.unreadable} damaged line${out.unreadable > 1 ? "s" : ""} left out.` : "");
     $("log").hidden = !out.events.length;
     $("log").tBodies[0].append(...out.events.map((e) => {
       const r = document.createElement("tr");

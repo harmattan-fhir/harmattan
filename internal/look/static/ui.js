@@ -3,10 +3,10 @@
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
 const button = (text, cls, act) => { const b = el("button", text, cls); b.type = "button"; if (act) b.onclick = act; return b; };
-const STOPPED = "Harmattan has stopped. Start it again.";
+const STOPPED = "Harmattan has stopped. Start it again in your terminal, then try again here.";
 const problem = (e) => (e instanceof TypeError ? STOPPED : e.message);
 const NAME = { accept: "Accept", flag: "Accept with a flag", reject: "Reject", not_checked: "Not fully checked" };
-const MEANS = { accept: "Usable. Nothing to do.", flag: "Usable now. Follow it up later.", reject: "Fix this before using the record.", not_checked: "Not a pass. We could not tell." };
+const MEANS = { accept: "Usable. Nothing to do.", flag: "Usable now. Follow it up later.", reject: "Fix this before using the record.", not_checked: "Not a pass. Follow the fix, then check again." };
 const PARTS = {
   accept: [["circle", { cx: 14, cy: 14, r: 13 }], ["path", { d: "M8 14.5l4 4 8-9", fill: "none", stroke: "var(--bg)", "stroke-width": 3 }]],
   flag: [["path", { d: "M5 1h18v26l-9-7-9 7z" }]],
@@ -66,7 +66,11 @@ async function ask(path, body) {
 
 async function copy(b, text, from) {
   const was = b.textContent;
-  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { if (from) getSelection().selectAllChildren(from); b.textContent = "Press Ctrl+C or Command+C"; }
+  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { // the browser said no, so the person copies it by hand
+    if (!from) { from = el("textarea", null, "byhand"); from.value = text; from.readOnly = true; from.setAttribute("aria-label", "Text to copy"); from.onblur = () => from.remove(); b.after(from); }
+    if (from.select) { from.focus(); from.select(); } else getSelection().selectAllChildren(from);
+    b.textContent = "Press Ctrl+C or Command+C";
+  }
   setTimeout(() => { b.textContent = was; }, 2000);
 }
 
@@ -91,5 +95,5 @@ if (themer) {
 document.querySelectorAll("[role=tablist]").forEach((list) => {
   const tabs = [...list.querySelectorAll("[role=tab]")];
   const open = (t) => { tabs.forEach((x) => { const on = x === t; x.setAttribute("aria-selected", String(on)); x.tabIndex = on ? 0 : -1; $(x.getAttribute("aria-controls")).hidden = !on; }); };
-  tabs.forEach((t) => { t.onclick = () => open(t); t.onkeydown = (e) => { const there = tabs.filter((x) => !x.hidden), i = there.indexOf(t), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: there.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const next = there[(to + there.length) % there.length]; open(next); next.focus(); }; });
+  tabs.forEach((t) => { t.onclick = () => open(t); t.onkeydown = (e) => { const there = tabs.filter((x) => !x.hidden), i = there.indexOf(t), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: there.length - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); const next = there[(to + there.length) % there.length]; next.click(); next.focus(); }; });
 });

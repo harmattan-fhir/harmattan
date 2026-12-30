@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/live"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
 	"github.com/harmattan-fhir/harmattan/internal/report"
@@ -129,7 +130,7 @@ func say(out io.Writer, s report.Style, found []finding, mended []string) {
 	case broken > 0 && mendable:
 		fmt.Fprintf(out, "%s Run %s\n", s.Bold(report.Plural(broken, "thing")+" to fix."), s.Name("harmattan doctor --fix"))
 	case broken > 0:
-		fmt.Fprintln(out, s.Bold(report.Plural(broken, "thing")+" to fix."))
+		fmt.Fprintf(out, "%s Follow the line under each one.\nStill stuck? Report it: %s\n", s.Bold(report.Plural(broken, "thing")+" to fix."), issues.Bug(issues.Project))
 	case look > 0:
 		fmt.Fprintf(out, "%s %s to look at.\n", s.Bold("Harmattan works."), report.Plural(look, "thing"))
 	default:

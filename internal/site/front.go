@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"strings"
 
+	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/look"
 )
 
@@ -31,11 +32,11 @@ func (s *Site) front(out Files) error {
 	help := []block{
 		{Title: "Explore the docs", Text: "Guides, commands and every rule, with examples you can copy.", Link: "Open the documentation", Href: "docs/", Code: "M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h3"},
 		{Title: "Fix a flagged record", Text: "See what each answer means, and what to do next.", Link: "Read the answers", Href: "docs/answers", Code: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.500 12l2.500 2.500 4.500-5"},
-		{Title: "Report a wrong rule", Text: "Write it up with an invented example. Nothing is sent until you share it.", Link: "Write a report", Href: "docs/commands#wrong", Code: "M5 21V4h11l-2 4 2 4H5"},
+		{Title: "Disagree with an answer", Text: "Harmattan writes a short report with an invented example. You read it, then share it yourself.", Link: "See how to write one", Href: "docs/answers#if-you-disagree", Code: "M5 21V4h11l-2 4 2 4H5"},
 		{Title: "Learn by doing", Text: "Eight short exercises on Nigerian records, for students and new developers.", Link: "Start the exercises", Href: "docs/exercises", Code: "M12 4 2 9l10 5 10-5zM6 11.500V17c3 2.500 9 2.500 12 0v-5.500"},
 	}
 	if s.Source != "" {
-		help[3] = block{Title: "GitHub issues", Text: "Known problems, ideas and requests from everyone who uses it.", Link: "Go to the issue tracker", Href: strings.TrimSuffix(s.Source, "/") + "/issues", Code: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16v.500"}
+		help[3] = block{Title: "Report a problem or ask for something", Text: "Pick the form that fits: something is broken, a page is unclear, or an idea. You need a free GitHub account.", Link: "Choose a form on GitHub", Href: issues.All(strings.TrimSuffix(s.Source, "/")), Code: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v5M12 16v.500"}
 	}
 	plans, err := s.plans()
 	if err != nil {
@@ -48,7 +49,7 @@ func (s *Site) front(out Files) error {
 	}{
 		{"changelog", "Changelog | Harmattan", "What changed in Harmattan, and when: new rules for Nigerian health records, commands and pages.", changelog, s.log()},
 		{"roadmap", "Roadmap | Harmattan", "What Harmattan builds next for Nigerian FHIR testing, the evidence for it, and what each plan waits for.", roadmap, plans},
-		{"support", "Support | Harmattan", "Get help with Harmattan: search the documentation, understand an answer or report a wrong rule.", support, map[string]any{"Help": help, "Questions": questions}},
+		{"support", "Support | Harmattan", "Get help with Harmattan: search the documentation, understand an answer or report a problem.", support, map[string]any{"Help": help, "Questions": questions}},
 	} {
 		var body bytes.Buffer
 		if err := p.view.Execute(&body, p.with); err != nil {
@@ -130,7 +131,7 @@ var roadmap = parse(`
 <div class="after">{{.Rest}}</div></main>`)
 
 var support = parse(`
-<main id="main"><header class="title"><h1>Need some help?</h1><p class="lead">Search the documentation, <a href="docs/#ask">ask AI</a>, understand an answer, or report a rule that looks wrong.</p>
+<main id="main"><header class="title"><h1>Need some help?</h1><p class="lead">Search the documentation, <a href="docs/#ask">ask AI</a>, understand an answer, or tell us an answer is wrong.</p>
 <div class="search" role="search"><label class="hide" for="q">Search guides, rules and commands</label><input type="search" id="q" data-at="docs/" placeholder="Search guides, rules and commands" autocomplete="off"><p id="found" role="status" class="soft"></p><ul id="hits"></ul></div></header>
 <ul class="help">{{range .Help}}<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Code}}"/></svg><h2>{{.Title}}</h2><p>{{.Text}}</p><a href="{{.Href}}">{{.Link}}</a></li>{{end}}</ul>
 <section class="middle"><h2>Frequently asked questions</h2><div class="asked">{{range $i, $q := .Questions}}<details name="faq"{{if eq $i 0}} open{{end}}><summary>{{.Title}}</summary><p>{{.Text}}</p></details>{{end}}</div></section></main>`)

@@ -225,7 +225,7 @@ func TestDocsTools(t *testing.T) {
 			t.Errorf("the changelog page lacks %s", want)
 		}
 	}
-	if !bytes.Contains(f["docs/openmrs.html"], []byte(`href="https://code.example.org/harmattan/edit/main/deploy/openmrs.md"`)) || !bytes.Contains(f["docs/rules/ng-id-001.html"], []byte("/issues/new?title=Documentation")) || bytes.Contains(f["docs/rules/ng-id-001.html"], []byte("Suggest edits")) {
+	if !bytes.Contains(f["docs/openmrs.html"], []byte(`href="https://code.example.org/harmattan/edit/main/deploy/openmrs.md"`)) || !bytes.Contains(f["docs/rules/ng-id-001.html"], []byte("/issues/new?rule=NG-ID-001&amp;template=2-wrong-rule.yml")) || bytes.Contains(f["docs/rules/ng-id-001.html"], []byte("Suggest edits")) {
 		t.Error("the report and edit links are wrong")
 	}
 }

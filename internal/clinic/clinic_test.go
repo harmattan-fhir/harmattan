@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/harmattan-fhir/harmattan/internal/engine"
+	"github.com/harmattan-fhir/harmattan/internal/patients"
 	"github.com/harmattan-fhir/harmattan/internal/web"
 )
 
@@ -67,8 +68,12 @@ func TestEverythingEndsAsWrittenDown(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	all, err := c.Play(ctx)
-	if err != nil || len(all) < 100 {
-		t.Fatal(err, len(all))
+	want := len(patients.Situations()) + 30
+	for _, g := range scenarios {
+		want += len(g.All)
+	}
+	if err != nil || len(all) != want {
+		t.Fatal(err, len(all), "and not", want)
 	}
 	for _, r := range all {
 		if !r.Pass {
@@ -88,7 +93,11 @@ func TestScenariosHoldForAnyInventedPatient(t *testing.T) {
 			}
 		}
 	}
-	for _, j := range done(t, c) {
+	all := done(t, c)
+	if len(all) != n {
+		t.Fatal(len(all), "results for", n, "scenarios")
+	}
+	for _, j := range all {
 		if j.AsExpected == nil || !*j.AsExpected {
 			t.Error(j.Title, j.State, j.Answer, j.Reasons)
 		}
@@ -170,8 +179,8 @@ func TestTheDemoExchangeTakesYourOwnRecords(t *testing.T) {
 		x.ServeHTTP(w, r)
 		return w.Code
 	}
-	if n := send("localhost:4880", "http://localhost:4880", "EN"); n != http.StatusCreated || c.exchange.Held() != 1 {
-		t.Error(n, c.exchange.Held())
+	if n := send("localhost:4880", "http://localhost:4880", "EN"); n != http.StatusCreated || c.exchange.Held("") != 1 {
+		t.Error(n, c.exchange.Held(""))
 	}
 	if n := send("localhost:4880", "", "KD"); n != http.StatusUnprocessableEntity {
 		t.Error(n)
@@ -246,7 +255,7 @@ func TestAPauseStopsAPatientWhoIsWaiting(t *testing.T) {
 	}
 	call(h, "POST", "/api/day", `{"on":false}`)
 	call(c.Exchange(), "POST", "/api/practice", `{"fault":""}`)
-	if done(t, c); c.exchange.Held() != 0 {
+	if done(t, c); c.exchange.Held("") != 0 {
 		t.Error("a patient arrived after the pause")
 	}
 }
@@ -389,7 +398,7 @@ func TestTheClinicKnowsWhatTheExchangeIsDoing(t *testing.T) {
 		t.Error("it stays down until switched off:", s)
 	}
 	call(c.Exchange(), "POST", "/api/practice", `{"fault":""}`)
-	if all := done(t, c); len(all) != 1 || all[0].State != "sent" || c.exchange.Held() == 0 {
+	if all := done(t, c); len(all) != 1 || all[0].State != "sent" || c.exchange.Held("") == 0 {
 		t.Error("the record was not sent once it was back:", all)
 	}
 }
@@ -522,7 +531,7 @@ func TestClearLeavesNothingBehind(t *testing.T) {
 		call(h, "POST", "/api/scenarios", `{"code":"register"}`)
 		time.Sleep(time.Duration(rand.IntN(30)) * time.Millisecond)
 		call(h, "POST", "/api/clear", `{}`)
-		if time.Sleep(20 * time.Millisecond); c.exchange.Held() != 0 || len(c.list()) != 0 {
+		if time.Sleep(20 * time.Millisecond); c.exchange.Held("") != 0 || len(c.list()) != 0 {
 			t.Fatal("something arrived after a clear")
 		}
 	}
@@ -546,5 +555,40 @@ func TestWorkStillToBeSentIsNeverForgotten(t *testing.T) {
 	c.mu.Unlock()
 	if err := c.add(&Job{}, m{}); err != nil || len(c.list()) != mostJobs {
 		t.Error(err, len(c.list()))
+	}
+}
+
+// What the person's own app sends must not change what a clinic scenario is said to have kept.
+func TestAnotherSenderIsNotCounted(t *testing.T) {
+	c, _ := open(t)
+	before := c.exchange.Held("clinic")
+	r := httptest.NewRequest("POST", "http://localhost/fhir/Patient", strings.NewReader(`{"resourceType":"Patient","name":[{"family":"Okafor"}]}`))
+	r.Header.Set("Content-Type", "application/fhir+json")
+	w := httptest.NewRecorder()
+	c.exchange.Page().ServeHTTP(w, r)
+	if w.Code != http.StatusCreated || c.exchange.Held("app") != 1 || c.exchange.Held("clinic") != before {
+		t.Error(w.Code, c.exchange.Held("app"), c.exchange.Held("clinic"))
+	}
+}
+
+// When the line breaks while the clinic signs in, the visit waits. It is not handed to staff as refused.
+func TestABrokenSignInIsTriedAgain(t *testing.T) {
+	for name, broken := range map[string]func(http.ResponseWriter){
+		"no answer": func(http.ResponseWriter) { panic(http.ErrAbortHandler) },
+		"too busy":  func(w http.ResponseWriter) { w.WriteHeader(http.StatusServiceUnavailable) },
+	} {
+		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/auth/token" {
+				broken(w)
+				return
+			}
+			w.WriteHeader(http.StatusUnauthorized)
+		}))
+		c := &Clinic{address: s.URL, client: s.Client()}
+		res, err := c.send(t.Context(), http.MethodPost, "/fhir", []byte("{}"))
+		if err == nil && res.status != http.StatusServiceUnavailable {
+			t.Error(name, res.status, err)
+		}
+		s.Close()
 	}
 }

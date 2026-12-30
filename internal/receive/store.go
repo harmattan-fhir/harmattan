@@ -62,10 +62,10 @@ func (s *store) copy() store {
 	return c
 }
 
-// count is how many records software sent.
-func (s *store) count() (n int) {
+// count is how many records one sender sent, or everyone with "".
+func (s *store) count(from string) (n int) {
 	for at := range s.records {
-		if !s.given[at] {
+		if !s.given[at] && (from == "" || s.whose[at] == from) {
 			n++
 		}
 	}

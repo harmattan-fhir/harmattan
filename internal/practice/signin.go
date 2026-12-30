@@ -164,7 +164,17 @@ func folder(r *http.Request) string {
 }
 
 // Base is the address of the FHIR server a request came to, ending in /.
-func Base(r *http.Request) string { return "http://" + r.Host + folder(r) + "/fhir/" }
+func Base(r *http.Request) string { return origin(r) + folder(r) + "/fhir/" }
+
+// origin is the address the sender used. A service that gives this one HTTPS, such as Codespaces, says so in a header.
+// Only links in the answer to that same sender are made from it.
+func origin(r *http.Request) string {
+	scheme := "http://"
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https://"
+	}
+	return scheme + r.Host
+}
 
 // Token answers POST /auth/token.
 func (x *Exchange) Token(w http.ResponseWriter, r *http.Request) {
@@ -225,7 +235,7 @@ func (x *Exchange) Token(w http.ResponseWriter, r *http.Request) {
 // Discovery answers /.well-known/smart-configuration, which SMART software reads first.
 func (x *Exchange) Discovery(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	_ = json.NewEncoder(w).Encode(m{"token_endpoint": "http://" + r.Host + folder(r) + "/auth/token", "grant_types_supported": []string{"client_credentials"},
+	_ = json.NewEncoder(w).Encode(m{"token_endpoint": origin(r) + folder(r) + "/auth/token", "grant_types_supported": []string{"client_credentials"},
 		"token_endpoint_auth_methods_supported": []string{"private_key_jwt", "client_secret_basic", "client_secret_post"}, "token_endpoint_auth_signing_alg_values_supported": []string{"RS384", "ES384"},
 		"scopes_supported": []string{"system/*.*"}, "capabilities": []string{"client-confidential-asymmetric", "client-confidential-symmetric", "permission-v1"}})
 }
