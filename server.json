@@ -3,13 +3,13 @@
   "name": "io.github.harmattan-fhir/harmattan",
   "title": "Harmattan",
   "description": "Check FHIR R4 health records against the standard and real Nigerian situations. Offline.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "websiteUrl": "https://harmattan-fhir.github.io/harmattan",
   "repository": { "url": "https://github.com/harmattan-fhir/harmattan", "source": "github" },
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/harmattan-fhir/harmattan:1.0.0",
+      "identifier": "ghcr.io/harmattan-fhir/harmattan:1.1.0",
       "transport": { "type": "stdio" },
       "runtimeArguments": [
         { "type": "named", "name": "--network", "value": "none", "description": "It needs no network" },

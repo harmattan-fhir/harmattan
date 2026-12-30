@@ -45,7 +45,7 @@ function Install-Harmattan {
   }
 
   $Version = $Version -replace '^v', ''
-  if ($Version -and $Version -notmatch '^[0-9][0-9A-Za-z.-]*$') { throw 'Write -Version as a number, such as 1.0.0.' }
+  if ($Version -and $Version -notmatch '^[0-9][0-9A-Za-z.-]*$') { throw 'Write -Version as a number, such as 1.1.0.' }
   if (-not [Environment]::Is64BitOperatingSystem) { throw 'Harmattan needs 64-bit Windows.' }
   $on = 'windows_amd64' # Windows on Arm runs this too
 

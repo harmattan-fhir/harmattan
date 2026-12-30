@@ -2,7 +2,7 @@
 # It joins a private network that OpenHIM is already on, and opens no port to the outside.
 services:
   harmattan:
-    image: ${HARMATTAN_IMAGE:-ghcr.io/harmattan-fhir/harmattan:1.0.0}
+    image: ${HARMATTAN_IMAGE:-ghcr.io/harmattan-fhir/harmattan:1.1.0}
     command: [live, --listen, "0.0.0.0:4890", --plain-http] # traffic stays on this private network
     environment:
       HARMATTAN_KEY_FILE: /run/secrets/harmattan_key

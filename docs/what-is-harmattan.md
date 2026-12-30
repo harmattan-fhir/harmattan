@@ -2,7 +2,7 @@
 
 Harmattan is a free, open source tool that checks health records for mistakes. It is built for Nigeria, and for the people who make, buy and use health software there.
 
-When a patient moves from one clinic to another, their record should move too. For that to work, health software shares records in one agreed format, called FHIR (said "fire"). Harmattan checks that a record follows that format. Then it checks something a format can't tell you: whether the record makes sense for a real patient in Nigeria.
+When a patient moves from one clinic to another, their record should move too. For that to work, health software shares records in one agreed format, called FHIR (said "fire"). Harmattan checks a record against that format. Then it checks something a format can't tell you: whether the record makes sense for a real patient in Nigeria.
 
 For every mistake, it shows where it is, why it matters and how to fix it.
 

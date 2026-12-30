@@ -92,11 +92,12 @@ func main() {
 	}
 	if *show != "" {
 		mux := http.NewServeMux()
-		mux.Handle(at.Path+"/", http.StripPrefix(at.Path, files))
-		if at.Path != "" {
-			mux.Handle("/{$}", http.RedirectHandler(at.Path+"/", http.StatusFound))
+		folder := at.EscapedPath() // a space would end the pattern
+		mux.Handle(folder+"/", http.StripPrefix(at.Path, files))
+		if folder != "" {
+			mux.Handle("/{$}", http.RedirectHandler(folder+"/", http.StatusFound))
 		}
-		fmt.Printf("The site is at http://%s%s/\n", *show, at.Path)
+		fmt.Printf("The site is at http://%s%s/\n", *show, folder)
 		log.Fatal((&http.Server{Addr: *show, Handler: mux, ReadHeaderTimeout: 5 * time.Second}).ListenAndServe())
 	}
 	if old, _ := os.ReadDir(*out); len(old) > 0 {

@@ -140,7 +140,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker run --rm --network none -v "$PWD:/work:ro" -w /work ghcr.io/harmattan-fhir/harmattan:1.0.0 check test-records --github
+      - run: docker run --rm --network none -v "$PWD:/work:ro" -w /work ghcr.io/harmattan-fhir/harmattan:1.1.0 check test-records --github
 ```
 
 [The full version, GitLab and Jenkins](deploy/README.md)

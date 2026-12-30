@@ -38,7 +38,7 @@ main() {
   done
   case "$version" in
     "") ;;
-    *[!0-9A-Za-z.-]* | .* | -*) stop "write --version as a number, such as 1.0.0" ;;
+    *[!0-9A-Za-z.-]* | .* | -*) stop "write --version as a number, such as 1.1.0" ;;
   esac
 
   if [ -n "$remove" ]; then
@@ -121,7 +121,7 @@ usage() {
   cat <<'TEXT'
 Installs Harmattan on Linux and macOS.
 
-  --version 1.0.0   this version, not the newest
+  --version 1.1.0   this version, not the newest
   --to folder       somewhere other than ~/.local/bin
   --from folder     use files already here, for a machine without internet
   --no-path         leave your PATH alone

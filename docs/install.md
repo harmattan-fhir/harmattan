@@ -26,7 +26,7 @@ The installer picks the right copy for your machine, checks it against the publi
 
 | To | Linux and macOS | Windows |
 |---|---|---|
-| Choose a version | `sh install.sh --version 1.0.0` | `.\install.ps1 -Version 1.0.0` |
+| Choose a version | `sh install.sh --version 1.1.0` | `.\install.ps1 -Version 1.1.0` |
 | Choose the folder | `sh install.sh --to ~/tools` | `.\install.ps1 -To D:\tools` |
 | Leave PATH alone | `sh install.sh --no-path` | `.\install.ps1 -NoPath` |
 | Open the demo clinic, or never ask | `sh install.sh --demo` or `--no-demo` | `.\install.ps1 -Demo` or `-NoDemo` |
@@ -98,7 +98,7 @@ Any other platform that runs containers needs the same few settings:
 
 | Setting | Value |
 |---|---|
-| Image | `ghcr.io/harmattan-fhir/harmattan:1.0.0`, or build the `Dockerfile` |
+| Image | `ghcr.io/harmattan-fhir/harmattan:1.1.0`, or build the `Dockerfile` |
 | `HARMATTAN_FIRST_PASSWORD` | At least 32 characters, kept as a secret. `openssl rand -hex 32` makes one |
 | `HARMATTAN_PAGE_HOST` | The name people open, such as `check.example.org` |
 | `PORT` | Most platforms set it. Otherwise 4880 |

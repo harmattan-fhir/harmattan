@@ -177,7 +177,7 @@ func TestInstallExplainsWhatWentWrong(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"http://127.0.0.1:1", nil, "--from"}, {url, []string{"--version", "9.9.9"}, "9.9.9"}, {url, []string{"--version", "../x"}, "such as 1.0.0"}, {url, []string{"--to", shut}, "--to"},
+		{"http://127.0.0.1:1", nil, "--from"}, {url, []string{"--version", "9.9.9"}, "9.9.9"}, {url, []string{"--version", "../x"}, "as a number, such as"}, {url, []string{"--to", shut}, "--to"},
 		{url, []string{"--to", other}, "not Harmattan"}, {url, []string{"--fly"}, "--help"}, {url, []string{"--to"}, "needs a value"}, {url, []string{"--from", home}, "SHA256SUMS"},
 	} {
 		if os.Geteuid() == 0 && slicesHas(c.args, shut) {

@@ -9,12 +9,15 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-30
+
 ### Rules
 - Care for a patient with no name, one name or no ID is as usable as the patient's own record. A blood test, prescription or claim that named Nigeria Core was rejected for such a patient, and so was a vaccine dose when the patient's record named their clinic.
 - A vaccine row that says one dose in the name and another beside it, such as OPV 1 and dose 2, is no longer read as the first. It is rejected until the row says which was given.
 
 ### Changed
 - The website is at [harmattan-fhir.github.io/harmattan](https://harmattan-fhir.github.io/harmattan/), and the installers come from there.
+- `harmattan test` and `harmattan simulate` connect directly, without a proxy, when they sign in to a system over plain http. If your system is behind a proxy, give its https address.
 - The README, the website and every guide are written in plain English, so that people who are not technical can follow them. Each page opens with what it is and who it is for, and [What is Harmattan?](https://harmattan-fhir.github.io/harmattan/docs/what-is-harmattan) explains the words we use.
 
 ### Fixed
@@ -48,7 +51,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ## 1.0.0 - 2026-12-29
 
-The first release.
+The first version. It was not published, so 1.1.0 is the first one you can install.
 
 ### Rules
 - Records are checked against FHIR R4 and 42 Nigerian rules for patients, places, vaccines, medicines, insurance, diagnoses and lab results.

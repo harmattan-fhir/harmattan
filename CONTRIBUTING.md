@@ -184,8 +184,8 @@ The changelog page on the website and the notes on GitHub are made from this fil
 
 ## Make a release
 For maintainers. Versions follow the rules at the top of `CHANGELOG.md`.
-1. Run `go run ./cmd/release 1.0.0` with the new version. It dates the changelog and writes the version into every file that names it. Merge that as one pull request.
-2. Push the tag, such as `v1.0.0`. `release.yml` stops if any file disagrees. Then it tests, builds, signs a record of the build and writes a draft release.
+1. Run `go run ./cmd/release 1.1.0` with the new version. It dates the changelog and writes the version into every file that names it. Merge that as one pull request.
+2. Push the tag, such as `v1.1.0`. `release.yml` stops if any file disagrees. Then it tests, builds, signs a record of the build and writes a draft release.
 3. Install from the draft on a clean machine, then publish it. `published.yml` updates the website and the MCP Registry.
 
 `standards.yml` looks at Nigeria's guides every Monday and opens an issue when one changes. Read the change, then write its new commit in `packs/ng/seen.txt`. Dependabot does the same for libraries.

@@ -10,7 +10,7 @@ COPY deploy deploy
 COPY docs docs
 COPY internal internal
 COPY packs packs
-ARG VERSION=1.0.0-dev
+ARG VERSION=1.1.0-dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /harmattan ./cmd/harmattan && mkdir /data
 
 # For GitLab and Jenkins, which run a job's commands in a shell inside the image: docker build --target ci

@@ -28,7 +28,7 @@ Both files expect your invented records in a folder named `test-records`. Their 
 Exit code 0 means nothing to fix, 1 something to fix, 2 could not check fully. Let 1 and 2 stop the build.
 
 ## 2. Against a running test system
-Checking files shows whether records are right. This shows whether your system keeps them right.
+Checking files finds the mistakes our rules cover in a record. This shows whether your system keeps a record as it was sent.
 ```bash
 harmattan test https://test.example.org/fhir --test-system
 ```

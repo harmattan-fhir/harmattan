@@ -6,7 +6,7 @@
 name: harmattan-team
 services:
   harmattan:
-    image: ${HARMATTAN_IMAGE:-ghcr.io/harmattan-fhir/harmattan:1.0.0}
+    image: ${HARMATTAN_IMAGE:-ghcr.io/harmattan-fhir/harmattan:1.1.0}
     environment:
       HARMATTAN_FIRST_PASSWORD: ${HARMATTAN_FIRST_PASSWORD:?make one with openssl rand -hex 32}
       HARMATTAN_PAGE_HOST: ${HARMATTAN_PAGE_HOST:-}

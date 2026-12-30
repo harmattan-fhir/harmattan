@@ -43,7 +43,7 @@ import (
 	"github.com/harmattan-fhir/harmattan/internal/web"
 )
 
-var version = "1.0.0-dev"
+var version = "1.1.0-dev"
 
 // Exit codes. "Could not check" is never mistaken for a pass.
 const (
