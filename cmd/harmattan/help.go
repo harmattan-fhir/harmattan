@@ -10,6 +10,7 @@ import (
 
 	"github.com/harmattan-fhir/harmattan/internal/intake"
 	"github.com/harmattan-fhir/harmattan/internal/issues"
+	"github.com/harmattan-fhir/harmattan/internal/mark"
 	"github.com/harmattan-fhir/harmattan/internal/report"
 )
 
@@ -111,7 +112,12 @@ func wantsHelp(args []string) bool {
 
 // firstPage is short enough to read. Everything else is one step away.
 func firstPage(out io.Writer, s report.Style) {
-	fmt.Fprintf(out, "%s  FHIR testing, built for Nigeria.\nIt checks health records for mistakes, and says how to fix them.\n\n%s\n  harmattan <command> [options]\n", s.Brand("Harmattan"), s.Bold("Usage"))
+	if s {
+		mark.Banner(out, true, version)
+	} else {
+		fmt.Fprintln(out, "Harmattan  FHIR testing, built for Nigeria.")
+	}
+	fmt.Fprintf(out, "It checks health records for mistakes, and says how to fix them.\n\n%s\n  harmattan <command> [options]\n", s.Bold("Usage"))
 	for _, g := range groups {
 		fmt.Fprintf(out, "\n%s\n", s.Bold(g))
 		for _, c := range commands {

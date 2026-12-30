@@ -31,6 +31,7 @@ import (
 	"github.com/harmattan-fhir/harmattan/internal/issues"
 	"github.com/harmattan-fhir/harmattan/internal/layer"
 	"github.com/harmattan-fhir/harmattan/internal/look"
+	"github.com/harmattan-fhir/harmattan/internal/mark"
 	"github.com/harmattan-fhir/harmattan/internal/patients"
 	"github.com/harmattan-fhir/harmattan/internal/pipeline"
 	"github.com/harmattan-fhir/harmattan/internal/privacy"
@@ -790,6 +791,9 @@ func open(p page, out, errs io.Writer, s report.Style) int {
 		defer done()
 		_ = srv.Shutdown(end)
 	}()
+	if bool(s) || *inside { // in a container this is the top of its log, so without a terminal it is plain text
+		mark.Banner(out, bool(s), version)
+	}
 	at = address(intake.Clean(*name), l.Addr().(*net.TCPAddr).Port, *cert != "", *plain)
 	if fmt.Fprintf(out, "%s is ready at %s\n", s.Brand("Harmattan"), at+p.path); c.Demo != nil && p.path == "" {
 		fmt.Fprintf(out, "See it at work in the demo clinic: %s/clinic/\n", at)

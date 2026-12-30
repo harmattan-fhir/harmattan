@@ -31,7 +31,8 @@ const largest = 200 << 20 // no release is near this size
 type Copy struct {
 	Exe, Version, System, CPU string
 	Releases                  string
-	From                      string // a folder of release files, for machines without internet
+	Watch                     func(r io.Reader, version string, total int64) (io.Reader, func(ok bool)) // draws the download; nil says it in words
+	From                      string                                                                    // a folder of release files, for machines without internet
 	Out                       io.Writer
 }
 
@@ -61,7 +62,9 @@ func (c Copy) Update() error {
 		fmt.Fprintf(c.Out, "This copy, %s, is newer than the newest release there, %s. Nothing was changed.\n", c.Version, version)
 		return nil
 	}
-	fmt.Fprintf(c.Out, "Getting %s\nOn a slow connection this can take several minutes.\n", file)
+	if c.Watch == nil || c.From != "" {
+		fmt.Fprintf(c.Out, "Getting %s\nOn a slow connection this can take several minutes.\n", file)
+	}
 	raw, err := c.get("download/v"+version+"/", file, largest)
 	if err != nil {
 		return err
@@ -190,12 +193,14 @@ func (c Copy) newest() (version, file, sum string, err error) {
 
 func (c Copy) get(at, name string, most int64) ([]byte, error) {
 	var from io.ReadCloser
+	var body io.Reader
+	end := func(bool) {}
 	if c.From != "" {
 		f, err := os.Open(filepath.Join(c.From, name))
 		if err != nil {
 			return nil, fmt.Errorf("cannot get %s from that folder. Copy it there from the release", name)
 		}
-		from = f
+		from, body = f, f
 	} else {
 		safe := func(u *url.URL) bool { return u.Scheme == "https" || u.Hostname() == "127.0.0.1" }
 		u, err := url.Parse(c.Releases + "/" + at + name)
@@ -216,10 +221,14 @@ func (c Copy) get(at, name string, most int64) ([]byte, error) {
 			res.Body.Close()
 			return nil, fmt.Errorf("cannot get %s: the release page answered %d", name, res.StatusCode)
 		}
-		from = res.Body
+		from, body = res.Body, res.Body
+		if version, ok := strings.CutPrefix(at, "download/v"); ok && c.Watch != nil {
+			body, end = c.Watch(res.Body, strings.TrimSuffix(version, "/"), res.ContentLength)
+		}
 	}
 	defer from.Close()
-	raw, err := io.ReadAll(io.LimitReader(from, most+1))
+	raw, err := io.ReadAll(io.LimitReader(body, most+1))
+	end(err == nil && int64(len(raw)) <= most)
 	if err != nil || int64(len(raw)) > most {
 		return nil, fmt.Errorf("cannot get all of %s. Try again", name)
 	}

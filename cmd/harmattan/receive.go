@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/harmattan-fhir/harmattan/internal/intake"
+	"github.com/harmattan-fhir/harmattan/internal/mark"
 	"github.com/harmattan-fhir/harmattan/internal/receive"
 	"github.com/harmattan-fhir/harmattan/internal/report"
 )
@@ -91,6 +92,9 @@ func receiveServe(cmd string, args []string, out, errs io.Writer, s report.Style
 	page, end := "", "Press Ctrl+C for the report."
 	if practice {
 		page, end = "/practice.html", "Press Ctrl+C to stop. Everything it holds is then forgotten."
+	}
+	if style(errs) {
+		mark.Banner(errs, true, version)
 	}
 	fmt.Fprintf(errs, "%s is ready. Open http://localhost:%d%s on this machine.\n"+reach+"\n%s\n", s.Brand("Harmattan"), port, page, port, end)
 	if err := srv.Serve(l); !errors.Is(err, http.ErrServerClosed) {

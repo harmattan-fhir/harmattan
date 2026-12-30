@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/harmattan-fhir/harmattan/internal/mark"
 	"github.com/harmattan-fhir/harmattan/internal/report"
 	"github.com/harmattan-fhir/harmattan/internal/update"
 )
@@ -29,6 +30,11 @@ func updateSelf(args []string, out, errs io.Writer, s report.Style) int {
 		return stop(errs, errors.New("cannot find this program on the disk"))
 	}
 	c := update.Copy{Exe: exe, Version: version, System: runtime.GOOS, CPU: runtime.GOARCH, Releases: update.Releases, From: *from, Out: out}
+	if bool(style(os.Stderr)) && os.Getenv("CI") == "" && mark.Fits(os.Stderr) {
+		c.Watch = func(r io.Reader, version string, total int64) (io.Reader, func(bool)) {
+			return mark.Watch(os.Stderr, version, r, total)
+		}
+	}
 	if at := os.Getenv("HARMATTAN_FROM"); at != "" {
 		c.Releases = at
 	}

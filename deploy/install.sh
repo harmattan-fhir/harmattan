@@ -53,8 +53,9 @@ main() {
   mkdir -p "$to" 2>/dev/null || stop "cannot make the folder $to. Choose one you own with --to"
   # Work beside the final place, so the last step is one move and a power cut leaves the old copy or the new one.
   work=$(mktemp -d "$to/.harmattan-XXXXXX" 2>/dev/null) || stop "cannot write in $to. Choose a folder you own with --to"
-  trap 'rm -rf "$work"' EXIT
-  trap 'exit 130' INT TERM
+  pid=""
+  trap 'leave' EXIT
+  trap 'exit 130' HUP INT TERM
 
   if [ -n "$from" ]; then
     [ -f "$from/SHA256SUMS" ] || stop "$from has no SHA256SUMS. Copy it there from the release, beside the archive"
@@ -140,6 +141,15 @@ stop() {
   exit 1
 }
 
+# leave stops a download that is still running, shows the cursor again and removes the working folder.
+leave() {
+  if [ -n "$pid" ]; then
+    kill "$pid" 2>/dev/null || true
+    printf '\033[?25h' >&2
+  fi
+  rm -rf "$work"
+}
+
 has() { command -v "$1" >/dev/null 2>&1; }
 
 platform() {
@@ -163,18 +173,20 @@ platform() {
 
 # get downloads one file, and turns a failure into something a person can act on.
 get() {
-  say "Getting ${1##*/}"
-  how=-fsSL
-  exec 3>/dev/null
-  case "$1" in
-    *.tar.gz)
-      say "On a slow connection this can take several minutes."
-      if [ -t 2 ]; then how=-f#L; exec 3>&2; fi # a person is watching, so show how far it is
-      ;;
-  esac
   code=0
   if has curl; then
-    curl "$how" --proto-redir '=https' --retry 3 --connect-timeout 15 -o "$2" "$1" 2>&3 || code=$?
+    case "$1" in
+      *.tar.gz)
+        if can_draw; then
+          fetch "$1" "$2" || code=$?
+        else
+          say "Getting ${1##*/}"
+          say "On a slow connection this can take several minutes."
+          curl -fsSL --proto-redir '=https' --retry 3 --connect-timeout 15 -o "$2" "$1" 2>/dev/null || code=$?
+        fi
+        ;;
+      *) curl -fsSL --proto-redir '=https' --retry 3 --connect-timeout 15 -o "$2" "$1" 2>/dev/null || code=$? ;;
+    esac
     case "$code" in
       0) return 0 ;;
       22) stop "${1##*/} is not at $1. Check the version, or look at the releases page" ;;
@@ -184,10 +196,100 @@ get() {
       *) stop "the download stopped (curl code $code). Try again, or use --from <folder>" ;;
     esac
   elif has wget; then
+    say "Getting ${1##*/}"
     wget -q -O "$2" "$1" || stop "cannot get $1. Check the internet connection and the version. Without internet, use --from <folder>"
   else
     stop "this needs curl or wget. Install one, or copy the release files here and use --from <folder>"
   fi
+}
+
+# can_draw says whether a person is watching in a terminal that can show the picture. Everyone else gets plain lines.
+can_draw() {
+  if [ ! -t 2 ] || [ -n "${CI:-}${NO_COLOR:-}" ] || ! has awk; then return 1; fi
+  case "${TERM:-dumb}" in *256color* | xterm-kitty | xterm-ghostty | alacritty) ;; *) return 1 ;; esac
+  case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in *[Uu][Tt][Ff]8* | *[Uu][Tt][Ff]-8*) ;; *) return 1 ;; esac
+  size=$(stty size </dev/tty 2>/dev/null) || return 1
+  [ "${size% *}" -ge 14 ] && [ "${size#* }" -ge 72 ]
+}
+
+# fetch downloads in the background and draws until it ends: dust blows past and settles into the Harmattan mark.
+fetch() {
+  : >"$work/heads"
+  : >"$2"
+  curl -fsSL --proto-redir '=https' --retry 3 --connect-timeout 15 -D "$work/heads" -o "$2" "$1" 2>/dev/null &
+  pid=$!
+  began=$(date +%s)
+  frame=0
+  printf '\033[?25l' >&2
+  while kill -0 "$pid" 2>/dev/null; do
+    draw "$2" ""
+    frame=$((frame + 1))
+    sleep 0.1 2>/dev/null || sleep 1
+  done
+  ended=0
+  wait "$pid" || ended=$?
+  pid=""
+  if [ "$ended" = 0 ]; then draw "$2" yes; fi
+  printf '\033[?25h\n' >&2
+  return "$ended"
+}
+
+# draw shows one picture. The sizes are the real ones: what is on the disk, and what the server said is coming.
+draw() {
+  # shellcheck disable=SC2012 # ls gives the size without reading the file, on every system
+  ls -ln "$1" | awk -v frame="$frame" -v done="$2" -v secs="$(($(date +%s) - began))" -v version="$version" '
+    function mb(n) { return sprintf("%.1f", n / 1000000) }
+    function left(s) {
+      if (s < 60) return (s < 2 ? "a second" : int(s) " seconds") " left"
+      s = int(s / 60 + 0.5)
+      return "about " s (s == 1 ? " minute" : " minutes") " left"
+    }
+    function paint(top, low) {
+      if (!top && !low) return " "
+      if (top == low) return "\033[38;5;" top "m█\033[0m"
+      if (!low) return "\033[38;5;" top "m▀\033[0m"
+      if (!top) return "\033[38;5;" low "m▄\033[0m"
+      return "\033[38;5;" top ";48;5;" low "m▀\033[0m"
+    }
+    FNR == NR && FILENAME != "-" { if (tolower($1) == "content-length:" && $2 + 0 > 0) total = $2 + 0; next }
+    { got = $5 }
+    END {
+      wide = 26; high = 16
+      n = split("#............../###............/###............/###............/###............/####.....#...../######...###.../#######..####../###############/###..####..####/###...###...###/###...###...###/###...###...###/###...###...###/###...###...###/###...###...###", mark, "/")
+      part = done ? 1 : (total ? got / total : 0)
+      if (part > 1) part = 1
+      # Count the pixels of the mark, lowest first, and settle as many as the download has earned.
+      for (y = high; y >= 1; y--) for (i = 0; i < 15; i++) {
+        x = (i * 7 + y * 4) % 15 + 1
+        if (substr(mark[y], x, 1) == "#") { all++; spot[all] = y "," (x + 5) }
+      }
+      for (i = 1; i <= int(part * all + 0.0001); i++) {
+        split(spot[i], at, ",")
+        dot[spot[i]] = at[1] < 6 ? 183 : (at[1] < 11 ? 141 : 99)
+      }
+      # Dust: each grain keeps its height and speed, and dips a little as it goes.
+      if (!done) for (g = 1; g <= 22; g++) {
+        x = int(g * g * 7 + frame * (0.5 + g % 5 * 0.27)) % wide + 1
+        y = (g * 5 + int((x + g * 3) / 8)) % high + 1
+        if (!((y "," x) in dot)) dot[y "," x] = g % 6 ? (g % 2 ? 140 : 103) : 44
+      }
+      bar = 30; full = int(part * bar + 0.0001)
+      for (i = 1; i <= bar; i++) line = line (i <= full ? "\033[38;5;141m█" : "\033[38;5;103m░")
+      text[3] = "\033[1;38;5;141mHarmattan\033[0m " version
+      if (done) { text[5] = line "\033[0m 100%"; text[6] = mb(got) " MB downloaded" }
+      else if (total) {
+        text[5] = line "\033[0m " int(part * 100) "%"
+        text[6] = mb(got) " of " mb(total) " MB"
+        if (secs > 2 && got) text[6] = text[6] ", " left((total - got) * secs / got)
+      } else text[5] = got ? mb(got) " MB so far" : "Connecting"
+      if (frame) out = "\033[8A"
+      for (r = 1; r <= 8; r++) {
+        out = out "\r"
+        for (x = 1; x <= wide; x++) out = out paint(dot[(2 * r - 1) "," x], dot[(2 * r) "," x])
+        out = out "  " text[r] "\033[K\n"
+      }
+      printf "%s", out
+    }' "$work/heads" - >&2
 }
 
 sum() {
