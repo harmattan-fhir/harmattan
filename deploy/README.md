@@ -14,6 +14,8 @@ docker build -t harmattan:dev . && docker build --target ci -t harmattan:ci .
 | GitLab | [`gitlab-ci.yml`](gitlab-ci.yml) | In the merge request's test report |
 | Jenkins, Azure DevOps or another | Run `harmattan check test-records --junit harmattan.xml` in the `ci` image and give the file to its JUnit step | In its test report |
 
+Both files expect your invented records in a folder named `test-records`. Their second job starts your software and tests it; remove that job if your software does not answer FHIR requests.
+
 Exit code 0 means nothing to fix, 1 something to fix, 2 could not check fully. Let 1 and 2 stop the build.
 
 ## 2. Against a running test system
@@ -23,6 +25,7 @@ harmattan test https://test.example.org/fhir --test-system
 It saves invented patients on a FHIR R4 server, reads them back, reports what was refused, lost, changed or wrongly kept, then removes them.
 
 - **Never use a live system.** Real registers must not hold invented patients.
+- If it has only just started, as in a pipeline, add `--wait 2m`. Harmattan starts as soon as it answers.
 - If the system needs sign-in, put the whole header in `HARMATTAN_AUTH`, such as `Bearer abc`, or name a file in `HARMATTAN_AUTH_FILE`. It is sent over https, or inside a private network, only.
 - A system that can't keep one ordinary child scores nothing: refusing everything isn't a pass.
 - If the server's description says it takes transactions but not single patients, Harmattan sends transaction bundles. `--bundles` forces this, and `--bundle-path Bundle` changes the address they go to.

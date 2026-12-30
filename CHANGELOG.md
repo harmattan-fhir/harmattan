@@ -28,8 +28,10 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - Links for reporting something open the right GitHub form, and error messages say what to do next.
 - Removing Harmattan leaves another program of the same name alone.
 - The checker page no longer scrolls past its end, and tables in the documentation no longer push a phone's screen sideways.
+- `harmattan check --github` shows a file it could not read on the run itself. GitHub said only that a command failed.
 
 ### Added
+- `--wait 2m` for `harmattan test` and `harmattan simulate` gives a system that is still starting time to answer. The GitHub and GitLab files use it.
 - `harmattan demo` opens a [demo clinic](docs/demo-clinic.md) that uses Harmattan the way real software would. It plays 28 scenarios, all 46 situations and invented patients, and `--check` says whether each went as expected. The installer offers to open it, and the checker links to it. **Play** runs an ordinary day at the clinic, so you can watch records reach the exchange, until you pause it.
 - The checker opens on your own data. Every record in a file gets its own answer, and choosing one shows only its problems. Examples are beside it.
 - The practice exchange takes records from the demo clinic and from your own app. Each has its own traffic log, notes and sign-in help.

@@ -1,9 +1,10 @@
 # Copy into .gitlab-ci.yml. Problems show in the merge request's test report.
 health-records:
-  image: ghcr.io/harmattan-fhir/harmattan:1.0.0-ci # works once the first release is out
+  image: ghcr.io/harmattan-fhir/harmattan:1.0.0-ci
   stage: test
   timeout: 10 minutes
   script:
+    # test-records is the folder in your project that holds them. Change the name if yours differs.
     - harmattan check test-records --junit harmattan.xml
     # Many old problems? Save them once with "harmattan check test-records --json > harmattan-known.json",
     # then add --known harmattan-known.json above. Only new problems will fail.
@@ -22,7 +23,7 @@ health-system:
     - name: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA # your software's own image
       alias: app
   script:
-    - harmattan test http://app:8080/fhir --test-system --junit harmattan-system.xml
+    - harmattan test http://app:8080/fhir --test-system --wait 3m --junit harmattan-system.xml
   artifacts:
     when: always
     reports:

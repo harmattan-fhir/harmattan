@@ -35,6 +35,11 @@ func GitHub(w io.Writer, l problems.List) {
 	}
 }
 
+// Stopped shows on the run itself why nothing was checked. Without it, GitHub says only that a command failed.
+func Stopped(w io.Writer, err error) {
+	fmt.Fprintf(w, "::error title=Harmattan could not check::%s\n", data(err.Error()))
+}
+
 // GitHub reads these characters as instructions, so a file name must not be able to hold them.
 func data(s string) string {
 	return strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A").Replace(s)

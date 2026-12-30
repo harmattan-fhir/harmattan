@@ -180,6 +180,13 @@ func (c *client) callWith(ctx context.Context, method, path string, send any, x 
 	return a, nil
 }
 
+// Asking again changes none of these.
+var (
+	errStopped = errors.New("it was stopped")
+	errTrust   = errors.New("its security certificate could not be trusted")
+	errPlain   = errors.New("it does not use https; write http:// instead")
+)
+
 func reason(err error) error {
 	var dns *net.DNSError
 	var slow net.Error
@@ -187,15 +194,15 @@ func reason(err error) error {
 	case errors.Is(err, errCut):
 		return errCut
 	case errors.Is(err, context.Canceled):
-		return errors.New("it was stopped")
+		return errStopped
 	case errors.As(err, &dns):
 		return errors.New("that address was not found")
 	case errors.As(err, &slow) && slow.Timeout():
 		return errors.New("it took over 30 seconds to answer")
 	case strings.Contains(err.Error(), "certificate"):
-		return errors.New("its security certificate could not be trusted")
+		return errTrust
 	case strings.Contains(err.Error(), "server gave HTTP response to HTTPS client"):
-		return errors.New("it does not use https; write http:// instead")
+		return errPlain
 	}
 	return errors.New("nothing answered there")
 }

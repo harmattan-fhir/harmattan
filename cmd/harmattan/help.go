@@ -29,6 +29,7 @@ var reports = [][2]string{{"json", "Print the report as JSON"}, {"html file", "S
 
 var onSystem = append([][2]string{
 	{"test-system", "Confirm that this is a test system. Always needed"},
+	{"wait time", "Give a system that is still starting this long to answer, such as 2m"},
 	{"bundles", "Send transaction bundles"},
 	{"bundle-path path", "Send them to another address on the server"},
 	{"no-read-back", "For servers that never let anyone read records"},

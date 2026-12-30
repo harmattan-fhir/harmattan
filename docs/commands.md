@@ -102,6 +102,7 @@ Saves invented patients on a FHIR test server, reads them back, reports what cha
 | Option | What it does |
 |---|---|
 | `--test-system` | You confirm that this is a test system. Always needed |
+| `--wait 2m` | Gives a system that is still starting this long to answer |
 | `--bundles` | Sends transaction bundles |
 | `--bundle-path Bundle` | Sends them to another address on the server |
 | `--no-read-back` | For servers that never let anyone read records |

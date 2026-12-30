@@ -309,3 +309,45 @@ func parse(s string) map[string]any {
 	_ = d.Decode(&m)
 	return m
 }
+
+// In a pipeline the system has often only just started, so --wait gives it time. A wrong address or a refusal is told at once.
+func TestWaitsForASystemThatIsStarting(t *testing.T) {
+	e, err := engine.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack := e.Pack
+	up, asked := time.Now().Add(700*time.Millisecond), 0
+	f := &fake{kept: map[string]map[string]any{}}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if asked++; time.Now().Before(up) {
+			switch asked % 3 {
+			case 0:
+				w.WriteHeader(http.StatusServiceUnavailable)
+			case 1:
+				w.WriteHeader(http.StatusNotFound)
+			default:
+				panic(http.ErrAbortHandler) // the line drops
+			}
+			return
+		}
+		f.ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	if _, err := Run(context.Background(), "t", pack, srv.URL+"/fhir", Options{}, time.Now()); err == nil || !strings.Contains(err.Error(), "--wait") {
+		t.Error("nothing says how to wait:", err)
+	}
+	if r, err := Run(context.Background(), "t", pack, srv.URL+"/fhir", Options{Wait: 20 * time.Second}, time.Now()); err != nil || r.Totals.Pass == 0 {
+		t.Error("did not wait:", err)
+	}
+	start := time.Now()
+	if _, err := Run(context.Background(), "t", pack, "http://127.0.0.1:1/fhir", Options{Wait: 600 * time.Millisecond}, time.Now()); err == nil || !strings.Contains(err.Error(), "600ms") || time.Since(start) < 500*time.Millisecond {
+		t.Error("the wait did not end as asked:", err)
+	}
+	no := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(401) }))
+	defer no.Close()
+	start = time.Now()
+	if _, err := Run(context.Background(), "t", pack, no.URL, Options{Wait: time.Minute}, time.Now()); err == nil || time.Since(start) > 5*time.Second {
+		t.Error("waited for a system that had already answered:", err)
+	}
+}

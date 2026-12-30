@@ -242,9 +242,15 @@ func check(args []string, out, errs io.Writer, s report.Style) int {
 			return stop(errs, err)
 		}
 	}
+	unread := func(err error) int {
+		if *github {
+			pipeline.Stopped(out, err)
+		}
+		return stop(errs, err)
+	}
 	b, err := intake.Paths(paths)
 	if err != nil {
-		return stop(errs, err)
+		return unread(err)
 	}
 	for _, n := range b.Notes {
 		fmt.Fprintln(errs, "Note: "+n)
@@ -253,7 +259,7 @@ func check(args []string, out, errs io.Writer, s report.Style) int {
 		fmt.Fprintf(errs, "Left out, because they hold no health records: %s\n", strings.Join(b.Left, ", "))
 	}
 	if len(b.Records) == 0 {
-		return stop(errs, errors.New("no health records found there. Harmattan reads .json, .ndjson, .xml, .csv and .xlsx files"))
+		return unread(errors.New("no health records found there. Harmattan reads .json, .ndjson, .xml, .csv and .xlsx files"))
 	}
 	warning := privacy.Check(b.Records).Warning()
 	switch {
@@ -430,6 +436,7 @@ func testSystem(cmd string, pack *rules.Pack, args []string, out, errs io.Writer
 	sure, asJSON := fs.Bool("test-system", false, ""), fs.Bool("json", false, "")
 	html, junit := fs.String("html", "", ""), fs.String("junit", "", "")
 	bundles, path, blind := fs.Bool("bundles", false, ""), fs.String("bundle-path", "", ""), fs.Bool("no-read-back", false, "")
+	wait := fs.Duration("wait", 0, "")
 	where, err := parse(fs, args)
 	if err != nil {
 		return stop(errs, err)
@@ -440,6 +447,9 @@ func testSystem(cmd string, pack *rules.Pack, args []string, out, errs io.Writer
 	if !*sure {
 		return stop(errs, errors.New("this writes invented patients to that system, then removes them. Never use a live system. If it is a test system, add --test-system"))
 	}
+	if *wait < 0 || *wait > time.Hour {
+		return stop(errs, errors.New("write --wait as a time up to 1h, such as 2m or 90s"))
+	}
 	auth := ""
 	if os.Getenv("HARMATTAN_AUTH") != "" || os.Getenv("HARMATTAN_AUTH_FILE") != "" {
 		if auth, err = secret("HARMATTAN_AUTH"); err != nil {
@@ -448,7 +458,10 @@ func testSystem(cmd string, pack *rules.Pack, args []string, out, errs io.Writer
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	o := system.Options{Auth: auth, Bundles: *bundles, BundlePath: strings.Trim(*path, "/"), Blind: *blind}
+	o := system.Options{Auth: auth, Bundles: *bundles, BundlePath: strings.Trim(*path, "/"), Blind: *blind, Wait: *wait}
+	if *wait > 0 {
+		fmt.Fprintf(errs, "Giving the system up to %s to start.\n", *wait)
+	}
 	var r *system.Report
 	if cmd == "simulate" {
 		fmt.Fprintf(errs, "Playing nine clinic situations. This takes up to a minute. Seed %d.\n", seed)

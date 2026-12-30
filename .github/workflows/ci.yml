@@ -81,6 +81,10 @@ jobs:
         run: docker run --rm --network none --read-only --cap-drop ALL harmattan:ci try
       - name: The demo clinic, every scenario
         run: docker run --rm --network none --read-only --cap-drop ALL harmattan:ci demo --check
+      - name: The files people copy into their own pipelines
+        run: |
+          docker build -q --target ci -t harmattan:ci-shell .
+          sh deploy/pipeline_test.sh harmattan:ci harmattan:ci-shell
 
   install:
     strategy:

@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 env:
-  HARMATTAN: ghcr.io/harmattan-fhir/harmattan:1.0.0 # works once the first release is out
+  HARMATTAN: ghcr.io/harmattan-fhir/harmattan:1.0.0
 jobs:
   records:
     runs-on: ubuntu-24.04
@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # test-records is the folder in your project that holds them. Change the name if yours differs.
       - name: Check test records
         run: >
           docker run --rm --network none --read-only --cap-drop ALL --user "$(id -u)"
@@ -34,9 +35,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # This needs a compose.yml in your project. Change the command and the address if you start it another way.
       - name: Start your software
         run: docker compose up --detach --wait
       - name: Test it with invented patients
         run: >
           docker run --rm --network host --read-only --cap-drop ALL
-          "$HARMATTAN" test http://localhost:8080/fhir --test-system
+          "$HARMATTAN" test http://localhost:8080/fhir --test-system --wait 3m
