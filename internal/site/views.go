@@ -15,7 +15,7 @@ var docView = template.Must(template.New("doc").Parse(strings.TrimSpace(`
 `)))
 
 var docHome = template.Must(template.New("docs").Parse(strings.TrimSpace(`
-<main id="main" class="dochome"><div class="dochead dots"><h1>Harmattan documentation</h1><p>Start testing in minutes, then find every rule, command and guide in one place.</p>
+<main id="main" class="dochome"><div class="dochead dots"><h1>Harmattan documentation</h1><p>Learn what Harmattan does, run your first check, and find help for every step after that.</p>
 <button class="bigseek" type="button" data-open="finder" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.500"/><path d="m13.200 13.200 4 4"/></svg><span>Search the documentation</span><kbd data-key="K"></kbd></button></div>
 {{range $g, $m := .Groups}}<section><h2>{{.Title}}</h2><ul class="by{{len .Pages}}">{{range $i, $p := .Pages}}<li{{if and (eq $g 0) (eq $i 0)}} class="first"{{end}}><a href="{{.Slug}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Icon}}"/></svg><strong>{{.Title}}</strong><span>{{.About}}</span></a></li>{{end}}</ul></section>{{end}}
 {{if .Live}}<p class="soft">Harmattan is running, so you can change the example records in these pages and check them again.</p>{{end}}</main>

@@ -1,11 +1,13 @@
 # Medicines and insurance checks
 
-A record can be perfectly formed and still hand a medicine to the wrong patient, or claim for cover that has ended. These two packs find mistakes that the records themselves can prove. They never judge treatment, price or whether an HMO should pay.
+A record can be written correctly and still give a medicine to the wrong patient, or claim on insurance that has ended. This page lists what Harmattan looks for in prescriptions, dispensing and insurance claims.
+
+It only finds mistakes that the records themselves show, such as a medicine handed over after it expired. It never judges the treatment, the price or whether an insurer (HMO) should pay.
 
 **Reject** is only for what cannot be true or is about the wrong person. Anything with an honest explanation is a **flag**.
 
 ## Medicines
-Pack `ng-medicines`. It reads `Medication`, `MedicationRequest` (a prescription) and `MedicationDispense` (medicine handed over).
+These rules are in the pack `ng-medicines`. They read `Medication`, `MedicationRequest` (a prescription) and `MedicationDispense` (medicine handed over).
 
 | Rule | Answer | Finds | Source |
 |---|---|---|---|
@@ -18,7 +20,7 @@ Pack `ng-medicines`. It reads `Medication`, `MedicationRequest` (a prescription)
 | NG-MED-007 | flag | A prescription that does not say how to take it | Nigeria Core draft 0.1.0, which demands it |
 
 ## Insurance
-Pack `ng-insurance`. It reads `Coverage` and `Claim`.
+These rules are in the pack `ng-insurance`. They read `Coverage` (a person's insurance) and `Claim` (a request for payment).
 
 | Rule | Answer | Finds | Source |
 |---|---|---|---|

@@ -1,6 +1,13 @@
 # Put Harmattan to work
 
-Catch a wrong record before it reaches a patient. There are three places to use Harmattan. Start with the first.
+This page is for the people who build and run health software. It shows how to make Harmattan part of your work, so that mistakes are found early and without anyone having to remember to look.
+
+There are three places to use it:
+1. **On every code change**, so a mistake never leaves the developer's desk.
+2. **Against a running test system**, to see what it really does with a patient's record.
+3. **Beside a live system**, to warn you about records as they move.
+
+Most teams start with the first.
 
 The files below name a `ghcr.io` image. To use images you built yourself, run this and change the names:
 ```bash
@@ -8,6 +15,8 @@ docker build -t harmattan:dev . && docker build --target ci -t harmattan:ci .
 ```
 
 ## 1. On every code change
+Tools such as GitHub and GitLab can run checks by themselves each time a developer changes the software. Copy one file into your project and Harmattan becomes one of those checks.
+
 | You use | Copy | Problems show |
 |---|---|---|
 | GitHub | [`github-actions.yml`](github-actions.yml) | On the lines of the pull request |
@@ -19,10 +28,11 @@ Both files expect your invented records in a folder named `test-records`. Their 
 Exit code 0 means nothing to fix, 1 something to fix, 2 could not check fully. Let 1 and 2 stop the build.
 
 ## 2. Against a running test system
+Checking files shows whether records are right. This shows whether your system keeps them right.
 ```bash
 harmattan test https://test.example.org/fhir --test-system
 ```
-It saves invented patients on a FHIR R4 server, reads them back, reports what was refused, lost, changed or wrongly kept, then removes them.
+Harmattan saves invented patients on your system, reads them back and compares. It tells you what was refused, lost, changed or wrongly kept, then removes them. Your system needs to accept FHIR R4.
 
 - **Never use a live system.** Real registers must not hold invented patients.
 - If it has only just started, as in a pipeline, add `--wait 2m`. Harmattan starts as soon as it answers. With `--bundles`, "not found" at `/metadata` counts as an answer.
@@ -33,6 +43,7 @@ It saves invented patients on a FHIR R4 server, reads them back, reports what wa
 - A system that only queues bundles (status 202) can't be judged, so it is "not tested".
 
 ### Software that only sends
+Some apps send records and never receive them. For these, Harmattan plays the system on the other side.
 ```bash
 harmattan receive
 ```
@@ -46,7 +57,7 @@ Open http://localhost:4895 and point your test software at `http://localhost:489
 ## 3. Beside a live system
 > **Before real records pass through it,** your organisation completes its own data protection assessment and approval. Set it up and test it with invented patients first. An answer is advice, and never decides care.
 
-`harmattan live` runs inside the organisation's own network. It keeps no records and sends nothing on. Its answers, logs and counts never repeat what a record says.
+`harmattan live` runs inside your organisation's own network. As records pass between systems, each one can be sent to it for a second opinion. It keeps no records and sends nothing on, and its answers, logs and counts never repeat what a record says.
 
 | Request | Answer |
 |---|---|

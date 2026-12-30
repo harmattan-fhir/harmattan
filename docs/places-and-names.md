@@ -1,6 +1,8 @@
 # Wards and repeated patients
 
-Two mistakes hide well: a ward written under the wrong area, and one person registered twice. Harmattan flags both. It never rejects a record for them, and never joins two people together.
+Two mistakes are hard to see by eye. One is a ward written under the wrong local government area, which sends a patient's numbers to the wrong place. The other is one person registered twice, which splits their history in two.
+
+Harmattan points out both with a flag, so that a person can look. It never rejects a record for them, and never joins two people together. This page explains how it decides, and what it can miss.
 
 ## A ward in the wrong area: NG-PLACE-004
 Harmattan compares the ward name with [GRID3](https://grid3.org) v4.0 (October 2026): 9,335 ward areas across every state and all 774 local government areas, with other spellings.

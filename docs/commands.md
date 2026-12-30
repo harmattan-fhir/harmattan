@@ -1,8 +1,10 @@
 # Commands
 
-Everything `harmattan` can do. `harmattan help` lists the commands, and `harmattan help check` or `harmattan check --help` explains one.
+You use Harmattan by typing `harmattan` and a word for what you want, such as `harmattan check`. This page lists every command and its options. If you are new, you need only three: `harmattan try` to see examples, `harmattan check` for your own files and `harmattan serve` for the page in your browser.
 
-Exit codes are the same everywhere: 0 nothing to fix, 1 something to fix, 2 could not check.
+`harmattan help` lists the commands, and `harmattan help check` explains one.
+
+Each command ends with a number, called an exit code, that other tools can read: 0 means nothing to fix, 1 something to fix and 2 could not check.
 
 ## check
 ```bash

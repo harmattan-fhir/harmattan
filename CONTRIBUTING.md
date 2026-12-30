@@ -1,6 +1,8 @@
 # Contributing to Harmattan
 
-Harmattan helps health software handle real Nigerian patients. You can help without writing code: if you work in a Nigerian clinic, the most useful thing is a situation we don't cover yet.
+Thank you for thinking of helping. Harmattan finds mistakes in health records before they reach a patient, and it is only as good as the situations it knows about.
+
+You can help without writing code. If you work in a Nigerian clinic, the most useful thing you can give is a situation that software gets wrong and we don't cover yet.
 
 There is no agreement to sign. You keep the copyright in your work, share it under the project's Apache 2.0 licence, and [sign off](#sign-your-work) each commit.
 

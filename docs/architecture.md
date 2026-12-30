@@ -1,6 +1,10 @@
 # Architecture
 
-One Go program with a clean core and thin edges. The core takes records and rule packs and returns answers; it never touches the network, clock or disk. The command line, web page, API, AI agent connection and practice server all call that same core, so they cannot disagree. It keeps nothing by default.
+This page is for people who want to change Harmattan, or to judge how it is built.
+
+Harmattan is one program, written in Go. In the middle is a core that takes a record and the rules, and returns an answer. Everything else is a way to reach that core: the web page, the commands, the HTTP services and the AI agent connection. Because they all ask the same core, they always give the same answer.
+
+The core never touches the network, the clock or the disk, and Harmattan keeps no records by default.
 
 ![How Harmattan is built: five ways in, one core that reads a record and checks it against the health standard and the Nigerian rules, and one answer for people, pipelines, other systems and AI agents](images/architecture.svg)
 

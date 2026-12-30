@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -380,5 +381,69 @@ func TestWaitsForASystemThatIsStarting(t *testing.T) {
 	start = time.Now()
 	if _, err := Run(context.Background(), "t", pack, hung.URL, Options{Wait: 500 * time.Millisecond}, time.Now()); err == nil || time.Since(start) > 10*time.Second || !strings.Contains(err.Error(), "500ms") || strings.Contains(err.Error(), "30 seconds") {
 		t.Error("a system that never answers held the test past its wait:", err, time.Since(start))
+	}
+}
+
+func TestWaitsWithSignIn(t *testing.T) {
+	e, err := engine.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &fake{kept: map[string]map[string]any{}}
+	srv := httptest.NewServer(f)
+	defer srv.Close()
+	port := srv.URL[strings.LastIndex(srv.URL, ":"):]
+	was := lookup
+	defer func() { lookup = was }()
+	// The name of a system in the same pipeline appears only when its container starts.
+	asked := 0
+	lookup = func(context.Context, string) ([]net.IPAddr, error) {
+		if asked++; asked < 3 {
+			return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+		}
+		return []net.IPAddr{{IP: net.IPv4(127, 0, 0, 1)}}, nil
+	}
+	address := "http://localhost" + port + "/fhir"
+	if _, err := Run(context.Background(), "t", e.Pack, address, Options{Auth: "Bearer x"}, time.Now()); err == nil || !strings.Contains(err.Error(), "not found") || !strings.Contains(err.Error(), "--wait") || strings.Contains(err.Error(), "https") {
+		t.Error("a name that is not there yet was called unsafe:", err)
+	}
+	asked = 0
+	if r, err := Run(context.Background(), "t", e.Pack, address, Options{Auth: "Bearer x", Wait: time.Minute}, time.Now()); err != nil || r.Totals.Pass == 0 || asked < 3 {
+		t.Error("did not wait for the name:", err, asked)
+	}
+	// A public address is refused at once, and nothing is sent to it.
+	asked = 0
+	lookup = func(context.Context, string) ([]net.IPAddr, error) {
+		asked++
+		return []net.IPAddr{{IP: net.IPv4(127, 0, 0, 1)}, {IP: net.IPv4(8, 8, 8, 8)}}, nil
+	}
+	if _, err := Run(context.Background(), "t", e.Pack, address, Options{Auth: "Bearer x", Wait: time.Minute}, time.Now()); err == nil || !strings.Contains(err.Error(), "use an https address") || asked != 1 {
+		t.Error("sign-in details were let out:", err, asked)
+	}
+	// The wait and a stop both end the search for a name.
+	lookup = func(context.Context, string) ([]net.IPAddr, error) {
+		return nil, &net.DNSError{Err: "no such host", IsNotFound: true}
+	}
+	start := time.Now()
+	if _, err := Run(context.Background(), "t", e.Pack, address, Options{Auth: "Bearer x", Wait: 400 * time.Millisecond}, time.Now()); err == nil || !strings.Contains(err.Error(), "waited 400ms") {
+		t.Error("the wait did not end as asked:", err)
+	}
+	gone, stop := context.WithCancel(context.Background())
+	stop()
+	if _, err := Run(gone, "t", e.Pack, address, Options{Auth: "Bearer x", Wait: time.Minute}, time.Now()); err == nil || time.Since(start) > 10*time.Second {
+		t.Error("a stop did not end the wait:", err)
+	}
+	lookup = was
+	// A refusal counts even when the rest of the answer breaks off.
+	n := 0
+	no := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n++
+		w.Header().Set("Content-Length", "100")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte("{"))
+	}))
+	defer no.Close()
+	if _, err := Run(context.Background(), "t", e.Pack, no.URL, Options{Wait: 3 * time.Second}, time.Now()); err == nil || !strings.Contains(err.Error(), "HARMATTAN_AUTH") || n != 1 {
+		t.Error("asked again after a refusal:", err, n)
 	}
 }

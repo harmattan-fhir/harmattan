@@ -73,10 +73,10 @@ Everything kept, which stays on this machine. Empty in a container.
 | 403 | Error | The page was opened under another name. It only answers as localhost. |
 | 500 | Error | They cannot be cleared. |
 
-### See who did what
+### See your team and who did what
 `GET /api/history`
 
-Only on a shared install, and only for a manager. The last 500, newest first. Rule codes and totals; nothing from a record.
+Only on a shared install, and only for a manager. The people who may sign in, and the last 500 things done, newest first. Rule codes and totals; nothing from a record.
 
 | Status | Gives | Meaning |
 |---|---|---|
@@ -282,12 +282,22 @@ Send: WrongRule as application/json
 | `where` | string | always | The part of the record. |
 | `why` | string | always |  |
 
-**History.** What was done on a shared install.
+**History.** The team, and what was done on a shared install.
 
 | Field | Kind | There | What it is |
 |---|---|---|---|
 | `events` | list of Event | always |  |
+| `people` | list of Member | always | Everyone who may sign in. |
 | `unreadable` | integer | always | Damaged lines left out. |
+| `you` | Member | always |  |
+
+**Member.** A person who may sign in. Never their password.
+
+| Field | Kind | There | What it is |
+|---|---|---|---|
+| `added` | string | sometimes | UTC time. |
+| `name` | string | always |  |
+| `role` | string | always | One of checker, manager. |
 
 **Record.** A FHIR R4 record, or a Bundle of them.
 

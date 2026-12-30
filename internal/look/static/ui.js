@@ -57,6 +57,10 @@ function more(c, docs, apart) {
   return p;
 }
 
+// remember keeps the role of whoever is signed in to a team page, until the tab closes, so each page can show a manager the way to their team.
+const remember = (role) => { try { if (role) sessionStorage.setItem("harmattan-role", role); else sessionStorage.removeItem("harmattan-role"); } catch { /* private window */ } if ($("team")) $("team").hidden = role !== "manager"; };
+if ($("team")) try { remember(sessionStorage.getItem("harmattan-role")); } catch { /* private window */ }
+
 async function ask(path, body) {
   const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
   const out = await res.json();

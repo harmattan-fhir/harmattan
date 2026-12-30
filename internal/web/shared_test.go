@@ -59,6 +59,16 @@ func TestShared(t *testing.T) {
 		}
 	}
 	w := call("GET", "/api/history", "amina", boss, at, "")
+	// A manager sees who may sign in, and never a password hash.
+	if s := w.Body.String(); !strings.Contains(s, `"you":{"name":"amina","role":"manager"}`) || !strings.Contains(s, `{"name":"musa","role":"checker","added":"`) || strings.Contains(s, "hash") {
+		t.Error("the people are wrong:", s)
+	}
+	if h := call("GET", "/api/situations", "musa", staff, at, "").Header(); h.Get("X-Harmattan-Name") != "musa" || h.Get("X-Harmattan-Role") != shared.Checker {
+		t.Error("the page cannot say who is signed in", h)
+	}
+	if w := call("GET", "/team.html", "amina", boss, at, ""); w.Code != 200 || !strings.Contains(w.Body.String(), `aria-current="page">Team</a>`) {
+		t.Error("no team page", w.Code)
+	}
 	if s := w.Body.String(); !strings.Contains(s, `"who":"musa"`) || !strings.Contains(s, "cleared the counts") || strings.Contains(s, "ZZ") {
 		t.Error(s)
 	}

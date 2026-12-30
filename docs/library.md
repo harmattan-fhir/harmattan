@@ -1,6 +1,8 @@
 # Go library
 
-Use Harmattan's checks inside your own Go program or tests. It opens no network connection, writes no file and keeps no record.
+This page is for developers who write Go. You can call Harmattan's checks from your own program or tests, without starting another service. The library opens no network connection, writes no file and keeps no record.
+
+If you write in another language, use the [commands](commands.md) or the [HTTP services](api.md).
 
 ```go
 c, err := harmattan.New(harmattan.Options{}) // takes a few seconds; make one and keep it

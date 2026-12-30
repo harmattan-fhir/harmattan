@@ -1,6 +1,8 @@
 # Clinic simulator
 
-Clinics lose power halfway through a record. Phones send the same child twice. A baby gets a name after an older edit was saved offline. The simulator plays these days against your FHIR **test** system, then looks at what it kept.
+A clinic loses power halfway through saving a record. A phone with poor signal sends the same child twice. A change made offline arrives days late and replaces a newer one. These are ordinary days, and they are where records get lost or doubled.
+
+The clinic simulator acts out nine of these days on your **test** system. It sends invented patients the way a clinic would, then looks at what your system kept. It is for teams whose software receives and stores records.
 
 ```bash
 harmattan simulate https://test.example.org/fhir --test-system
@@ -12,7 +14,7 @@ harmattan simulate https://test.example.org/fhir --test-system
 - 10.66% of 1.52 million fingerprinted records in Nigeria's HIV repository were duplicates ([study](https://pmc.ncbi.nlm.nih.gov/articles/PMC12380403/)).
 
 ## What a standard server does
-We tried these cases on HAPI FHIR 9.0.0, a common open-source server, with its default settings:
+We tried these cases on HAPI FHIR 9.0.0, a common open source server, with its default settings. FHIR has safety features that prevent most of these problems, but the software sending the record must ask for them:
 
 | Case | Plain request | With the standard's safety feature |
 |---|---|---|
@@ -25,7 +27,7 @@ We tried these cases on HAPI FHIR 9.0.0, a common open-source server, with its d
 A server isn't wrong to make two copies of a plain upload: the standard says to. What matters is whether it honours the safety features, so the simulator sends the way careful software should.
 
 ## The nine days
-Nigeria's draft core guide (version 0.1.0, 9 Aug 2026), in its server requirements, asks for conditional create, versioned updates and all-or-nothing transactions. FHIR R4 defines what each one does. Anything neither covers is marked as Harmattan's judgement.
+Nigeria's draft core guide (version 0.1.0, 9 Aug 2026) asks a server for three things: not to save the same record twice (conditional create), not to let an old change replace a newer one (versioned update), and to save a group of records fully or not at all (transactions). FHIR R4 defines what each one does. Anything neither covers is marked as Harmattan's judgement.
 
 | Situation | What Harmattan does | What the system must do | Source |
 |---|---|---|---|

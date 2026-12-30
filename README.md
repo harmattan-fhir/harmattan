@@ -10,14 +10,14 @@
 <h3 align="center">FHIR testing, built for Nigeria.</h3>
 
 <p align="center">
-  Catch bad health records before they reach production. See the line, the reason and the fix.
+  Find mistakes in health records before they reach a patient.
 </p>
 
 <p align="center">
+  <a href="docs/what-is-harmattan.md">What is Harmattan?</a> &nbsp;|&nbsp;
   <a href="docs/start.md">Quick start</a> &nbsp;|&nbsp;
   <a href="docs/README.md">Documentation</a> &nbsp;|&nbsp;
-  <a href="docs/install.md">Install and deploy</a> &nbsp;|&nbsp;
-  <a href="docs/agents.md">AI agents</a> &nbsp;|&nbsp;
+  <a href="docs/install.md">Install</a> &nbsp;|&nbsp;
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -29,9 +29,23 @@
 
 ![Harmattan marks the line where a vaccine dose is dated before the child was born, says why, and gives the fix](docs/images/showcase.png)
 
-Harmattan is a free, open source FHIR R4 validator with 42 more checks for what goes wrong in Nigerian health data: a local government area in the wrong state, a dose dated before birth, a medicine recorded against the wrong patient. It also knows what is unusual but right, such as a baby with no name yet or twins on one phone.
+## What is Harmattan?
+Harmattan is a free, open source tool that checks health records for mistakes. It is built for Nigeria.
 
-It runs on your machine, in your pipeline and beside your coding agent. Nothing you check leaves your environment.
+When a patient moves from one clinic to another, their record should move too. Health software does this by sharing records in one agreed format, called FHIR (said "fire"). Harmattan checks that a record follows the format, and then that it makes sense for a real patient in Nigeria.
+
+That second part matters. A record can be written perfectly and still say that a child was vaccinated before being born, that Aninri is in Kaduna, or that one person's medicine went to somebody else. Harmattan finds these mistakes, shows where they are and explains how to fix them. It also knows what is unusual but true, such as a baby with no name yet, or twins who share one phone number.
+
+It runs on your own computer, and nothing you check leaves it.
+
+## Who is it for?
+| You are | How Harmattan helps | Start with |
+|---|---|---|
+| **A health worker or records officer** | Learn what goes wrong in records, and tell us what software gets wrong in your clinic. No code needed | [What is Harmattan?](docs/what-is-harmattan.md) |
+| **Making health software** | Find mistakes at your desk, before a clinic does | [Quick start](docs/start.md) |
+| **Running a system that stores records** | See what it does with unusual patients, power cuts and repeats | [Test your system](deploy/README.md#2-against-a-running-test-system) |
+| **Leading a team, programme or state** | Share one page, add your own rules and see what software can prove | [One Harmattan for a team](docs/shared.md) |
+| **Learning or teaching** | Eight short exercises with Nigerian examples | [Exercises](docs/exercises/README.md) |
 
 ## Install
 Linux and macOS:
@@ -46,37 +60,32 @@ Or build it here with Docker:
 ```bash
 docker build -t harmattan:dev . && docker run --rm --network none harmattan:dev try
 ```
-It is one program for software in any language. You don't need Go, Java or a FHIR server. The installer checks what it downloads and works offline too. If something is wrong, `harmattan doctor --fix` finds it and repairs what it safely can. [Every way to install](docs/install.md)
+It works with software written in any language, and you don't need anything else installed. The installer checks what it downloads, and there is a way to [install without internet](docs/install.md#without-internet). If something goes wrong, `harmattan doctor --fix` finds the problem and repairs what it safely can. [Every way to install](docs/install.md)
 
 ## Use it
-```bash
-harmattan try
-```
-```bash
-harmattan check my-records
-```
-```bash
-harmattan serve
-```
-```bash
-harmattan demo
-```
-The first runs 46 Nigerian situations. The second checks your own test records, in [FHIR JSON or XML, CSV or Excel](docs/files.md). The third opens the checker in your browser. The last opens a [demo clinic](docs/demo-clinic.md) and a practice exchange. Use invented patients only.
+| Type this | What happens |
+|---|---|
+| `harmattan try` | Checks 46 situations from Nigerian clinics, with invented patients, and explains each answer |
+| `harmattan serve` | Opens the checker in your browser, where you can paste a record or open a file |
+| `harmattan check my-records` | Checks your own test records, in [FHIR, Excel or CSV files](docs/files.md) |
+| `harmattan demo` | Opens a [pretend clinic](docs/demo-clinic.md) and a practice exchange |
+
+Use invented patients only, never real ones.
 
 ![A child's record says Aninri is in Kaduna. Harmattan rejects it and marks the line. The state is corrected to Enugu, and the record is accepted.](docs/images/demo.gif)
 
 <p align="center"><img src="brand/screens/terminal.webp" width="700" alt="harmattan check records. 2 things to fix. 4 records checked: 1 accept, 1 flag, 2 reject. Each problem says where, why and how to fix it."></p>
 
 ## See it at work
-`harmattan demo` opens three pages. **Check** says whether a record is right. The **demo clinic** shows software using Harmattan all day. The **exchange** shows what happens to records when the national exchange fails.
+The best way to understand Harmattan is to watch it. `harmattan demo` opens a pretend clinic with invented patients. Press **Play** and they arrive one after another. The clinic asks Harmattan about each record, holds back the wrong ones and sends the rest to a practice exchange, the shared system where other clinics would find them.
 
-Press **Play** and patients arrive one after another. Take the exchange down and see who loses a record.
+Then switch the exchange off, as happens on a bad network day, and see what becomes of the records.
 
 | A wrong ID never leaves the clinic | Saved, but the answer was lost. Is that one patient or two? |
 |---|---|
 | ![The demo clinic's log. The newest line is a national ID with a digit missing. It is rejected and held for staff, with the fix beside it.](brand/screens/clinic.webp) | ![The practice exchange. An app's record was saved but the answer never came back. The log says it was not guarded, so sending it again could keep it twice.](brand/screens/exchange.webp) |
 
-Then use your own system in place of either one:
+When you are ready, put your own test system in place of either one:
 
 | You have | Do this |
 |---|---|
@@ -86,11 +95,13 @@ Then use your own system in place of either one:
 Use test systems only, never a live one. [How to connect your system](docs/demo-clinic.md#connect-your-own-system)
 
 ## What the answers mean
+Every record gets one of four answers:
+
 | Answer | Meaning |
 |---|---|
-| **Accept** | It passed the standard and the Nigerian rules |
-| **Accept with a flag** | Usable now. Follow it up later |
-| **Reject** | Fix it before using the record |
+| **Accept** | Harmattan found nothing wrong |
+| **Accept with a flag** | The record can be used now, but something is unusual. Follow it up later |
+| **Reject** | Something is wrong. Fix it before using the record |
 | **Not fully checked** | Harmattan could not tell, so it is never a pass |
 
 A baby with no name yet is still a patient, so Harmattan accepts the record and flags the name for later:
@@ -100,7 +111,7 @@ A baby with no name yet is still a patient, so Harmattan accepts the record and 
 An answer is a practice check, not a government certificate. [What the answers mean](docs/answers.md)
 
 ## What it checks
-Every record is checked against FHIR R4 first, then against 42 Nigerian rules:
+Every record is first checked against the FHIR standard (release 4, called R4). Then it is checked against 42 Nigerian rules. Each rule has a reason and a source:
 
 | Area | Rules | For example |
 |---|---|---|
@@ -110,14 +121,14 @@ Every record is checked against FHIR R4 first, then against 42 Nigerian rules:
 | [Vaccines](packs/ng-immunisation/rules.json) | 7 | A dose dated before birth, or a vaccine that had expired |
 | [Medicines](packs/ng-medicines/rules.json) | 7 | A medicine handed to a different patient |
 | [Insurance claims](packs/ng-insurance/rules.json) | 8 | Cover that belongs to someone else |
-| [Diagnosis and lab codes](packs/ng-codes/rules.json) | 3 | A mistyped LOINC number |
+| [Diagnosis and lab codes](packs/ng-codes/rules.json) | 3 | A mistyped code for a lab test (LOINC) |
 
 The last rule tells you when a kind of record has no Nigerian rules yet. `harmattan rules` lists them all, each with its reason and source.
 
-**With the national guides:** the drafts of [Nigeria Core](https://github.com/digitalhealth-gov-ng/ng-core/tree/published) 0.1.0 and the [NPHCDA immunisation guide](https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/) 0.9.0 are built in. A record that names one of their profiles is checked against it too. Harmattan works beside your FHIR server and does not replace it.
+**With the national guides:** Nigeria is writing its own guides to FHIR. The drafts of [Nigeria Core](https://github.com/digitalhealth-gov-ng/ng-core/tree/published) 0.1.0 and the [NPHCDA immunisation guide](https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/) 0.9.0 are built in. A record that names one of their profiles is checked against it too. Harmattan works beside your FHIR server and does not replace it.
 
-## Check every pull request
-Save this as `.github/workflows/harmattan.yml`, and put your invented records in `test-records`. Problems show on the lines that caused them.
+## Check every code change
+If your project is on GitHub, Harmattan can check your test records each time somebody changes the software. Save this as `.github/workflows/harmattan.yml`, and put your invented records in `test-records`. Problems show on the lines that caused them.
 
 ```yaml
 name: Health records
@@ -134,22 +145,20 @@ jobs:
 
 [The full version, GitLab and Jenkins](deploy/README.md)
 
-## Find your way in
-| You are | Start with |
+## More ways to use it
+| You would like to | Go to |
 |---|---|
-| New here | [The demo clinic](docs/demo-clinic.md), to see everything at work with one command or one click |
-| Building health software | [Check every code change](deploy/README.md) in GitHub, GitLab or Jenkins |
-| Running a FHIR server | [Test it](deploy/README.md#2-against-a-running-test-system), then [play bad days at a clinic](docs/clinic-simulator.md) |
-| Making an app that only sends records | [The practice exchange](docs/practice-server.md), which breaks on purpose |
-| Using OpenMRS | [The OpenMRS guide](deploy/openmrs.md) |
-| Leading a team | [One page for everyone](docs/shared.md), with sign-in, roles and history |
-| Running a programme or a state | [Your own rules](docs/rule-packs.md), written as data |
-| Writing Go | [The library](docs/library.md) |
-| A coding agent, or working with one | [The MCP server](docs/agents.md) and [`AGENTS.md`](AGENTS.md) |
-| Learning or teaching FHIR | [Eight short exercises](docs/exercises/README.md) |
-| Working in a clinic | [Tell us what software gets wrong](https://github.com/harmattan-fhir/harmattan/issues/new?template=1-situation.yml). No code needed |
+| Practise for a failing exchange, with an app that only sends records | [The practice exchange](docs/practice-server.md) |
+| Act out a clinic's bad days on your test system | [The clinic simulator](docs/clinic-simulator.md) |
+| Prepare for certification | [The readiness report](docs/readiness.md) |
+| Test OpenMRS | [The OpenMRS guide](deploy/openmrs.md) |
+| Add rules for a programme or a state | [Rule packs](docs/rule-packs.md) |
+| Let an AI coding assistant check its work | [AI agents](docs/agents.md) and [`AGENTS.md`](AGENTS.md) |
+| Check records from a Go program | [The Go library](docs/library.md) |
 
-## Deploy it for a team
+## Set it up for a team
+A team page is one Harmattan that everyone opens in their browser, with sign-in and history. You can put it on your own server or with a cloud provider:
+
 | Where | How |
 |---|---|
 | A Linux server | `sudo sh server.sh --host check.example.org` |
@@ -158,23 +167,23 @@ jobs:
 | Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/harmattan-fhir/harmattan) |
 | Google Cloud Run | [Run on Google Cloud](https://deploy.cloud.run/?git_repo=https://github.com/harmattan-fhir/harmattan) |
 
-Each asks for sign-in from the first minute. [Setup, updates and backup](docs/install.md)
+Each one asks for a sign-in from the first minute. [Setup, updates and backup](docs/install.md)
 
 ## Why it exists
-We tested HAPI FHIR 9.0.0, a widely used open source server, with its default settings. It kept every unusual but real patient, which is right. It also kept 10 of 11 wrong records.
+Health records are stored on servers, and a good server refuses a wrong record. We tested HAPI FHIR 9.0.0, a widely used open source server, with its default settings. It kept every unusual but real patient, which is right. It also kept 10 of 11 wrong records.
 
 HAPI is not broken. A server only knows the rules it has been given, and nobody had given it Nigeria's.
 
 ## How it is built
 ![How Harmattan is built: five ways in, one core that checks a record against the health standard and the Nigerian rules, and one answer](docs/images/architecture.svg)
 
-One Go program, with no database and no outside service. Rules are data, each with a source and a worked example. Fixed rules decide every answer, never an AI model. [Architecture](docs/architecture.md)
+Harmattan is one program, with no database and no outside service. Its rules are kept in plain files that anyone can read, each with a source and a worked example. Fixed rules decide every answer, never an AI model. [Architecture](docs/architecture.md)
 
 ## Your records stay yours
-Checking works offline. Reports, errors and logs name the part of a record, never what it says. Only the commands that test a server send records, and those are invented. Harmattan looks for updates only when you run `harmattan update`. [Security and privacy](docs/security.md)
+Harmattan checks records on your own computer and works with no internet. Its reports name the part of a record that is wrong, never what it says about the patient. Only the commands that test another system send records, and those are invented. Harmattan looks for updates only when you run `harmattan update`. [Security and privacy](docs/security.md)
 
 ## Help improve it
-The most useful thing you can send is a situation from a Nigerian clinic that Harmattan doesn't cover, with every personal detail changed.
+Harmattan is only as good as the situations it knows about. If you work in a Nigerian clinic, [tell us about one that software gets wrong](https://github.com/harmattan-fhir/harmattan/issues/new?template=1-situation.yml), with every personal detail changed. You don't need to write code.
 
 - [How to contribute](CONTRIBUTING.md), with good first tasks. There is no agreement to sign
 - [Roadmap](ROADMAP.md): what comes next, and what each plan waits for

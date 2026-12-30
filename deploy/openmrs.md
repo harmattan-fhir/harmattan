@@ -1,6 +1,8 @@
 # Testing an OpenMRS system
 
-See how your OpenMRS handles a baby with no name yet, or a dose sent twice. These steps follow the source of its [FHIR2 module](https://github.com/openmrs/openmrs-module-fhir2), so your version may differ.
+OpenMRS is an open source medical record system used in many clinics. This guide shows how to test yours with Harmattan, to see what it does with a baby who has no name yet, or a vaccine dose sent twice.
+
+You need someone who can sign in to OpenMRS as an administrator. The steps follow the source of its [FHIR2 module](https://github.com/openmrs/openmrs-module-fhir2), so your version may differ.
 
 Use a test copy only. Harmattan writes invented patients, then removes them.
 

@@ -1,11 +1,11 @@
 # Get ready for certification
 
-Nigeria plans to certify health software before it may connect to national systems. `harmattan ready` shows what your software can already prove, what failed, what nobody has tested and what only you can prove.
+Nigeria plans to certify health software before it may connect to national systems. The readiness report helps you prepare. It lists what the published documents ask for, and shows what your software can already prove, what failed, what has not been tested and what only you can show.
 
-It is a practice check. It is not a certificate or legal advice, and it gives no score, because one number would hide what is missing.
+It is for software makers, and for the hospitals, programmes and states that buy from them. It is a practice check, not a certificate or legal advice. It gives no score, because one number would hide what is missing.
 
 ## Run it
-Check your records, then test your software on a test system. Save each report.
+The report is made from checks you have already run. First check your records, then test your software on a test system. Save each report.
 
 ```bash
 harmattan check my-records --json > check.json

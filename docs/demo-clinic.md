@@ -1,6 +1,8 @@
 # Demo clinic
 
-See all of Harmattan at work before you connect anything of your own. The demo clinic is a pretend clinic system. It registers patients, asks Harmattan about every record, and sends the usable ones to a mock national exchange. Every patient is invented.
+The demo clinic is the easiest way to understand Harmattan. It is a pretend clinic, with a computer system like the ones real clinics use. You can watch it work and break it safely, because every patient is invented.
+
+The clinic registers a patient and asks Harmattan whether the record is right. Good records go on to a pretend national exchange, the shared system where other clinics would find them. Records with a mistake are held back for staff to correct.
 
 It comes with Harmattan, so there is nothing more to install.
 
@@ -8,16 +10,18 @@ It comes with Harmattan, so there is nothing more to install.
 ```bash
 harmattan demo
 ```
-Open http://localhost:4880/clinic/. The installer also offers to open it for you, and the checker links to it at the top of every page.
+Then open http://localhost:4880/clinic/ in your browser. The installer also offers to open it for you, and the checker links to it at the top of every page.
 
 With Docker:
 ```bash
 docker run --rm -p 127.0.0.1:4880:4880 harmattan:dev demo --in-container
 ```
-Nothing on your machine? [Open it in GitHub Codespaces](https://codespaces.new/harmattan-fhir/harmattan?quickstart=1). It runs on the free hours of your own GitHub account, so delete it when you are done.
+Would you rather install nothing? [Open it in GitHub Codespaces](https://codespaces.new/harmattan-fhir/harmattan?quickstart=1). It runs on the free hours of your own GitHub account, so delete it when you are done.
 
 ## Watch a day go by
-Press **Play**. The clinic log fills with patients, one line each: when, who, what happened, Harmattan's answer and where the record went. Click a line to see its record. They come in one after another, most with good records, some with flags, and a few with mistakes that the clinic holds back. Open the **Exchange** and the records arrive as you watch. Take the exchange down and the clinic keeps its records until it is back. It keeps up to 500, then takes no new ones.
+Press **Play** and patients start to arrive. Each one is a line in the clinic log: when they came, who they are, what happened, Harmattan's answer and where the record went. Most records are good, some have a flag, and a few have mistakes that the clinic holds back. Click a line to see the record.
+
+Now open the **Exchange** and watch the records arrive. Switch the exchange off, as happens on a bad network day, and the clinic keeps its records until it is back. It keeps up to 500, then takes no new ones.
 
 Press **Pause** at any time. Nothing from the day arrives after that. The day also stops a minute after you close or hide the page, or when the exchange is full, after about 50 minutes. **Clear** empties it. Without Play, nothing happens until you do it yourself.
 
@@ -31,6 +35,7 @@ Press **Pause** at any time. Nothing from the day arrives after that. The day al
 Green was accepted, amber was accepted with a flag, and red was rejected and held for staff. [What the answers mean](answers.md)
 
 ## Check the results
+You can also run everything at once, without the page:
 ```bash
 harmattan demo --check
 ```
@@ -39,7 +44,7 @@ This plays the 17 scenarios, 6 software bugs, 5 bad days at the exchange, all 46
 It shows that Harmattan and this clinic work together on invented data. It doesn't show how your own system does. For that, [put Harmattan to work](../deploy/README.md).
 
 ## Connect your own system
-There are two ways, and both show every request in the exchange's traffic log, under **Your own app** or **The demo clinic**. Use a test system, never a live one.
+When you have seen the demo, put your own test system in its place. You can replace the clinic with your app, or the exchange with your server. Either way, the exchange's traffic log shows every message, under **Your own app** or **The demo clinic**. Use a test system, never a live one.
 
 | You have | Do this |
 |---|---|

@@ -25,6 +25,7 @@ const (
 type client struct {
 	base string
 	auth string
+	name string // a host whose address is not known yet, so nothing may be sent to it
 	http *http.Client
 	weak *http.Client // sends in small pieces and never reuses a connection, for a bad line
 }
@@ -90,30 +91,42 @@ func newClient(ctx context.Context, address, auth string) (*client, error) {
 	if strings.ContainsAny(auth, "\r\n") {
 		return nil, errors.New("HARMATTAN_AUTH must be one line, such as: Bearer abc")
 	}
-	if auth != "" && u.Scheme == "http" && !nearby(ctx, u.Hostname()) {
-		return nil, errors.New("sign-in details would cross the internet unprotected; use an https address")
+	name := ""
+	if auth != "" && u.Scheme == "http" {
+		switch err := nearby(ctx, u.Hostname()); {
+		case errors.Is(err, errPublic):
+			return nil, err
+		case err != nil:
+			name = u.Hostname() // it may only be starting; each call looks again before it sends anything
+		}
 	}
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.ResponseHeaderTimeout = perCall
 	weak := tr.Clone()
 	weak.WriteBufferSize, weak.DisableKeepAlives = 64, true
 	stay := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &client{strings.TrimRight(u.String(), "/"), auth,
+	return &client{strings.TrimRight(u.String(), "/"), auth, name,
 		&http.Client{Transport: tr, Timeout: perCall, CheckRedirect: stay}, &http.Client{Transport: weak, Timeout: perCall, CheckRedirect: stay}}, nil
 }
 
-// nearby reports whether every address of the host is on this computer or a private network.
-func nearby(ctx context.Context, host string) bool {
-	list, err := net.DefaultResolver.LookupIPAddr(ctx, host)
-	if err != nil || len(list) == 0 {
-		return false
+// lookup finds the addresses behind a name. A test replaces it.
+var lookup = net.DefaultResolver.LookupIPAddr
+
+// nearby gives no error when every address of the host is on this computer or a private network.
+func nearby(ctx context.Context, host string) error {
+	list, err := lookup(ctx, host)
+	if err != nil {
+		return reason(err)
+	}
+	if len(list) == 0 {
+		return errNowhere
 	}
 	for _, a := range list {
 		if !a.IP.IsLoopback() && !a.IP.IsPrivate() {
-			return false
+			return errPublic
 		}
 	}
-	return true
+	return nil
 }
 
 func (c *client) call(ctx context.Context, method, path string, send any) (answer, error) {
@@ -121,6 +134,12 @@ func (c *client) call(ctx context.Context, method, path string, send any) (answe
 }
 
 func (c *client) callWith(ctx context.Context, method, path string, send any, x extra) (answer, error) {
+	if c.name != "" { // only the first call, before any others run beside it
+		if err := nearby(ctx, c.name); err != nil {
+			return answer{}, err
+		}
+		c.name = ""
+	}
 	var body io.Reader
 	size, use := 0, c.http
 	if send != nil {
@@ -169,7 +188,7 @@ func (c *client) callWith(ctx context.Context, method, path string, send any, x 
 	defer res.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
 	if err != nil {
-		return answer{}, errors.New("the answer broke off")
+		return answer{status: res.StatusCode}, errBroke
 	}
 	a := answer{status: res.StatusCode, location: res.Header.Get("Location"), version: res.Header.Get("ETag")}
 	if len(raw) <= maxAnswer {
@@ -186,6 +205,9 @@ var (
 	errLate    = errors.New("it did not answer in time")
 	errTrust   = errors.New("its security certificate could not be trusted")
 	errPlain   = errors.New("it does not use https; write http:// instead")
+	errPublic  = errors.New("sign-in details would cross the internet unprotected; use an https address")
+	errNowhere = errors.New("that address was not found")
+	errBroke   = errors.New("the answer broke off")
 )
 
 func reason(err error) error {
@@ -197,7 +219,7 @@ func reason(err error) error {
 	case errors.Is(err, context.Canceled):
 		return errStopped
 	case errors.As(err, &dns):
-		return errors.New("that address was not found")
+		return errNowhere
 	case errors.As(err, &slow) && slow.Timeout():
 		return errors.New("it took over 30 seconds to answer")
 	case strings.Contains(err.Error(), "certificate"):

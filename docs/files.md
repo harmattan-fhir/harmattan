@@ -1,12 +1,12 @@
 # File types
 
-Harmattan reads records in the files people really keep them in.
+Health records live in many kinds of files, from the FHIR files that software sends to the Excel register on a clinic's computer. Harmattan reads both. This page shows which files work and how to lay out a register.
 
 | File | What Harmattan does |
 |---|---|
-| FHIR JSON (`.json`, `.ndjson`) | Checks it as it is |
-| FHIR XML (`.xml`) | Reads the same record in FHIR's other main format, then checks it. In a terminal, problems point to the line in your XML. The checker shows the JSON it made, and points to the line there |
-| CSV and Excel (`.csv`, `.tsv`, `.xlsx`) | Reads a patient or vaccine register, makes a FHIR record from each person's rows, then checks them. Problems point to the row |
+| FHIR in JSON (`.json`, `.ndjson`), the most common way software sends records | Checks it as it is |
+| FHIR in XML (`.xml`), the other common way | Reads it, then checks it. In a terminal, problems point to the line in your XML. The checker shows the record as JSON, and points to the line there |
+| Excel and CSV registers (`.xlsx`, `.csv`, `.tsv`) | Reads a list of patients or vaccine doses, turns each person's rows into a FHIR record, then checks them. Problems point to the row |
 
 In the checker, choose **Open a file**, drop a file on the page, or paste rows straight from Excel. In a terminal:
 ```bash
@@ -14,7 +14,7 @@ harmattan check register.csv
 ```
 
 ## Registers
-Give each person or dose its own row, with headings. This is a whole register:
+A register is a list of patients, or of the vaccines they were given. Give each person or dose its own row, and put headings above the columns. This is a whole register:
 ```csv
 Card No,Surname,First name,Date of birth,Sex,State,LGA,Phone,Vaccine,Date given,Batch,Expiry
 C-0412,Okafor,Adaeze,01/02/2026,F,Enugu,Aninri,08000000101,Penta 1,15/03/2026,INVENTED-1,31/12/2027
@@ -37,7 +37,7 @@ The second row is refused: Aninri is in Enugu, not Kaduna.
 - Any column it can't read is named, so you know what was not checked.
 - Nothing is corrected. A date or number that makes no sense stays as it was typed, so the check finds it.
 
-This checks the register, not your software's own FHIR. To test your software, check the FHIR it sends.
+This tells you whether the register is right. It doesn't test the software that will send those records. For that, check the FHIR your software makes.
 
 ## Files it can't read
 | File | What to do |

@@ -273,7 +273,8 @@ mark(null); blank();
 (async () => {
   try {
     const res = await fetch("api/situations"); cases = await res.json();
-    $("history").hidden = res.headers.get("X-Harmattan-Role") !== "manager";
+    const name = res.headers.get("X-Harmattan-Name"); remember(res.headers.get("X-Harmattan-Role") || "");
+    if (name) $("kept").textContent = `Signed in as ${name}. Your team's server checks the record and keeps only its totals and rule codes, under your name.`;
     const first = el("option", "Your own data"); first.value = ""; $("case").append(first);
     for (const [area, name] of Object.entries(AREA)) {
       const box = el("section"), group = el("optgroup"); group.label = name; box.append(el("h3", name));

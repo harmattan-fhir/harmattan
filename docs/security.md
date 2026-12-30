@@ -1,14 +1,16 @@
 # Security and privacy
 
-The safest patient record is one we never hold. Harmattan runs in your own environment, keeps no record and needs no account.
+The safest patient record is one we never hold. Harmattan runs on your own computer or your organisation's server. It does not keep the records you check, does not send them to us, and needs no account.
+
+This page explains what happens to your records, which Nigerian laws we considered and how the software protects itself. The first two sections are for everyone; the rest is for whoever looks after security.
 
 ## What leaves your environment
 | Command | What it sends |
 |---|---|
-| `check`, `serve`, `agent` | Nothing. They work offline |
-| `test`, `simulate` | Invented patients, to the test server you name |
+| `check`, `serve`, `agent`: checking records, on a page or in a terminal | Nothing. They work offline |
+| `test`, `simulate`: testing another system | Invented patients, to the test server you name |
 | `update` | A request to the release page, only when you run it. Nothing about you or your records |
-| `receive`, `practice`, `live` | Answers, to the software that called them |
+| `receive`, `practice`, `live`: answering other software | Answers, to the software that called them |
 
 ## Your records
 - Use invented patients. Harmattan warns when records look like real people, and `--stop-if-real` stops there. It is a guess and can miss some.

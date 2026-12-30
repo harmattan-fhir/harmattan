@@ -170,12 +170,12 @@ func (r *Report) Add(t Test) {
 // first asks for the server's description, again and again while it seems to be starting, for as long as Wait allows.
 func (r *runner) first(ctx context.Context) (answer, error) {
 	if r.Wait <= 0 {
-		return r.call(ctx, http.MethodGet, "metadata", nil)
+		return r.describe(ctx)
 	}
 	limit, cancel := context.WithTimeout(ctx, r.Wait)
 	defer cancel()
 	for gap := 250 * time.Millisecond; ; gap = min(2*gap, 2*time.Second) {
-		a, err := r.call(limit, http.MethodGet, "metadata", nil)
+		a, err := r.describe(limit)
 		if err != nil && limit.Err() != nil && ctx.Err() == nil {
 			return a, errLate
 		}
@@ -193,10 +193,19 @@ func (r *runner) first(ctx context.Context) (answer, error) {
 	}
 }
 
+// describe asks once. A refusal counts even when the rest of the answer broke off.
+func (r *runner) describe(ctx context.Context) (answer, error) {
+	a, err := r.call(ctx, http.MethodGet, "metadata", nil)
+	if errors.Is(err, errBroke) && (a.status == http.StatusUnauthorized || a.status == http.StatusForbidden) {
+		err = nil
+	}
+	return a, err
+}
+
 // starting reports whether an answer is one that a system gives before it is ready: none, not found or not available.
 func (r *runner) starting(a answer, err error) bool {
 	if err != nil {
-		return !errors.Is(err, errTrust) && !errors.Is(err, errPlain) && !errors.Is(err, errStopped)
+		return !errors.Is(err, errTrust) && !errors.Is(err, errPlain) && !errors.Is(err, errPublic) && !errors.Is(err, errStopped)
 	}
 	// With bundles, "not found" is an answer: some of those systems never describe themselves.
 	return a.status == http.StatusNotFound && !r.Bundles || a.status >= 500

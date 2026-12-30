@@ -1,6 +1,6 @@
 # Roadmap
 
-What we plan to build, why, and what each plan is waiting for. It is for people who use Harmattan and people who want to help.
+What we plan to build next, why it matters and what each plan is waiting for. It is for people who use Harmattan and people who would like to help.
 
 Checked on 29 December 2026.
 

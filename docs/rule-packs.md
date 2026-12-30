@@ -1,12 +1,16 @@
 # Rule packs
 
-Your programme or state may ask for more than the national rules do. A rule pack adds that in one JSON file. It holds data, never program code.
+Harmattan's own rules are meant to suit all of Nigeria. Your programme or state may ask for more: a facility number on every patient, for example. A rule pack lets you add that yourself, without changing Harmattan or writing a program.
+
+A pack is one JSON file, a plain text file that software can read. You give it to Harmattan along with your records:
 
 ```bash
 harmattan check my-records --pack my-pack.json
 ```
 
 ## Layers
+Rules are applied in order, from the ones everybody shares to the ones only you use:
+
 | Order | Layer | Pack | Who sets it |
 |---|---|---|---|
 | 1 | FHIR standard and the national guides | built in | HL7, NDHI and NPHCDA. No pack can change these |

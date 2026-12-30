@@ -158,5 +158,7 @@ jobs:
           HARMATTAN_FIRST_PASSWORD="$(openssl rand -hex 32)"
           export HARMATTAN_FIRST_PASSWORD HARMATTAN_IMAGE=harmattan:ci
           docker compose -f deploy/team.yml up -d --wait
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4880/)" = 401
+          sh deploy/team_test.sh http://localhost:4880
+          docker compose -f deploy/team.yml up -d --wait --force-recreate # an update keeps the history
+          sh deploy/team_test.sh http://localhost:4880 kept
           docker compose -f deploy/team.yml down -v

@@ -1,9 +1,11 @@
 # AI agents
 
-AI agents write code quickly. The hard part is knowing it is right. Harmattan gives an agent a check it can't argue with: fixed rules decide, never a model.
+Many developers now write software with an AI assistant, often called an agent. It writes code quickly, but it can be wrong and sound sure. Harmattan gives it a way to check its own work: the assistant sends an invented record, and fixed rules answer. The assistant can't change the rules or argue with them.
+
+This page is for developers who use tools such as Claude Code, Cursor or Copilot.
 
 ## Connect one
-`harmattan agent` runs a local MCP server. It opens no files and uses no network. Most MCP clients take a block like this:
+Harmattan connects through MCP, a common way for AI assistants to use other tools. `harmattan agent` runs on your computer, opens no files and uses no network. Most assistants take a block like this in their settings:
 
 ```json
 {

@@ -1,5 +1,7 @@
 # Getting help
 
+You don't need to be technical to ask for help or to tell us something is wrong. Find what you need below.
+
 | You want to | Go to |
 |---|---|
 | Get started | [Quick start](../docs/start.md) |

@@ -85,7 +85,7 @@ func Handler(c Config) http.Handler {
 	c.slots = make(chan struct{}, atOnce)
 	mux := http.NewServeMux()
 	look.Mount(mux)
-	for _, name := range []string{"app.js", "history.js"} {
+	for _, name := range []string{"app.js", "team.js", "team.css"} {
 		mux.HandleFunc("GET /"+name, func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", look.Kind(name))
 			_, _ = w.Write(own(name))
@@ -102,7 +102,10 @@ func Handler(c Config) http.Handler {
 		front.Version, front.Styles, front.Scripts = look.Short(c.Version), []string{"docs.css"}, append(front.Scripts, "docs.js")
 	}
 	mux.HandleFunc("GET /{$}", Show(front))
-	mux.HandleFunc("GET /history.html", Show(look.Page{Title: "Who did what | Harmattan", Menu: menu("history", ""), Body: template.HTML(own("history.html")), Scripts: []string{"history.js"}}))
+	team := front // the same bar, search and Ask AI
+	team.Title, team.Menu, team.Body = "Team | Harmattan", menu("team", ""), template.HTML(own("team.html"))
+	team.Styles, team.Scripts = append(slices.Clone(front.Styles), "team.css"), append([]string{"team.js"}, front.Scripts[1:]...)
+	mux.HandleFunc("GET /team.html", Show(team))
 	if c.Docs != nil {
 		mux.Handle("GET /docs/", c.Docs)
 	}
@@ -154,7 +157,7 @@ func own(name string) []byte {
 func Menu(here, root string) []look.Link {
 	return []look.Link{
 		{Text: "Check", Href: root + "./", Here: here == "check"}, {Text: "Documentation", Href: root + "docs/", Here: strings.HasPrefix(here, "docs")},
-		{Text: "API", Href: root + "api.html", Here: here == "api"}, {Text: "History", Href: root + "history.html", Here: here == "history", ID: map[bool]string{true: "history"}[here != "history"]},
+		{Text: "API", Href: root + "api.html", Here: here == "api"}, {Text: "Team", Href: root + "team.html", Here: here == "team", ID: map[bool]string{true: "team"}[here != "team"]},
 	}
 }
 
@@ -506,12 +509,20 @@ func (c Config) signIn(next http.Handler) http.Handler {
 			Fail(w, http.StatusForbidden, "Only a manager can see this. Ask the person who runs Harmattan to change your role.")
 			return
 		}
-		w.Header().Set("X-Harmattan-Role", role) // the page shows managers a link to the history
+		w.Header().Set("X-Harmattan-Name", name) // the page says who is signed in, and shows managers the way to their team
+		w.Header().Set("X-Harmattan-Role", role)
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), person{}, name)))
 	})
 }
 
-func (c Config) history(w http.ResponseWriter, _ *http.Request) {
+// member is a person as the page shows them. Their password hash stays in the folder.
+type member struct {
+	Name  string `json:"name"`
+	Role  string `json:"role"`
+	Added string `json:"added,omitempty"`
+}
+
+func (c Config) history(w http.ResponseWriter, r *http.Request) {
 	if c.Desk == nil {
 		Fail(w, http.StatusNotFound, "Only a shared install keeps history. Start one with harmattan serve --shared and a folder.")
 		return
@@ -521,7 +532,16 @@ func (c Config) history(w http.ResponseWriter, _ *http.Request) {
 		Fail(w, http.StatusInternalServerError, "The history cannot be read. Ask the person who runs Harmattan to check its data folder.")
 		return
 	}
-	Send(w, http.StatusOK, map[string]any{"events": list, "unreadable": broken})
+	users, err := c.Desk.Users()
+	if err != nil {
+		Fail(w, http.StatusInternalServerError, "The list of users cannot be read. Ask the person who runs Harmattan to check its data folder.")
+		return
+	}
+	people := []member{}
+	for _, u := range users {
+		people = append(people, member{u.Name, u.Role, u.Added})
+	}
+	Send(w, http.StatusOK, map[string]any{"you": member{Name: who(r), Role: shared.Manager}, "people": people, "events": list, "unreadable": broken}) // only a manager gets this far
 }
 
 // Secure sets the headers every page of ours carries.

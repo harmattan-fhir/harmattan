@@ -1,10 +1,19 @@
 # Practice server
 
-What does your software do when the national exchange goes down, or saves a record and never says so? `harmattan practice` is a mock exchange that runs locally. Connect your test software, switch on a fault and watch. Use invented patients only; everything is forgotten when it stops.
+Clinics will send their records to a national exchange, a shared system that lets other clinics find them. On a bad day that exchange can go down, answer slowly, or save a record and lose the reply. Software that isn't ready for this loses patients or records them twice.
 
-It is the same server as `harmattan receive`, opened on its control page. `receive` adds the situations a person types in; faults work there too.
+The practice server is a pretend exchange on your own computer. You connect your test software to it, switch on a problem and watch what your software does. It is for developers and testers of software that sends records.
+
+```bash
+harmattan practice
+```
+Open http://localhost:4895 to see the control page. Use invented patients only. Everything is forgotten when it stops.
+
+`harmattan receive` starts the same server with a list of situations for a person to type into the software. Faults work there too.
 
 ## What it is based on
+Nigeria's exchange is not open for testing yet, so this one follows the published drafts:
+
 | Part | Source |
 |---|---|
 | A sandbox for makers, invented data, simplified sign-in allowed | Nigeria draft core guide, sandbox capability (0.1.0, 9 Aug 2026) |
@@ -14,9 +23,10 @@ It is the same server as `harmattan receive`, opened on its control page. `recei
 
 Both guides are drafts, so a real exchange may differ. Test against its own sandbox too when you have one.
 
-To try it without any software, open **Try it from a terminal** on the page and copy the command.
+To try it without any software of your own, open **Try it from a terminal** on the page and copy the command.
 
 ## The exchange, at `/fhir`
+This is the address your software sends records to. For developers, it does the following:
 - **Takes** single records, transactions and batches. A transaction is kept whole or not at all.
 - **Versions** every record (ETag). A change made from an old version is refused (`If-Match`, 412).
 - **Repeats** guarded by `If-None-Exist` are kept once.
@@ -30,12 +40,12 @@ Other software can use any IP address, `localhost`, a one-word name such as a co
 It holds 2,000 records or 64 MB from your app, and a bundle can have 2,000 entries.
 
 ## Sign-in
-Off at first. When on, `/fhir` needs a token from `/auth/token`, which lasts 5 minutes. `/fhir/.well-known/smart-configuration` describes it. In the [demo](demo-clinic.md), both are under `/exchange`.
+A real exchange asks software to prove who it is. Here that is off at first, so you can start quickly. When it is on, `/fhir` needs a token from `/auth/token`, which lasts 5 minutes. `/fhir/.well-known/smart-configuration` describes it. In the [demo](demo-clinic.md), both are under `/exchange`.
 1. **Practice password:** client `practice-app`, secret `practice-only`. It is public on purpose. Never reuse it.
 2. **Signed key**, as SMART Backend Services asks: paste your *public* key (JWK, RS384 or ES384) on the control page. The server checks the signature, who it is from and for, the time limit, and that it was not used before.
 
 ## Faults
-Each lasts for the next few requests, or until switched off.
+A fault is a problem you switch on by choice. Each lasts for the next few requests, or until you switch it off.
 
 | Fault | What your software sees | What good software does |
 |---|---|---|
@@ -47,7 +57,7 @@ Each lasts for the next few requests, or until switched off.
 | `cut` | The line drops; nothing was saved | Sends again |
 | `lost-answer` | The line drops, but the record **was** saved | Sends again with `If-None-Exist`, so there is one copy |
 
-`lost-answer` is the one that makes duplicates. Under `harmattan receive`, a child who arrives as two records fails the situation.
+`lost-answer` matters most, because it is the one that makes duplicates: the software thinks the record was lost, sends it again, and one child becomes two. Under `harmattan receive`, a child who arrives as two records fails the situation.
 
 ## In front of another test system
 `harmattan practice --in-front-of http://localhost:8080/fhir --test-system` passes requests on to a system you name, with the same faults and log. Strict, sign-in and the facility list belong to that system then, so ours are off. If that system answers with links to its own address, software that follows them goes around the faults.

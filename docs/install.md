@@ -1,10 +1,12 @@
 # Install and deploy
 
-Harmattan is one program. It needs no database, no account and no internet once it is installed.
+Harmattan is one program that you can put on your own computer or on a server for your team. It needs no database and no account, and once it is installed it needs no internet.
+
+If you only want to try it, the first row is enough. The others are for whoever looks after your organisation's servers.
 
 | You want | Use |
 |---|---|
-| A command on your machine | [The installer](#on-your-machine) |
+| Harmattan on your own computer | [The installer](#on-your-machine) |
 | A machine with no internet | [An offline copy](#without-internet) |
 | A page for your team, on a server | [The server script](#on-a-linux-server) |
 | A page for your team, in containers | [Docker Compose](#with-docker-compose) or [Kubernetes](#on-kubernetes) |

@@ -1,46 +1,49 @@
 # Documentation
 
-The same pages, with search and examples you can run, open in your browser with `harmattan serve`.
+New to Harmattan? Start with [What is Harmattan?](what-is-harmattan.md). It explains what the tool does and who it is for, without technical words.
+
+You can read these pages here, or in your browser with search and examples you can try. Run `harmattan serve` to open them there.
 
 ## Start here
-| Page | Read it to |
+| Page | What it covers |
 |---|---|
-| [Quick start](start.md) | Run your first check |
-| [Demo clinic](demo-clinic.md) | See Harmattan at work in a pretend clinic |
-| [Install and deploy](install.md) | Install it, put it on a server, update it, or fix an install |
-| [What the answers mean](answers.md) | Know what to do with accept, flag, reject and not fully checked |
-| [File types](files.md) | Check JSON, XML, CSV and Excel files |
-| [Exercises](exercises/README.md) | Learn FHIR on Nigerian records |
+| [What is Harmattan?](what-is-harmattan.md) | What it does, who it is for and the words we use |
+| [Quick start](start.md) | Run your first check in a few minutes |
+| [Demo clinic](demo-clinic.md) | Watch a pretend clinic use Harmattan all day |
+| [Install and deploy](install.md) | Put it on your computer or a server, keep it up to date, or fix an install |
+| [What the answers mean](answers.md) | What to do after accept, flag, reject or not fully checked |
+| [File types](files.md) | Which files you can check, including Excel registers |
+| [Exercises](exercises/README.md) | Learn FHIR with Nigerian examples |
 
 ## Test your software
-| Page | Read it to |
+| Page | What it covers |
 |---|---|
-| [Put Harmattan to work](../deploy/README.md) | Check every code change, a running server, or live messages |
-| [Practice server](practice-server.md) | See what your software does when the exchange breaks |
-| [Clinic simulator](clinic-simulator.md) | Play power cuts, repeats and late edits |
-| [Get ready for certification](readiness.md) | See what you can prove, what failed and what is coming |
-| [OpenMRS](../deploy/openmrs.md) | Test OpenMRS and its FHIR module |
-| [AI agents](agents.md) | Give a coding agent checks it can't argue with |
-| [One Harmattan for a team](shared.md) | Share a page, with sign-in and history |
+| [Put Harmattan to work](../deploy/README.md) | Check every code change, a running test system, or records as they move |
+| [Practice server](practice-server.md) | See what your software does when the exchange fails |
+| [Clinic simulator](clinic-simulator.md) | Try power cuts, repeated records and late changes on your test system |
+| [Get ready for certification](readiness.md) | See what you can already show, and what is missing |
+| [OpenMRS](../deploy/openmrs.md) | Test an OpenMRS system |
+| [AI agents](agents.md) | Let an AI coding assistant check its own work |
+| [One Harmattan for a team](shared.md) | Share one page, with sign-in and history |
 
 ## Rules
-| Page | Read it to |
+| Page | What it covers |
 |---|---|
-| [Rule packs](rule-packs.md) | Write rules for a programme or state |
-| [Medicines and insurance](medicines-and-insurance.md) | See what is checked in prescriptions and claims |
-| [Places and names](places-and-names.md) | See how wards and repeated patients are found |
+| [Rule packs](rule-packs.md) | Add rules for your programme or state |
+| [Medicines and insurance](medicines-and-insurance.md) | What is checked in prescriptions and claims |
+| [Places and names](places-and-names.md) | How a wrong ward or a repeated patient is found |
 
 ## Reference
-| Page | Read it to |
+| Page | What it covers |
 |---|---|
-| [Commands](commands.md) | Look up a command or option |
-| [HTTP services](api.md) | Call Harmattan from other software |
-| [Go library](library.md) | Check records from Go |
+| [Commands](commands.md) | Every command and option |
+| [HTTP services](api.md) | How other software can call Harmattan |
+| [Go library](library.md) | How to check records from a Go program |
 
 ## How it is made
-| Page | Read it to |
+| Page | What it covers |
 |---|---|
-| [Architecture](architecture.md) | Understand the design |
-| [Decisions](adr/) | See why it is this way |
-| [Security and privacy](security.md) | Know what is sent, kept and refused |
-| [Usage counts](usage-counts.md) | See what is counted on your machine |
+| [Architecture](architecture.md) | How the parts fit together |
+| [Decisions](adr/) | Why it was built this way |
+| [Security and privacy](security.md) | What happens to your records |
+| [Usage counts](usage-counts.md) | What is counted on your computer |

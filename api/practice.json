@@ -615,8 +615,8 @@
   "/api/history": {
    "get": {
     "operationId": "history",
-    "summary": "See who did what",
-    "description": "Only on a shared install, and only for a manager. The last 500, newest first. Rule codes and totals; nothing from a record.",
+    "summary": "See your team and who did what",
+    "description": "Only on a shared install, and only for a manager. The people who may sign in, and the last 500 things done, newest first. Rule codes and totals; nothing from a record.",
     "responses": {
      "200": {
       "description": "What was done.",
@@ -1367,12 +1367,24 @@
    },
    "History": {
     "type": "object",
-    "description": "What was done on a shared install.",
+    "description": "The team, and what was done on a shared install.",
     "required": [
+     "you",
+     "people",
      "events",
      "unreadable"
     ],
     "properties": {
+     "you": {
+      "$ref": "#/components/schemas/Member"
+     },
+     "people": {
+      "type": "array",
+      "description": "Everyone who may sign in.",
+      "items": {
+       "$ref": "#/components/schemas/Member"
+      }
+     },
      "events": {
       "type": "array",
       "items": {
@@ -1428,6 +1440,30 @@
       "additionalProperties": {
        "type": "integer"
       }
+     }
+    }
+   },
+   "Member": {
+    "type": "object",
+    "description": "A person who may sign in. Never their password.",
+    "required": [
+     "name",
+     "role"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string",
+      "enum": [
+       "checker",
+       "manager"
+      ]
+     },
+     "added": {
+      "type": "string",
+      "description": "UTC time."
      }
     }
    }

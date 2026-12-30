@@ -1,0 +1,15 @@
+<noscript><p class="band">This page needs JavaScript. The command line shows the same history without it: run <code>harmattan history</code>.</p></noscript>
+<main id="main" class="work two team">
+<section class="pane side" aria-label="Your team"><div class="fill">
+  <div><h2>Show</h2>
+  <label for="who">Person</label><select id="who"><option value="">Everyone</select>
+  <label for="when">When</label><select id="when"><option value="">Any time<option value="1">Last 24 hours<option value="7">Last 7 days<option value="30">Last 30 days</select>
+  <label for="what">What</label><select id="what"><option value="">Everything<option value="checks">Checks<option value="problems">Checks that found a problem<option value="changes">Changes to the team</select></div>
+  <div><h2>Most common problems</h2><p class="hint" id="noproblems">None yet.</p><div id="problems"></div></div>
+  <div class="last"><h2>People</h2><ul class="people" id="people"></ul>
+  <p class="hint">To add or remove someone, use <code>harmattan users</code> on the server. <a href="docs/shared" id="how">See how</a></p></div>
+</div></section>
+<section class="pane" aria-label="What was done"><header><h1>Team history</h1><button class="quiet" id="save" type="button" hidden>Download CSV</button></header>
+<p class="tally" id="tally" role="status">Loading.</p>
+<div class="fill entries"><div class="cols" id="cols" aria-hidden="true" hidden><span>Time</span><span>Who</span><span>What happened</span><span>Answers</span></div><ol id="log" tabindex="-1"></ol></div>
+<p class="status"><span id="you"></span><span>Totals and rule codes only. Nothing from a record is kept.</span></p></section></main>

@@ -16,7 +16,7 @@ var Screens = []string{"check.webp", "check-phone.webp", "rule-line.webp", "rule
 
 const (
 	promise = "FHIR testing, built for Nigeria."
-	summary = "Open-source FHIR R4 testing for Nigerian health software. Catch bad patient, vaccine, medicine and insurance records before production. Runs locally and in CI."
+	summary = "Harmattan is a free, open source tool that checks health records for mistakes. It tests FHIR R4 patient, vaccine, medicine and insurance records against real Nigerian situations."
 )
 
 // shown are the cases on the home page.
@@ -25,11 +25,11 @@ var shown = []string{"unnamed-baby", "wrong-state", "twins", "wrong-patient", "w
 type block struct{ Title, Text, Code, Link, Href string }
 
 var ways = []block{
-	{"In your terminal", "Check a file or a folder. Each problem comes with its line, its reason and its fix.", "harmattan check my-records", "What the answers mean", "docs/answers"},
-	{"In your CI pipeline", "Annotate the exact lines in a GitHub pull request, or export a JUnit report for GitLab and Jenkins.", "harmattan check test-records --github", "Ready files for pipelines", "docs/put-to-work"},
-	{"Against your test server", "Write invented patients to a FHIR test server, read them back, and see what it lost, changed or should have refused.", "harmattan test https://test.example.org/fhir --test-system", "Test a running system", "docs/put-to-work#2-against-a-running-test-system"},
-	{"Against a mock exchange", "Point your software at a mock national exchange, then add downtime, latency or lost responses.", "harmattan practice", "Use the practice server", "docs/practice-server"},
-	{"With an AI agent", "Give a coding agent a check it can't argue with. Fixed rules decide, never a model.", "harmattan agent", "Connect an agent", "docs/agents"},
+	{"On your computer", "Check a file or a folder. For each problem you see the line, the reason and the fix.", "harmattan check my-records", "What the answers mean", "docs/answers"},
+	{"On every code change", "Let GitHub, GitLab or Jenkins run Harmattan each time your software changes, and see problems on the lines that caused them.", "harmattan check test-records --github", "Files ready to copy", "docs/put-to-work"},
+	{"Against your test server", "Save invented patients on your test server, read them back, and see what it lost, changed or should have refused.", "harmattan test https://test.example.org/fhir --test-system", "Test a running system", "docs/put-to-work#2-against-a-running-test-system"},
+	{"Against a practice exchange", "Connect your software to a pretend national exchange, then take it down, slow it or lose its answers.", "harmattan practice", "Use the practice server", "docs/practice-server"},
+	{"With an AI agent", "Give an AI coding assistant a way to check its own work. Fixed rules decide, never a model.", "harmattan agent", "Connect an agent", "docs/agents"},
 }
 
 var limits = []block{
@@ -40,10 +40,12 @@ var limits = []block{
 }
 
 var questions = []block{
-	{Title: "Does my data leave my environment?", Text: "No. Checks run locally and work offline. Only the commands that test a server send anything, and they send invented patients."},
-	{Title: "What does it check against?", Text: "FHIR R4, Nigeria's two draft guides when a record names one (Nigeria Core and Immunisation 0.9.0), and Harmattan's own Nigerian rules. Each rule names its source."},
-	{Title: "Does my software need to use FHIR?", Text: "Yes, at the point where it sends or saves records. Harmattan reads FHIR R4 as JSON."},
-	{Title: "Can I add rules for my state or programme?", Text: "Yes. A rule pack is a JSON file. It can add rules or make them stricter. Making one gentler needs a written reason."},
+	{Title: "What is FHIR?", Text: "FHIR, said “fire”, is the format that health software around the world uses to share patient records. Nigeria's plan for national health systems names it. Harmattan reads release 4, called R4."},
+	{Title: "Do I need to be technical to use it?", Text: "Not to understand it or to help. You can try examples on this page, read what each answer means, and tell us what software gets wrong in your clinic. Connecting it to health software is a job for a developer."},
+	{Title: "Do my records leave my computer?", Text: "No. Harmattan checks them on your own computer, and works with no internet. Only the commands that test another system send anything, and they send invented patients."},
+	{Title: "What does it check against?", Text: "The FHIR standard, then Harmattan's own rules for Nigeria. If a record names one of Nigeria's two draft national guides (Nigeria Core and Immunisation 0.9.0), it is checked against that too. Each rule names its source."},
+	{Title: "Does my software need to use FHIR?", Text: "To test the software, yes, at the point where it sends or saves records. Harmattan can also check a patient or vaccine register kept in Excel or CSV."},
+	{Title: "Can I add rules for my state or programme?", Text: "Yes. You write them in one file, called a rule pack. It can add rules or make ours stricter. Making one gentler needs a written reason."},
 	{Title: "Is it approved by NPHCDA, NAFDAC or NHIA?", Text: "No. Harmattan is an independent open-source project."},
 	{Title: "What will it never do?", Text: "It never certifies a record, repairs one or decides care. When it can't check something it says so, and never calls that a pass."},
 	{Title: "What if a rule is wrong?", Text: "Open “Disagree with this answer?” under the answer. Harmattan writes a short report and links to the GitHub form to post it on. It sends nothing itself."},
@@ -67,6 +69,9 @@ func (s *Site) Public() (Files, error) {
 			return nil, fmt.Errorf("the picture %s is missing; see brand/src/screens.mjs", name)
 		}
 		out["img/"+name] = b
+	}
+	if err := putLogos(out); err != nil {
+		return nil, err
 	}
 	set := make([]example, len(shown))
 	for i, c := range shown {
@@ -105,7 +110,7 @@ func (s *Site) Public() (Files, error) {
 		catches = append(catches, c)
 	}
 	var body bytes.Buffer
-	data := map[string]any{"Mark": look.Mark(), "Proof": s.Proof, "Promise": promise, "Source": s.Source, "Window": template.HTML(window), "Catches": catches, "Rules": len(s.Engine.Pack.Rules), "Cases": len(s.cases), "Questions": questions}
+	data := map[string]any{"Mark": look.Mark(), "Proof": s.Proof, "Promise": promise, "Source": s.Source, "Window": template.HTML(window), "Catches": catches, "Rules": len(s.Engine.Pack.Rules), "Cases": len(s.cases), "Questions": questions, "Kinds": kinds}
 	if err := home.Execute(&body, data); err != nil {
 		return nil, err
 	}
@@ -232,27 +237,28 @@ https://:version.:project.pages.dev/*
 `
 
 var home = template.Must(template.New("home").Parse(strings.TrimSpace(`
-<main id="main"><section class="hero dots"><h1>{{.Promise}}</h1><p class="lead">Catch bad health records before they reach production. <br>See the line, the reason and the fix.</p>
-<p class="go"><a class="main" href="docs/start">Run your first check</a><a class="quiet" href="docs/">Explore the docs</a></p>
+<main id="main"><section class="hero dots"><h1>{{.Promise}}</h1><p class="lead">Harmattan is a free tool that checks health records for mistakes. <br>It shows what is wrong, why it matters and how to fix it.</p>
+<p class="go"><a class="main" href="docs/start">Run your first check</a><a class="quiet" href="docs/what-is-harmattan">What is Harmattan?</a></p>
 <div class="code first" data-copy><pre tabindex="0">{{with .Source}}git clone {{.}} harmattan &amp;&amp; cd harmattan
 {{end}}docker build -t harmattan:dev .
-docker run --rm --network none harmattan:dev try</pre></div><p class="beneath">{{if .Source}}You need Docker.{{else}}Run it in the project folder. You need Docker.{{end}} It checks {{.Cases}} built-in cases with the network off.</p></section>
+docker run --rm --network none harmattan:dev try</pre></div><p class="beneath">{{if .Source}}You need Docker.{{else}}Run it in the project folder. You need Docker.{{end}} It checks {{.Cases}} situations with invented patients, and the internet off.</p></section>
 <div class="app-shot"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>localhost:4880</span>{{.Mark}}<b>Harmattan</b></div><picture><source media="(max-width:760px)" srcset="img/check-phone.webp" width="780" height="1169"><img src="img/check.webp" width="2600" height="1480" fetchpriority="high" alt="The Harmattan checker with a small sample register opened. 6 records checked: 3 accepted, 2 flagged, 1 rejected. An invented child's address puts Aninri, an Enugu area, in Kaduna, so the line is marked and the fix is to correct the state or the local government area."></picture></div>
 {{with .Proof}}<section class="part mid" data-proof><h2>Trusted by <b>teams that test first</b></h2><p class="under">{{.Names}}</p><div class="belt">{{range $i, $row := .Logos}}<div class="run{{if $i}} back{{end}}"><ul>{{range $row}}<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{.Code}}"/></svg>{{.Title}}</li>{{end}}</ul><ul aria-hidden="true">{{range $row}}<li><svg viewBox="0 0 24 24"><path d="{{.Code}}"/></svg>{{.Title}}</li>{{end}}</ul></div>{{end}}</div></section>{{end}}
-<section class="part mid" id="product"><h2>Valid FHIR can still be <b>a wrong record</b></h2><p class="under">A record can pass every FHIR check and still say a child was vaccinated before being born.</p></section>
+<section class="part mid" id="product"><h2>What is <b>Harmattan?</b></h2><p class="under">When a patient moves between clinics, their record should move too. Health software shares records in one agreed format, called FHIR. Harmattan checks that a record follows the format, and that it makes sense for a real patient in Nigeria.</p></section>
 <div class="sheet">
-<section class="tale"><div class="tell"><p class="tag">Nigerian rules</p><h3>{{.Rules}} checks the standard doesn’t make</h3><p>Each rule names its reason, its fix and <em>its source</em>. Harmattan runs them after the full FHIR R4 check.</p><ul class="ticks">{{range .Catches}}<li><a href="{{.Href}}">{{.Title}}</a>, {{.Count}} rules</li>{{end}}</ul></div>
+<section class="tale"><div class="tell"><p class="tag">Nigerian rules</p><h3>It finds what a format check misses</h3><p>A record can be written perfectly and still say that a child was vaccinated <em>before being born</em>. Harmattan has {{.Rules}} rules for mistakes like this. Each one gives its reason, its fix and its source.</p><ul class="ticks">{{range .Catches}}<li><a href="{{.Href}}">{{.Title}}</a>, {{.Count}} rules</li>{{end}}</ul></div>
 <figure><div class="scene dots"><img class="under-shot" src="img/rule-line.webp" width="1073" height="744" loading="lazy" alt="Line 67 of a record is marked: the date of a vaccine dose."><img class="over-shot" src="img/rule-answer.webp" width="979" height="462" loading="lazy" alt="Reject. The dose is dated before the child was born. Fix: check the birth date and the dose date."></div><figcaption>Rule <a href="docs/rules/ng-vax-004">NG-VAX-004</a>, on an invented child</figcaption></figure></section>
-<section class="tale flip"><div class="tell"><p class="tag">Your pipeline</p><h3>Stop it in the pull request</h3><p><em>One command, one exit code.</em> When something needs fixing, the build stops and says where.</p><p>GitHub marks the exact lines. GitLab and Jenkins read the JUnit report.</p><p class="to"><a href="docs/put-to-work">Add it to your pipeline</a></p></div>
+<section class="tale flip"><div class="tell"><p class="tag">For developers</p><h3>Find mistakes before a clinic does</h3><p>Harmattan can check your test records <em>each time your software changes</em>. If something is wrong, it stops the change and shows where.</p><p>It works with GitHub, GitLab and Jenkins, and with software in any language.</p><p class="to"><a href="docs/put-to-work">Add it to your project</a></p></div>
 <figure><div class="term"><div class="chrome" aria-hidden="true"><i></i><i></i><i></i><span>Terminal</span></div><img src="img/terminal.webp" width="1400" height="1040" loading="lazy" alt="harmattan check records. 2 things to fix. 4 records checked: 1 accept, 1 flag, 2 reject. Each problem lists where, why and the fix."></div></figure></section>
-<section class="tale centre"><p class="tag">Private by design</p><h3>Your records never leave your machine</h3><p>No account, no upload, no internet needed. <em>Nothing you check is stored</em>, and patient details stay out of every report.</p><a class="badge" href="docs/security"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.500 6v5.500c0 4.600 3.100 8 7.500 9.500 4.400-1.500 7.500-4.900 7.500-9.500V6z"/><path d="m8.700 12 2.300 2.300 4.300-4.600"/></svg><span><strong>Runs with the network off</strong>docker run --network none</span></a></section>
-<section class="tale"><div class="tell"><p class="tag">Practice exchange</p><h3>Break the exchange before it breaks you</h3><p>Point your software at a mock national exchange, then take it down, slow it, or <em>lose its answer after it saves</em>.</p><ul class="ticks"><li>Seven faults, one click each</li><li>A log of what your software did next</li><li>Works in front of your own test server</li></ul><p class="to"><a href="docs/practice-server">Use the practice server</a></p></div>
+<section class="tale centre"><p class="tag">Private by design</p><h3>Your records stay on your computer</h3><p>There is no account and nothing to upload, and it works without internet. <em>The records you check are not kept</em>, and patient details stay out of every report.</p><a class="badge" href="docs/security"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.500 6v5.500c0 4.600 3.100 8 7.500 9.500 4.400-1.500 7.500-4.900 7.500-9.500V6z"/><path d="m8.700 12 2.300 2.300 4.300-4.600"/></svg><span><strong>Works with the internet off</strong>See what happens to your records</span></a></section>
+<section class="tale"><div class="tell"><p class="tag">Practice exchange</p><h3>Practise for a bad network day</h3><p>Clinics will send records to a national exchange, so that other clinics can find them. Harmattan includes a pretend one. Take it down, slow it, or <em>lose its answer</em>, and see whether your software loses a patient.</p><ul class="ticks"><li>Seven problems, one click each</li><li>A log of what your software did next</li><li>Works with your own test server too</li></ul><p class="to"><a href="docs/practice-server">Use the practice server</a></p></div>
 <figure><img class="flat" src="img/exchange.webp" width="2560" height="1860" loading="lazy" alt="The practice exchange. An app's record was saved but the answer never came back. The log says it was not guarded, so sending it again could keep it twice."></figure></section>
-<section class="tale"><div class="tell"><p class="tag">Teams and agents</p><h3>Fits the tools you already run</h3><p>The same rules answer everywhere, so a developer, a pipeline and an AI agent <em>all get the same answer</em>.</p></div>
-<div class="cells"><p>Connects to</p><div class="two"><a href="docs/put-to-work"><strong>CI pipelines</strong>GitHub Actions, GitLab and Jenkins.</a><a href="docs/put-to-work#2-against-a-running-test-system"><strong>FHIR test servers</strong>Writes, reads back and compares.</a><a href="docs/agents"><strong>AI coding agents</strong>A local MCP server. Fixed rules decide.</a><a href="docs/library"><strong>Go programs</strong>Import it, or call it from your tests.</a></div><p>Built in for teams</p><div class="three"><a href="docs/shared"><strong>Sign-in and roles</strong>One page for the whole team.</a><a href="docs/shared"><strong>History</strong>Who checked what, never what it said.</a><a href="docs/rule-packs"><strong>Your own rules</strong>For a state or a programme.</a></div></div></section>
+<section class="tale centre tools"><p class="tag">Your tools</p><h3>Works with the tools you have</h3><p>The same rules answer everywhere, so everyone on your team <em>gets the same answer</em>, whichever way they ask.</p>
+<div class="kinds">{{range .Kinds}}<a href="{{.Href}}"><strong>{{.Title}}</strong><span>{{.Text}}</span><ul>{{range .Tools}}<li><i><img src="img/tools/{{.Logo}}" width="26" height="26" loading="lazy" alt=""></i>{{.Name}}</li>{{end}}</ul></a>{{end}}</div>
+<div class="cells"><p>Built in for teams</p><div class="four"><a href="docs/shared"><strong>Sign-in and roles</strong>One page for the whole team.</a><a href="docs/shared#the-team-page"><strong>Team page</strong>Who checked what, and the most common mistakes.</a><a href="docs/rule-packs"><strong>Your own rules</strong>For a state or a programme.</a><a href="docs/library"><strong>Your own programs</strong>A library for software written in Go.</a></div></div></section>
 </div>
 <section class="part mid" id="try"><h2>See it <b>in action</b></h2><p class="under">Choose a record to see the answer, the reason and the fix. Every patient is invented.</p></section><div class="window">{{.Window}}</div>
-<section class="part mid"><h2>We tested <b>a standard FHIR server</b></h2><p class="under">HAPI FHIR 9.0.0, widely used and open source, with its default settings. It isn’t broken: nobody had given it Nigeria’s rules.</p></section>
+<section class="part mid"><h2>Why does it <b>matter?</b></h2><p class="under">We tested HAPI FHIR 9.0.0, a widely used server for health records, with its default settings. It kept most of the wrong records we sent. It isn’t broken: nobody had given it Nigeria’s rules.</p></section>
 <div class="stats dots"><div><strong>10 of 11</strong><span>wrong records it kept</span></div><div><strong>{{.Rules}}</strong><span>Nigerian rules in Harmattan</span></div><div><strong>{{.Cases}}</strong><span>situations to test with</span></div></div><p class="beneath"><a href="docs/put-to-work#2-against-a-running-test-system">Run the same test on your server</a></p>
 {{with .Proof}}<section class="part mid" data-proof><h2>Don’t take <b>our word for it</b></h2><p class="under">{{.Words}}</p></section><div class="stats dots" data-proof>{{range .Crowd}}<div><strong>{{.Title}}</strong><span>{{.Text}}</span></div>{{end}}</div><div class="belt wide" data-proof>{{range $i, $row := .Quotes}}<div class="run{{if $i}} back{{end}}"><ul>{{range $row}}<li class="quote{{if .Code}} night{{end}}"><div><i></i><strong>{{.Title}}</strong><span>{{.Link}}</span></div><p>{{.Text}}</p></li>{{end}}</ul><ul aria-hidden="true">{{range $row}}<li class="quote{{if .Code}} night{{end}}"><div><i></i><strong>{{.Title}}</strong><span>{{.Link}}</span></div><p>{{.Text}}</p></li>{{end}}</ul></div>{{end}}</div>{{end}}
 <section class="last">{{.Mark}}<h2>Would your software accept a baby with no name yet?</h2><p>Many Nigerian babies are vaccinated before their naming day. Find out in a few minutes.</p><p><a class="main" href="docs/start">Run your first check</a></p><p class="small">Free and open source. Linux, macOS and Windows. No account needed.</p></section>

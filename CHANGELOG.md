@@ -13,6 +13,9 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - Care for a patient with no name, one name or no ID is as usable as the patient's own record. A blood test, prescription or claim that named Nigeria Core was rejected for such a patient, and so was a vaccine dose when the patient's record named their clinic.
 - A vaccine row that says one dose in the name and another beside it, such as OPV 1 and dose 2, is no longer read as the first. It is rejected until the row says which was given.
 
+### Changed
+- The README, the website and every guide are written in plain English, so that people who are not technical can follow them. Each page opens with what it is and who it is for, and [What is Harmattan?](docs/what-is-harmattan.md) explains the words we use.
+
 ### Fixed
 - Two registers checked together no longer share patients. A child in one could be judged by the birth date of a child in the other.
 - When a link is rejected because the patient doesn't meet a guide, the answer names the part of the patient to look at.
@@ -31,6 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - `harmattan check --github` shows a file it could not read on the run itself. GitHub said only that a command failed.
 
 ### Added
+- **Team**, on a shared install, shows managers who did what, the most common problems and who may sign in. They can filter it and download it for a spreadsheet. The checker says who is signed in and what the team's server keeps.
 - `--wait 2m` for `harmattan test` and `harmattan simulate` gives a system that is still starting time to answer. The GitHub and GitLab files use it.
 - `harmattan demo` opens a [demo clinic](docs/demo-clinic.md) that uses Harmattan the way real software would. It plays 28 scenarios, all 46 situations and invented patients, and `--check` says whether each went as expected. The installer offers to open it, and the checker links to it. **Play** runs an ordinary day at the clinic, so you can watch records reach the exchange, until you pause it.
 - The checker opens on your own data. Every record in a file gets its own answer, and choosing one shows only its problems. Examples are beside it.

@@ -1,6 +1,6 @@
 # What it counts
 
-Harmattan counts which rules speak, so you can see what your software gets wrong most. The counts stay on your machine. Nothing is sent.
+Harmattan keeps a small tally of which rules found something, so you can see what your software gets wrong most often. The tally stays on your computer. Nothing is sent to us, and you can turn it off.
 
 | It keeps | It never keeps |
 |---|---|

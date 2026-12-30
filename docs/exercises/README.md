@@ -1,6 +1,8 @@
 # Exercises
 
-For students and new developers. Every patient is invented. You need `harmattan` and about an hour. Teachers: the [answers](answers.md) are on another page.
+Eight short exercises that teach how health records go wrong, and how to find it. They are for students, new developers and anyone who wants to understand FHIR with Nigerian examples.
+
+You need [Harmattan installed](../install.md) and about an hour. Every patient is invented. Teachers: the [answers](answers.md) are on another page.
 
 **For 1 to 5:** read the file and write down your guess first: accept, flag or reject, and why. Then run the check from this folder.
 
