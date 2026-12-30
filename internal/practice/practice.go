@@ -227,6 +227,7 @@ func (w *watch) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 func (x *Exchange) Wrap(base string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodOptions { // a browser asking permission, not the software itself
+			r.Header.Del(From)
 			next.ServeHTTP(w, r)
 			return
 		}

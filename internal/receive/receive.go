@@ -513,6 +513,7 @@ func (s *Server) fhir(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.store.base, s.from = practice.Base(r), practice.Sender(r)
+	s.store.from = s.from
 	steps := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/fhir"), "/"), "/")
 	if last := steps[len(steps)-1]; strings.HasPrefix(last, "$submit-ngimm-") {
 		steps = steps[:len(steps)-1]

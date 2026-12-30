@@ -206,11 +206,17 @@ func (x *reader) resource(from xml.StartElement, path string, depth int) (*objec
 	o := &object{}
 	kind := o.at("resourceType", false)
 	kind.has, kind.all = true, []any{from.Name.Local}
-	return o, x.fill(o, from.Name.Local, from, path, depth)
+	return o, x.fill(o, from.Name.Local, true, from, path, depth)
+}
+
+// attribute says whether FHIR writes a field as an attribute: the id of a part, the address of an extension and a
+// plain value. Everything else is an element. Reading one as the other would turn a wrong record into a right one.
+func attribute(def string, record bool, name string) bool {
+	return name == "id" && !record || name == "url" && def == "Extension" || name == "value" && def == "Element"
 }
 
 // fill reads everything up to the end of an element.
-func (x *reader) fill(o *object, def string, from xml.StartElement, path string, depth int) error {
+func (x *reader) fill(o *object, def string, record bool, from xml.StartElement, path string, depth int) error {
 	if depth > maxDepth {
 		return errors.New("nested too deeply to be a health record")
 	}
@@ -222,8 +228,14 @@ func (x *reader) fill(o *object, def string, from xml.StartElement, path string,
 		if a.Name.Space == "xmlns" || a.Name.Local == "xmlns" || a.Name.Space == "http://www.w3.org/2001/XMLSchema-instance" {
 			continue
 		}
+		if a.Name.Space != "" || !attribute(def, record, a.Name.Local) {
+			return x.bad("not a FHIR record in XML: it has an attribute that FHIR does not")
+		}
 		v := o.at(a.Name.Local, false)
-		v.has, v.all = true, append(v.all, a.Value)
+		if v.has {
+			return x.bad("not valid XML: it gives one attribute twice")
+		}
+		v.has, v.all = true, []any{a.Value}
 	}
 	for {
 		t, start, err := x.next()
@@ -236,6 +248,9 @@ func (x *reader) fill(o *object, def string, from xml.StartElement, path string,
 		el, ok := t.(xml.StartElement)
 		if !ok {
 			return nil
+		}
+		if attribute(def, record, el.Name.Local) {
+			return x.bad("not a FHIR record in XML: it has an element where FHIR has an attribute")
 		}
 		if err := x.child(o, def, el, start, path, depth+1); err != nil {
 			return err
@@ -290,7 +305,7 @@ func (x *reader) child(o *object, def string, el xml.StartElement, start int, pa
 		add(held, nil)
 	case f.kind == "" || f.kind[0] >= 'a' && f.kind[0] <= 'z': // a plain value, or a field FHIR does not have
 		one := &object{}
-		if err := x.fill(one, "Element", el, path, depth); err != nil {
+		if err := x.fill(one, "Element", false, el, path, depth); err != nil {
 			return err
 		}
 		plain := one.is["value"]
@@ -317,7 +332,7 @@ func (x *reader) child(o *object, def string, el xml.StartElement, start int, pa
 		add(value, more)
 	default:
 		one := &object{}
-		if err := x.fill(one, strings.TrimPrefix(f.kind, "@"), el, path, depth); err != nil {
+		if err := x.fill(one, strings.TrimPrefix(f.kind, "@"), false, el, path, depth); err != nil {
 			return err
 		}
 		add(one, nil)

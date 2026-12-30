@@ -6,8 +6,9 @@ import "time"
 type Expect struct {
 	State  string `json:"state"`
 	Answer string `json:"answer"`
-	Rule   string `json:"rule,omitempty"` // a rule that must speak; the start of its code is enough
-	Kept   int    `json:"kept,omitempty"` // how many records the exchange must then hold more
+	Rule   string `json:"rule,omitempty"`  // a rule that must speak; the start of its code is enough
+	Kept   int    `json:"kept,omitempty"`  // how many records the exchange must then hold more
+	Tries  int    `json:"tries,omitempty"` // the fewest times it must be sent, which shows that the fault happened
 }
 
 // fault is what goes wrong at the exchange, and for how many requests.
@@ -36,6 +37,9 @@ type group struct {
 func sent(answer, rule string) Expect { return Expect{State: "sent", Answer: answer, Rule: rule} }
 func staff(rule string) Expect        { return Expect{State: "staff", Answer: "reject", Rule: rule} }
 func kept(n int) Expect               { return Expect{State: "sent", Answer: "accept", Kept: n} }
+func again(n, tries int) Expect {
+	return Expect{State: "sent", Answer: "accept", Kept: n, Tries: tries}
+}
 
 // day counts from today in Lagos.
 func day(n int) string {
@@ -84,11 +88,11 @@ var scenarios = []group{
 		{Code: "bug-sum", Title: "It adds up a claim wrongly", kind: "claim", bugs: []string{"wrong-sum"}, expect: sent("flag", "NG-INS-004")},
 	}},
 	{"The exchange has a bad day", []scenario{
-		{Code: "down", Title: "It is down, then comes back", kind: "vaccine", change: stock, fault: &fault{"down", 2}, expect: kept(2)},
-		{Code: "busy", Title: "It is too busy to answer", kind: "vaccine", change: stock, fault: &fault{"busy", 1}, expect: kept(2)},
-		{Code: "cut", Title: "The line drops before anything is saved", kind: "vaccine", change: stock, fault: &fault{"cut", 1}, expect: kept(2)},
-		{Code: "lost", Title: "It saves the visit, but the answer is lost", kind: "vaccine", change: stock, fault: &fault{"lost-answer", 1}, expect: kept(2)},
-		{Code: "copy", Title: "The answer is lost, and the clinic forgets to ask for one copy", kind: "vaccine", change: stock, fault: &fault{"lost-answer", 1}, bugs: []string{"no-guard"}, expect: kept(4)},
+		{Code: "down", Title: "It is down, then comes back", kind: "vaccine", change: stock, fault: &fault{"down", 2}, expect: again(2, 3)},
+		{Code: "busy", Title: "It is too busy to answer", kind: "vaccine", change: stock, fault: &fault{"busy", 1}, expect: again(2, 2)},
+		{Code: "cut", Title: "The line drops before anything is saved", kind: "vaccine", change: stock, fault: &fault{"cut", 1}, expect: again(2, 2)},
+		{Code: "lost", Title: "It saves the visit, but the answer is lost", kind: "vaccine", change: stock, fault: &fault{"lost-answer", 1}, expect: again(2, 2)},
+		{Code: "copy", Title: "The answer is lost, and the clinic forgets to ask for one copy", kind: "vaccine", change: stock, fault: &fault{"lost-answer", 1}, bugs: []string{"no-guard"}, expect: again(4, 2)},
 	}},
 }
 

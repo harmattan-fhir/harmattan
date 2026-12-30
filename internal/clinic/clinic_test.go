@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -146,6 +148,7 @@ func TestOldWorkIsForgotten(t *testing.T) {
 		if err := c.add(&Job{}, m{}); err != nil {
 			t.Fatal(err)
 		}
+		c.jobs[len(c.jobs)-1].State = "sent"
 	}
 	if len(c.jobs) != mostJobs {
 		t.Error(len(c.jobs))
@@ -220,6 +223,157 @@ func TestADayPlaysUntilPausedOrUnwatched(t *testing.T) {
 	if c.playing || len(c.jobs) != n {
 		t.Error("it went on with nobody watching")
 	}
+}
+
+func TestAPauseStopsAPatientWhoIsWaiting(t *testing.T) {
+	was := beat
+	beat = 5 * time.Millisecond
+	c, h := open(t)
+	t.Cleanup(func() { c.Close(); time.Sleep(20 * time.Millisecond); beat = was })
+	call(c.Exchange(), "POST", "/api/practice", `{"fault":"down","times":0}`)
+	call(h, "POST", "/api/day", `{"on":true}`)
+	waits := func() bool {
+		return slices.ContainsFunc(c.list(), func(j Job) bool { return j.State == "waiting" && j.Tries > 0 })
+	}
+	for range 400 {
+		if waits() {
+			break
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	if !waits() {
+		t.Fatal("nobody waited")
+	}
+	call(h, "POST", "/api/day", `{"on":false}`)
+	call(c.Exchange(), "POST", "/api/practice", `{"fault":""}`)
+	if done(t, c); c.exchange.Held() != 0 {
+		t.Error("a patient arrived after the pause")
+	}
+}
+
+// Once the page is told the day is paused, nothing more may go out, even what was already being checked.
+func TestNothingLeavesAfterAPause(t *testing.T) {
+	was := beat
+	beat = 5 * time.Millisecond
+	var paused atomic.Bool
+	var late atomic.Int32
+	system := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if paused.Load() {
+			late.Add(1)
+		}
+		_, _ = io.WriteString(w, `{"resourceType":"Bundle","type":"transaction-response"}`)
+	}))
+	defer system.Close()
+	c, h := front(t, system.URL)
+	t.Cleanup(func() { c.Close(); time.Sleep(20 * time.Millisecond); beat = was })
+	for range 25 {
+		paused.Store(false)
+		call(h, "POST", "/api/day", `{"on":true}`)
+		time.Sleep(time.Duration(20+rand.IntN(25)) * time.Millisecond)
+		call(h, "POST", "/api/day", `{"on":false}`)
+		paused.Store(true)
+		time.Sleep(25 * time.Millisecond)
+	}
+	if n := late.Load(); n > 0 {
+		t.Error(n, "went out after a pause")
+	}
+}
+
+// A system that never answers must not hold up the page either.
+func TestAPauseDoesNotWaitForASlowSystem(t *testing.T) {
+	stop := make(chan struct{})
+	system := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-stop }))
+	defer system.Close()
+	defer close(stop)
+	c, h := front(t, system.URL)
+	call(h, "POST", "/api/scenarios", `{"code":"register"}`)
+	time.Sleep(200 * time.Millisecond)
+	from := time.Now()
+	call(h, "POST", "/api/clear", `{}`)
+	if took := time.Since(from); took > 5*time.Second || len(c.list()) != 0 {
+		t.Error("it took", took)
+	}
+}
+
+func TestARecordThatIsNeverTakenLetsOthersPast(t *testing.T) {
+	first := ""
+	system := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		if first == "" {
+			first = string(raw)
+		}
+		if first == string(raw) {
+			panic(http.ErrAbortHandler)
+		}
+		_, _ = io.WriteString(w, `{"resourceType":"Bundle","type":"transaction-response"}`)
+	}))
+	defer system.Close()
+	c, h := front(t, system.URL)
+	call(h, "POST", "/api/scenarios", `{"code":"register"}`)
+	call(h, "POST", "/api/scenarios", `{"code":"register","seed":99}`)
+	for range 400 {
+		if c.list()[0].State == "sent" {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if all := c.list(); all[0].State != "sent" || all[1].State != "waiting" {
+		t.Error(all[0].State, all[1].State)
+	}
+	if c.rest(1) >= c.rest(4) {
+		t.Error("the waits do not grow")
+	}
+}
+
+// A full exchange stays full until it is reset, so trying again for ever would stop the clinic.
+func TestAFullExchangeIsSaid(t *testing.T) {
+	full := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInsufficientStorage) }))
+	defer full.Close()
+	c, h := front(t, full.URL)
+	c.mu.Lock()
+	c.playing, c.looked = true, time.Now()
+	c.mu.Unlock()
+	call(h, "POST", "/api/scenarios", `{"code":"register"}`)
+	all := done(t, c)
+	if last := all[len(all)-1]; last.State != "staff" || len(last.Reasons) == 0 || !strings.Contains(last.Reasons[len(last.Reasons)-1].Text, "full") {
+		t.Error(last)
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.playing {
+		t.Error("the day went on with nowhere to send")
+	}
+}
+
+// The person named one system as a test system. Another one must never be sent a patient.
+func TestTheClinicSendsToNoOtherSystem(t *testing.T) {
+	other := make(chan string, 9)
+	second := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { other <- r.Method }))
+	defer second.Close()
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, second.URL, http.StatusTemporaryRedirect)
+	}))
+	defer first.Close()
+	c, h := front(t, first.URL)
+	call(h, "POST", "/api/scenarios", `{"code":"register"}`)
+	if all := done(t, c); all[0].State != "staff" || len(other) > 0 {
+		t.Error(all, len(other))
+	}
+}
+
+func front(t *testing.T, address string) (*Clinic, http.Handler) {
+	t.Helper()
+	at, err := url.Parse(address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	one, _ := open(t)
+	c, err := Open(context.Background(), "test", one.engine, web.DemoMenu, at, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Close)
+	return c, c.Page(nil)
 }
 
 func TestTheClinicKnowsWhatTheExchangeIsDoing(t *testing.T) {
@@ -316,5 +470,81 @@ func TestTheClinicSendsToATestSystem(t *testing.T) {
 	call(h, "POST", "/api/scenarios", `{"code":"register"}`)
 	if all := done(t, c); all[0].State != "staff" && all[1].State != "staff" {
 		t.Error(all)
+	}
+}
+
+// One record a system cannot take must not hold up the others behind it.
+func TestOneBadRecordDoesNotStopTheClinic(t *testing.T) {
+	n := 0
+	system := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if n++; n <= patience {
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+		_, _ = io.WriteString(w, `{"resourceType":"Bundle","type":"transaction-response"}`)
+	}))
+	defer system.Close()
+	c, h := front(t, system.URL)
+	call(h, "POST", "/api/scenarios", `{"code":"register"}`)
+	call(h, "POST", "/api/scenarios", `{"code":"register"}`)
+	all := done(t, c)
+	if first := all[1]; first.State != "staff" || first.Tries != patience || !strings.Contains(first.Reasons[len(first.Reasons)-1].Text, "failed") {
+		t.Error(first.State, first.Tries, first.Reasons)
+	}
+	if all[0].State != "sent" {
+		t.Error("the next one never went:", all[0].State)
+	}
+}
+
+// If the fault never happens, the scenario about it has shown nothing.
+func TestAFaultMustReallyHappen(t *testing.T) {
+	seen := 0
+	for _, g := range scenarios {
+		for _, s := range g.All {
+			if s.fault == nil {
+				continue
+			}
+			seen++
+			n := s.expect.Kept
+			j := Job{State: s.expect.State, Answer: s.expect.Answer, Kept: &n, Tries: 1, expect: &s.expect}
+			if j.judge(); *j.AsExpected {
+				t.Error(s.Code, "passes when nothing went wrong")
+			}
+		}
+	}
+	if seen < 5 {
+		t.Error(seen)
+	}
+}
+
+func TestClearLeavesNothingBehind(t *testing.T) {
+	c, h := open(t)
+	for range 25 {
+		call(h, "POST", "/api/scenarios", `{"code":"register"}`)
+		time.Sleep(time.Duration(rand.IntN(30)) * time.Millisecond)
+		call(h, "POST", "/api/clear", `{}`)
+		if time.Sleep(20 * time.Millisecond); c.exchange.Held() != 0 || len(c.list()) != 0 {
+			t.Fatal("something arrived after a clear")
+		}
+	}
+}
+
+func TestWorkStillToBeSentIsNeverForgotten(t *testing.T) {
+	c, _ := open(t)
+	c.Close() // so nothing moves
+	time.Sleep(50 * time.Millisecond)
+	c.mu.Lock()
+	c.jobs = nil
+	for range mostJobs {
+		c.jobs = append(c.jobs, &Job{State: "waiting"})
+	}
+	c.mu.Unlock()
+	if err := c.add(&Job{}, m{}); err == nil || len(c.list()) != mostJobs {
+		t.Error(err, len(c.list()))
+	}
+	c.mu.Lock()
+	c.jobs[3].State = "sent"
+	c.mu.Unlock()
+	if err := c.add(&Job{}, m{}); err != nil || len(c.list()) != mostJobs {
+		t.Error(err, len(c.list()))
 	}
 }

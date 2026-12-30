@@ -6,6 +6,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
+	"math"
 	"path"
 	"regexp"
 	"strconv"
@@ -27,6 +28,7 @@ type workbook struct {
 	cells int
 	words []string
 	dates []bool // for each cell style, whether its numbers are days
+	zeros []int  // and how many digits it always shows, as 007 does
 	first time.Time
 }
 
@@ -62,9 +64,12 @@ func fromExcel(raw []byte) (File, error) {
 			continue
 		}
 		f, err := register(rows)
-		if err != nil {
+		if errors.Is(err, ErrOther) {
 			none, more = err, true
 			continue
+		}
+		if err != nil {
+			return File{}, err
 		}
 		kept = f
 	}
@@ -202,7 +207,7 @@ func (w *workbook) shared() error {
 }
 
 func (w *workbook) styles() error {
-	own, cells := map[int]bool{}, false
+	own, pad, cells := map[int]bool{}, map[int]int{}, false
 	return w.each("xl/styles.xml", func(t xml.Token) error {
 		switch t := t.(type) {
 		case xml.StartElement:
@@ -210,9 +215,13 @@ func (w *workbook) styles() error {
 			switch {
 			case t.Name.Local == "numFmt":
 				own[id] = strings.ContainsAny(strings.ToLower(quietDate.ReplaceAllString(attr(t, "formatCode"), "")), "yd")
+				if f := attr(t, "formatCode"); strings.Trim(f, "0") == "" && len(f) <= 40 {
+					pad[id] = len(f)
+				}
 			case t.Name.Local == "cellXfs":
 				cells = true
 			case cells && t.Name.Local == "xf":
+				w.zeros = append(w.zeros, pad[id])
 				custom, known := own[id]
 				w.dates = append(w.dates, known && custom || !known && (id >= 14 && id <= 17 || id == 22 || id >= 27 && id <= 36 || id >= 50 && id <= 58))
 			}
@@ -228,7 +237,7 @@ func (w *workbook) styles() error {
 func (w *workbook) rows(sheet string) (out []row, err error) {
 	var now row
 	var value strings.Builder
-	kind, style, col, inside, sound := "", 0, 0, false, false
+	kind, style, col, inside, sound, sum, said := "", 0, 0, false, false, false, false
 	err = w.each(sheet, func(t xml.Token) error {
 		switch t := t.(type) {
 		case xml.StartElement:
@@ -248,8 +257,11 @@ func (w *workbook) rows(sheet string) (out []row, err error) {
 					col = n
 				}
 				value.Reset()
+				sum, said = false, false
+			case "f":
+				sum = true
 			case "v", "t":
-				inside = true
+				inside, said = true, true
 			case "rPh":
 				sound = true
 			}
@@ -264,7 +276,20 @@ func (w *workbook) rows(sheet string) (out []row, err error) {
 			case "rPh":
 				sound = false
 			case "c":
-				if s := w.show(kind, style, value.String()); strings.TrimSpace(s) != "" {
+				s, ok := w.show(kind, style, value.String())
+				why := ""
+				if sum && s == "" && !(said && kind == "str") { // an answer that is empty text is a real one
+					why = "missing the answer to a formula in cell %s; open it in Excel, save it again and use the new file"
+				} else if !ok {
+					why = "damaged: cell %s points to a text that is not there; open it in Excel and save it again"
+				}
+				if why != "" {
+					if now.lost == nil {
+						now.lost = map[int]string{}
+					}
+					now.lost[col], s = why, "?"
+				}
+				if strings.TrimSpace(s) != "" {
 					if col >= maxColumns {
 						return errors.New("over 500 columns wide; keep one row for each person or dose")
 					}
@@ -300,18 +325,22 @@ func column(place string) int {
 	return n - 1
 }
 
-// show gives a cell as a person sees it.
-func (w *workbook) show(kind string, style int, v string) string {
+// show gives a cell as a person sees it, or false when it points to nothing.
+func (w *workbook) show(kind string, style int, v string) (string, bool) {
 	switch kind {
 	case "s":
-		if n, err := strconv.Atoi(v); err == nil && n >= 0 && n < len(w.words) {
-			return w.words[n]
+		n, err := strconv.Atoi(v)
+		if err == nil && n >= 0 && n < len(w.words) {
+			return w.words[n], true
 		}
-		return ""
+		return "", v == ""
 	case "", "n":
-	default:
-		return v
+		return w.number(style, v), true
 	}
+	return v, true
+}
+
+func (w *workbook) number(style int, v string) string {
 	n, err := strconv.ParseFloat(v, 64)
 	switch {
 	case err != nil:
@@ -320,9 +349,18 @@ func (w *workbook) show(kind string, style int, v string) string {
 		if w.first.Year() == 1899 && n < 60 {
 			n++ // Excel counts a 29 February 1900 that never was
 		}
-		return w.first.AddDate(0, 0, int(n)).Format(time.DateOnly)
+		day, part := math.Modf(n)
+		at := w.first.AddDate(0, 0, int(day)).Add(time.Duration(math.Round(part*86400)) * time.Second)
+		if at.Hour()+at.Minute()+at.Second() == 0 {
+			return at.Format(time.DateOnly)
+		}
+		return at.Format(time.DateTime)
 	case n == float64(int64(n)) && n < 1e15 && n > -1e15:
-		return strconv.FormatInt(int64(n), 10)
+		s := strconv.FormatInt(int64(n), 10)
+		if n >= 0 && style >= 0 && style < len(w.zeros) {
+			s = strings.Repeat("0", max(0, w.zeros[style]-len(s))) + s
+		}
+		return s
 	}
 	return v
 }

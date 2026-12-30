@@ -148,9 +148,14 @@ function fresh(show) {
 
 // tidy lays JSON out again, one field to a line. It moves white space only: a number keeps its digits, and a field written twice stays, so the check still finds it.
 function tidy(text) {
-  let out = "", deep = 0, open = false;
+  const parts = /"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s"{}[\],:]+/g;
+  if (/\S/.test(text.replace(parts, ""))) throw new Error("a quote mark is not closed");
+  let out = "", deep = 0, open = false, word = false;
   const line = () => "\n" + "  ".repeat(deep);
-  for (const [t] of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\],:]|[^\s"{}[\],:]+/g)) {
+  for (const [t] of text.matchAll(parts)) {
+    const was = word;
+    word = !"{}[],:".includes(t);
+    if (was && word && deep) throw new Error("two values with nothing between them"); // written together they would be another value
     if (t === "}" || t === "]") { deep--; if (!open) out += line(); out += t; open = false; continue; }
     if (open) out += line(); else if (!deep && out) out += "\n"; // records one after another each start on a line
     open = t === "{" || t === "[";
@@ -223,7 +228,7 @@ async function read(f) {
   own(); told = ""; rows = []; seen = null;
   try {
     if (/\.(nd)?json$/i.test(f.name)) { $("record").value = await f.text(); hits = new Map(); lines(); } else await turn(f, ++latest);
-  } catch (e) { $("record").value = ""; fail(e); return; }
+  } catch (e) { latest++; $("check").removeAttribute("aria-busy"); $("record").value = ""; fail(e); return; }
   check("");
 }
 $("file").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) read(f); };

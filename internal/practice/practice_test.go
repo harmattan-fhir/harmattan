@@ -304,3 +304,15 @@ func TestKeySignIn(t *testing.T) {
 		}
 	}
 }
+
+func TestTheMarkerNeverGoesFurther(t *testing.T) {
+	for _, method := range []string{"GET", "POST", "OPTIONS"} {
+		got := "nothing came"
+		h := New(true, time.Now).Wrap("/fhir", http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r.Header.Get(From) }))
+		r := httptest.NewRequest(method, "/fhir/Patient", strings.NewReader(`{"resourceType":"Patient"}`))
+		r.Header.Set(From, "clinic")
+		if h.ServeHTTP(httptest.NewRecorder(), r); got != "" {
+			t.Error(method, got)
+		}
+	}
+}

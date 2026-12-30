@@ -34,7 +34,13 @@ type other string
 func (o other) Error() string        { return string(o) }
 func (o other) Is(target error) bool { return target == ErrOther }
 
-const maxParts = 2_000_000 // cells, or parts of an XML file
+const (
+	maxParts   = 2_000_000 // cells, or parts of an XML file
+	maxPeople  = 200_000
+	maxCell    = 32_767   // characters, as in Excel
+	maxText    = 50 << 20 // in all cells: an Excel file can use one long text many times
+	maxHeading = 100
+)
 
 var errParts = errors.New("made of too many small parts to be a health record")
 

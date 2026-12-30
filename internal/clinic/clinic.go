@@ -40,6 +40,7 @@ var files embed.FS
 const (
 	mostJobs = 500                    // older ones are forgotten
 	pause    = 500 * time.Millisecond // before trying again what could not be sent
+	patience = 5                      // tries for a record that a system fails on, before staff look at it
 )
 
 type reason struct {
@@ -86,13 +87,19 @@ type Clinic struct {
 	playing bool      // an ordinary day goes on by itself
 	looked  time.Time // when a page last asked about the day
 	turn    int       // how many patients the day has had
+
+	cut     context.CancelFunc // stops the job on its way, or nil
+	sending sync.Mutex         // held while one job is on its way. Take it before mu, never after
 }
+
+// stay follows no redirect: a person named one test system, and patients go to no other.
+func stay(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 // Open starts the clinic. With front, its exchange passes everything on to that test system.
 // It starts the live service and the exchange on addresses that only this computer can reach.
 func Open(ctx context.Context, version string, e *engine.Engine, menu func(here, root string) []look.Link, front *url.URL, log io.Writer) (*Clinic, error) {
 	ctx, cancel := context.WithCancel(ctx)
-	c := &Clinic{engine: e, key: uuid() + uuid(), client: &http.Client{Timeout: 35 * time.Second}, front: front, stop: cancel, wake: make(chan struct{}, 1), bugs: slices.Clone(mistakes)}
+	c := &Clinic{engine: e, key: uuid() + uuid(), client: &http.Client{Timeout: 35 * time.Second, CheckRedirect: stay}, front: front, stop: cancel, wake: make(chan struct{}, 1), bugs: slices.Clone(mistakes)}
 	c.exchange = receive.New(version, e, receive.Options{Strict: true, Menu: menu, Front: front}, time.Now())
 	c.exchange.Log = log
 	check, err := live.Handler(live.Config{Version: version, Engine: e, Key: c.key, AtOnce: 2, Log: slog.New(slog.DiscardHandler), Clock: time.Now})
@@ -150,10 +157,15 @@ func (c *Clinic) add(j *Job, record any) error {
 		c.mu.Unlock()
 		return nil
 	}
-	c.jobs = append(c.jobs, j)
-	if extra := len(c.jobs) - mostJobs; extra > 0 {
-		c.jobs = slices.Delete(c.jobs, 0, extra)
+	if len(c.jobs) >= mostJobs { // forget the oldest that is finished, and never one still to be sent
+		i := slices.IndexFunc(c.jobs, func(j *Job) bool { return j.State != "waiting" })
+		if i < 0 {
+			c.mu.Unlock()
+			return errBad(fmt.Sprintf("%d are already waiting to be sent. Let those go first, or press Clear", mostJobs))
+		}
+		c.jobs = slices.Delete(c.jobs, i, i+1)
 	}
+	c.jobs = append(c.jobs, j)
 	c.mu.Unlock()
 	c.nudge()
 	return nil
@@ -294,9 +306,26 @@ func (c *Clinic) crowd(n int, seed uint64, kind string) error {
 func (c *Clinic) clear() {
 	c.mu.Lock()
 	c.playing = false
+	c.mu.Unlock()
+	c.settle() // or a record on its way would arrive after the exchange was emptied
+	defer c.sending.Unlock()
+	c.mu.Lock()
 	c.jobs, c.bugs = nil, slices.Clone(mistakes)
 	c.mu.Unlock()
 	c.exchange.Reset()
+}
+
+// settle takes sending once the job on its way has ended. One that takes long is stopped, and stays waiting.
+func (c *Clinic) settle() {
+	late := time.AfterFunc(2*time.Second, func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.cut != nil {
+			c.cut()
+		}
+	})
+	c.sending.Lock()
+	late.Stop()
 }
 
 // beat is the time between two patients on a day that plays by itself, and alone is how long it goes on with nobody watching.
@@ -319,8 +348,16 @@ func (c *Clinic) day(ctx context.Context) {
 		if time.Since(c.looked) > alone {
 			c.playing = false
 		}
-		// While the exchange is down, the queue does not grow without end.
-		next := c.playing && !slices.ContainsFunc(c.jobs, func(j *Job) bool { return j.State == "waiting" })
+		// While the exchange is down, the queue does not grow without end. One record that a real system never takes does not end the day.
+		waiting, stuck := 0, 0
+		for _, j := range c.jobs {
+			if j.State == "waiting" {
+				if waiting++; c.front != nil && j.Tries >= patience {
+					stuck++
+				}
+			}
+		}
+		next := c.playing && waiting == stuck && stuck < 10
 		code := ordinary[c.turn%len(ordinary)]
 		if next {
 			c.turn++
@@ -350,17 +387,32 @@ func (c *Clinic) visit(code string, seed uint64) error {
 	return errBad("No such scenario")
 }
 
-// work takes jobs one at a time and in order, so nothing arrives before what it depends on.
+// work takes jobs one at a time and in order. One that keeps failing lets those behind it go first.
 func (c *Clinic) work(ctx context.Context) {
 	for {
+		c.sending.Lock()
 		c.mu.Lock()
-		i := slices.IndexFunc(c.jobs, func(j *Job) bool { return j.State == "waiting" })
+		i := -1
+		for n, j := range c.jobs {
+			if j.State == "waiting" && (i < 0 || j.Tries/patience < c.jobs[i].Tries/patience) {
+				i = n
+			}
+		}
 		var j Job
+		if i >= 0 && c.jobs[i].day && !c.playing { // paused while this patient waited
+			c.jobs = slices.Delete(c.jobs, i, i+1)
+			c.mu.Unlock()
+			c.sending.Unlock()
+			continue
+		}
+		var one context.Context
 		if i >= 0 {
 			j = *c.jobs[i]
+			one, c.cut = context.WithCancel(ctx)
 		}
 		c.mu.Unlock()
 		if i < 0 {
+			c.sending.Unlock()
 			select {
 			case <-c.wake:
 				continue
@@ -368,20 +420,31 @@ func (c *Clinic) work(ctx context.Context) {
 				return
 			}
 		}
-		c.step(ctx, &j)
+		c.step(one, &j)
 		c.mu.Lock()
+		c.cut()
+		c.cut = nil
 		if i := slices.IndexFunc(c.jobs, func(k *Job) bool { return k.ID == j.ID }); i >= 0 { // it may have been cleared meanwhile
 			c.jobs[i] = &j
 		}
 		c.mu.Unlock()
+		c.sending.Unlock()
 		if j.State == "waiting" {
 			select {
-			case <-time.After(pause):
+			case <-time.After(c.rest(j.Tries)):
 			case <-ctx.Done():
 				return
 			}
 		}
 	}
+}
+
+// rest is the wait before another try. A real test system gets longer and longer waits.
+func (c *Clinic) rest(tries int) time.Duration {
+	if c.front == nil {
+		return pause
+	}
+	return pause * time.Duration(min(tries, 20))
 }
 
 // step takes a job as far as it will go now. One that could not be sent stays waiting.
@@ -412,12 +475,21 @@ func (c *Clinic) step(ctx context.Context, j *Job) {
 		return
 	}
 	res, err := c.send(ctx, http.MethodPost, "/fhir", j.record)
+	staff := func(why string) { j.State, j.Reasons = "staff", append(j.Reasons, reason{"", why}) }
 	switch {
-	case err != nil || res.status == http.StatusTooManyRequests || res.status >= 500:
+	case err != nil || slices.Contains([]int{http.StatusTooManyRequests, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout}, res.status):
 		return // no answer: the guard makes a repeat safe
+	case res.status == http.StatusInsufficientStorage: // it stays full, so the day stops too
+		staff("The exchange is full. Press Clear to empty it, then play again.")
+		c.mu.Lock()
+		c.playing = false
+		c.mu.Unlock()
+	case res.status >= 500 && j.Tries < patience:
+		return
+	case res.status >= 500:
+		staff(fmt.Sprintf("The exchange failed on it %d times (%d), so the others could go on.", j.Tries, res.status))
 	case res.status >= 300:
-		j.State = "staff"
-		j.Reasons = append(j.Reasons, reason{"", fmt.Sprintf("The exchange refused it (%d).", res.status)})
+		staff(fmt.Sprintf("The exchange refused it (%d).", res.status))
 	case j.Kind == "lookup":
 		c.find(ctx, j)
 	default:
@@ -558,7 +630,7 @@ func (j *Job) judge() {
 	if e == nil {
 		return
 	}
-	ok := j.State == e.State && j.Answer == e.Answer && (e.Kept == 0 || j.Kept != nil && *j.Kept == e.Kept) &&
+	ok := j.State == e.State && j.Answer == e.Answer && j.Tries >= e.Tries && (e.Kept == 0 || j.Kept != nil && *j.Kept == e.Kept) &&
 		(e.Rule == "" || slices.ContainsFunc(j.Reasons, func(r reason) bool { return strings.HasPrefix(r.Rule, e.Rule) }))
 	j.AsExpected = &ok
 }
@@ -675,8 +747,12 @@ func (c *Clinic) Page(menu []look.Link) http.Handler {
 	get("day", today)
 	act(mux, "day", func(in struct{ On bool }) error {
 		c.mu.Lock()
-		defer c.mu.Unlock()
 		c.playing, c.looked = in.On, time.Now()
+		c.mu.Unlock()
+		if !in.On { // nothing arrives once this has answered
+			c.settle()
+			c.sending.Unlock()
+		}
 		return nil
 	})
 	get("bugs", func() any { c.mu.Lock(); defer c.mu.Unlock(); return slices.Clone(c.bugs) })

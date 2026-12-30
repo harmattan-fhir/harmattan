@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/harmattan-fhir/harmattan/internal/patients"
 )
@@ -150,13 +151,35 @@ func TestMistakesInXMLReachTheCheck(t *testing.T) {
 		`<gender value="a"/><gender value="b"/>`: `"gender": [`,
 		`<colour value="red"/>`:                  `"colour": "red"`,
 		`<active value="yes"/>`:                  `"active": "yes"`,
-		`<name use="x"/>`:                        `"use": "x"`,
 		`<birthDate/>`:                           `"birthDate": ""`,
 	} {
 		f, err := Read("", []byte(`<Patient xmlns="http://hl7.org/fhir">`+in+`</Patient>`))
 		if err != nil || !strings.Contains(string(f.Docs[0].Raw), want) {
 			t.Error(in, err, f)
 		}
+	}
+}
+
+// FHIR XML allows few attributes, and one value for each. Reading more into them would turn a wrong record into a right one.
+func TestInvalidXMLIsNotMended(t *testing.T) {
+	for _, in := range []string{
+		`<gender value="male" value="Zikora"/>`,
+		`<gender xmlns:x="urn:x" x:value="Zikora"/>`,
+		`<gender><value value="Zikora"/></gender>`,
+		`<birthDate><value/></birthDate>`,
+		`<gender code="Zikora"/>`,
+		`<name use="Zikora"/>`,
+		`<name><id value="Zikora"/></name>`,
+		`<extension><url value="Zikora"/></extension>`,
+		`<contained><Organization id="Zikora"/></contained>`,
+	} {
+		_, err := Read("", []byte(`<Patient xmlns="http://hl7.org/fhir">`+in+`</Patient>`))
+		if err == nil || !strings.Contains(err.Error(), "near line 1") || strings.Contains(err.Error(), "Zikora") {
+			t.Error(in, err)
+		}
+	}
+	if _, err := Read("", []byte(`<Patient xmlns="http://hl7.org/fhir" gender="male"/>`)); err == nil {
+		t.Error("a field written as an attribute was read")
 	}
 }
 
@@ -267,9 +290,82 @@ func TestRegisterReadsWhatPeopleWrite(t *testing.T) {
 		{"Surname,Vaccine,Dose", "Obi,OPV,2", "IMMZ.Z.DE9", "column"},
 		{"Surname,Vaccine", "Obi,OPV", `"text": "OPV"`, "IMMZ"},
 		{"Surname,DOB", "Obi,02/13/2026", "02/13/2026", "day first"},
+		{"Surname,DOB", "Obi,04/03/2026\nEze,04/23/2026", "check every date", "timezone"},
+		{"Surname,DOB", "Obi,2026-02-01 08:30", "Times of day were left out", "08:30"},
+		{"Surname,DOB", "Obi,2026-02-01 00:00:00", `"2026-02-01"`, "Times"},
+		{"Surname,Vaccine,Batch,Expiry", "Obi,,INV-9,01/01/2020", `"lotNumber": "INV-9"`, "column"},                                       // a dose of nobody knows what
+		{"Child name,Date of birth,First vaccine,Second vaccine,Third vaccine", "Ada Obi,2026-02-01,BCG,OPV 0,HepB 0", "Ada Obi", "IMMZ"}, // names of vaccines are not headings here
 	} {
 		if got := one(x[0], x[1]); !strings.Contains(got, x[2]) || strings.Contains(got, x[3]) {
 			t.Errorf("%q gave %s", x[:2], got)
+		}
+	}
+}
+
+// One quote mark left open would hide every row after it inside one cell.
+func TestAnOpenQuoteHidesNobody(t *testing.T) {
+	const head = "Surname,Sex,Address\n"
+	for name, in := range map[string]string{
+		"to the end":           "Obi,F,\"12 Broad St\nEze,X,Zikora\nAda,X,Zikora\n",
+		"to another quote":     "Obi,F,\"12 Broad St\nEze,X,Zikora\"\nAda,X,Zikora\n",
+		"from the first cell":  "\"Obi,F,12 Broad St\nEze,X,Zikora\"\nAda,X,Zikora\n",
+		"in the middle":        "Obi,F,12 \"Broad\" St\nEze,X,\"Zikora\"\n",
+		"closed in a new cell": "Obi,F,\"12 Broad St\nEze\",X,Zikora\nAda,X,Zikora\n",
+	} {
+		_, err := Read("", []byte(head+in))
+		if err == nil || !strings.Contains(err.Error(), "line 2") || strings.Contains(err.Error(), "Zikora") {
+			t.Error(name, err)
+		}
+	}
+	if _, err := Read("", []byte("First name,Surname,Date of birth,Address,Phone,Sex\nAda,Obi,01/02/2026,\"Lagos\nBola,Ade,02/02/2026\"\n")); err == nil || !strings.Contains(err.Error(), "line 2") {
+		t.Error("a short row was hidden:", err)
+	}
+	for _, in := range []string{ // sound registers with long addresses
+		"Name,Date of birth,Address\nAda Obi,01/02/2026,\"12 Main St,\nIkeja, Lagos, Nigeria\"\n",
+		"Name,Sex,Address\nAda Obi,F,\"12 Main St\nIkeja\",\n",
+		"\"Register,\nWard 3, Ikeja, Lagos, 2026\"\nName,Sex\nAda Obi,F\n",
+	} {
+		if f, err := Read("", []byte(in)); err != nil || len(f.Docs) != 1 {
+			t.Errorf("%q: %v", in, err)
+		}
+	}
+	f, err := Read("", []byte(head+"Obi,F,\"12 Broad St,\nIkeja\"\nEze,M,\"The \"\"Old\"\" House\"\n"))
+	if err != nil || len(f.Docs) != 2 || !strings.Contains(string(f.Docs[0].Raw), `St,\nIkeja`) {
+		t.Error("an address on two lines is fine:", err, f)
+	}
+}
+
+func TestANameThatLooksEmptyIsKept(t *testing.T) {
+	f, err := Read("", []byte("First name,Middle name,Surname,Address\nNa,Nil,Null,none\n-,-,Obi,-\n"))
+	if err != nil || len(f.Docs) != 2 {
+		t.Fatal(err)
+	}
+	if got := string(f.Docs[0].Raw); !strings.Contains(got, `"Null"`) || !strings.Contains(got, `"Na"`) || strings.Contains(got, "Nil") || strings.Contains(got, "none") {
+		t.Error(got)
+	}
+	if !strings.Contains(f.Note, "were kept") {
+		t.Error("the note does not say so:", f.Note)
+	}
+	if got := string(f.Docs[1].Raw); strings.Contains(got, `"-"`) {
+		t.Error(got)
+	}
+}
+
+func TestTwoTablesAreNotReadAsOne(t *testing.T) {
+	for _, in := range []string{
+		"First name,Surname,Sex\nAda,Obi,F\nMusa,Bello,M\nFirst name,Surname,Sex,Date of birth\nEze,Udo,M,01/02/2026\n",
+		"First name,Surname,Sex,Date of birth\nEze,Udo,M,01/02/2026\nSurname,First name,Sex\nObi,Ada,F\n",
+	} {
+		if _, err := Read("", []byte(in)); err == nil || !strings.Contains(err.Error(), "two tables, because rows 1 and") {
+			t.Error(err)
+		}
+	}
+	for in, want := range map[string]int{
+		"State,Enugu,LGA,Aninri\nWard,Adudu,Clinic,North\nSurname,Sex\nObi,F\n": 1, // where the clinic is
+		"Surname,Sex\nObi,F\nSurname,Sex\nEze,M\n":                              2, // the headings again on a new page
+	} {
+		if f, err := Read("", []byte(in)); err != nil || len(f.Docs) != want || strings.HasPrefix(in, "State") != strings.Contains(f.Note, "Its headings are on row 3") {
+			t.Errorf("%q: %v %s", in, err, f.Note)
 		}
 	}
 }
@@ -335,10 +431,9 @@ func TestHostileExcel(t *testing.T) {
 		raw  []byte
 		want string
 	}{
-		"a bomb":         {sheet("<a>" + strings.Repeat(" ", maxUnpacked+10) + "</a>"), "200 MB"},
-		"a far column":   {sheet(`<worksheet><row r="1"><c r="XFD1" t="str"><v>x</v></c></row></worksheet>`), "500 columns"},
-		"a missing word": {sheet(`<worksheet><row r="1"><c r="A1" t="s"><v>99</v></c></row></worksheet>`), "nothing in it"},
-		"another zip":    {packed(t, map[string]string{"a.txt": "x"}), "not an Excel one"},
+		"a bomb":       {sheet("<a>" + strings.Repeat(" ", maxUnpacked+10) + "</a>"), "200 MB"},
+		"a far column": {sheet(`<worksheet><row r="1"><c r="XFD1" t="str"><v>x</v></c></row></worksheet>`), "500 columns"},
+		"another zip":  {packed(t, map[string]string{"a.txt": "x"}), "not an Excel one"},
 	} {
 		if _, err := Read("", x.raw); err == nil || !strings.Contains(err.Error(), x.want) {
 			t.Error(name, err)
@@ -371,4 +466,113 @@ func FuzzRead(f *testing.F) {
 			d.Lines(func(string, int) {})
 		}
 	})
+}
+
+const headed = `<row r="1"><c r="A1" t="str"><v>Surname</v></c><c r="B1" t="str"><v>Date of birth</v></c></row>`
+
+func book(sheets ...string) map[string]string {
+	parts, list, links := map[string]string{}, "", ""
+	for i, s := range sheets {
+		list += fmt.Sprintf(`<sheet name="s" sheetId="%d" r:id="r%d"/>`, i+1, i)
+		links += fmt.Sprintf(`<Relationship Id="r%d" Target="worksheets/s%d.xml"/>`, i, i)
+		parts[fmt.Sprintf("xl/worksheets/s%d.xml", i)] = `<worksheet>` + s + `</worksheet>`
+	}
+	parts["xl/workbook.xml"] = `<workbook xmlns:r="r"><sheets>` + list + `</sheets></workbook>`
+	parts["xl/_rels/workbook.xml.rels"] = `<Relationships>` + links + `</Relationships>`
+	return parts
+}
+
+func TestNoExcelCellGoesMissing(t *testing.T) {
+	row := func(cell string) string {
+		return headed + `<row r="2"><c r="A2" t="str"><v>Obi</v></c>` + cell + `</row>`
+	}
+	for name, x := range map[string]struct{ cell, want string }{
+		"a formula with no answer": {`<c r="B2"><f>DATE(2099,1,1)</f></c>`, "B2"},
+		"an empty answer to one":   {`<c r="B2"><f>DATE(2099,1,1)</f><v></v></c>`, "B2"},
+		"another way to write it":  {`<c r="B2"><f>DATE(2099,1,1)</f><v/></c>`, "B2"},
+		"a missing word":           {`<c r="B2" t="s"><v>99</v></c>`, "B2"},
+		"no word":                  {`<c r="B2" t="s"><v>x</v></c>`, "B2"},
+	} {
+		_, err := Read("", packed(t, book(row(x.cell))))
+		if err == nil || !strings.Contains(err.Error(), x.want) {
+			t.Error(name, err)
+		}
+	}
+	for name, cell := range map[string]string{"an empty answer": `<c r="B2" t="str"><f>""</f><v></v></c>`, "a blank cell": `<c r="B2" t="s"/>`} {
+		if f, err := Read("", packed(t, book(row(cell)))); err != nil || len(f.Docs) != 1 {
+			t.Error(name, err)
+		}
+	}
+	notes := row(`<c r="C2"><f>A1</f></c>`) // a column nobody reads
+	if f, err := Read("", packed(t, book(notes))); err != nil || !strings.Contains(f.Note, "column C onwards") {
+		t.Error(err, f.Note)
+	}
+	other := `<row r="1"><c r="A1"><f>COUNT(A2)</f></c><c r="B1" t="str"><v>x</v></c></row>` // a summary sheet is not the register
+	for _, sheets := range [][]string{{other, row("")}, {row(""), other}} {
+		if f, err := Read("", packed(t, book(sheets...))); err != nil || len(f.Docs) != 1 {
+			t.Error("another sheet stopped the register:", err)
+		}
+	}
+}
+
+func TestExcelShowsWhatAPersonSees(t *testing.T) {
+	parts := book(headed + `<row r="2"><c r="A2" s="1"><v>1234567</v></c><c r="B2" s="2"><v>46000.75</v></c></row>`)
+	parts["xl/styles.xml"] = `<styleSheet><numFmts><numFmt numFmtId="170" formatCode="00000000000"/></numFmts><cellXfs><xf numFmtId="0"/><xf numFmtId="170"/><xf numFmtId="22"/></cellXfs></styleSheet>`
+	f, err := Read("", packed(t, parts))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := string(f.Docs[0].Raw) + f.Note; !strings.Contains(got, `"00001234567"`) || !strings.Contains(got, `"2025-12-09"`) || !strings.Contains(got, "Times of day") {
+		t.Error(got)
+	}
+}
+
+func TestARegisterHasALimit(t *testing.T) {
+	_, err := Read("", []byte("Surname,Sex\n"+strings.Repeat("Obi,F\n", maxPeople+1)))
+	if err == nil || !strings.Contains(err.Error(), "200,000") {
+		t.Error(err)
+	}
+}
+
+// A few bytes can point at one long text many times over.
+func TestASmallExcelFileCannotMakeALargeOne(t *testing.T) {
+	word := func(n int) string { return `<sst><si><t>` + strings.Repeat("1", n) + `</t></si></sst>` }
+	rows := func(n, cols int) string {
+		var b strings.Builder
+		b.WriteString(headed)
+		for i := range n {
+			fmt.Fprintf(&b, `<row r="%d">`, i+2)
+			b.WriteString(strings.Repeat(`<c t="s"><v>0</v></c>`, cols))
+			b.WriteString(`</row>`)
+		}
+		return b.String()
+	}
+	for want, x := range map[string][2]string{"32,767": {word(256 << 10), rows(19, 20)}, "text": {word(30_000), rows(200, 100)}} {
+		parts := book(x[1])
+		parts["xl/sharedStrings.xml"] = x[0]
+		from := time.Now()
+		_, err := Read("", packed(t, parts))
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Error(want, err)
+		}
+		if took := time.Since(from); took > 5*time.Second {
+			t.Error(want, "took", took)
+		}
+	}
+	if heading("Surname"+strings.Repeat(" ", maxHeading)) != "" {
+		t.Error("a very long cell was looked up as a heading")
+	}
+	// The most a file may hold is still read quickly, headings and vaccine names included.
+	parts := book(rows(15, 100))
+	parts["xl/sharedStrings.xml"] = word(30_000)
+	from := time.Now()
+	if _, err := Read("", packed(t, parts)); err != nil {
+		t.Error(err)
+	}
+	if took := time.Since(from); took > 10*time.Second {
+		t.Error("it took", took)
+	}
+	if _, err := Read("", []byte("Surname,Sex\n"+strings.Repeat("a", 40_000)+",F\n")); err == nil || !strings.Contains(err.Error(), "32,767") {
+		t.Error("a CSV cell of any length was read:", err)
+	}
 }

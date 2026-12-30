@@ -3,6 +3,7 @@ package receive
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/harmattan-fhir/harmattan/internal/practice"
 	"net/http/httptest"
 	"net/url"
 	"strings"
@@ -266,5 +267,53 @@ func TestLogRules(t *testing.T) {
 	log := asList(s["log"])
 	if len(log) != 1 || len(asList(asMap(log[0])["rules"])) == 0 || strings.Contains(string(raw), "ZZ") || strings.Contains(string(raw), "2091") {
 		t.Errorf("%s", raw)
+	}
+}
+
+func TestTheClinicCannotFillTheAppsRoom(t *testing.T) {
+	s := newStore()
+	s.from = "clinic"
+	for i := range most {
+		if err := s.put(fmt.Sprintf("Patient/%d", i), m{"resourceType": "Patient"}); err != nil {
+			t.Fatal(i, err)
+		}
+	}
+	if s.put("Patient/more", m{}) == nil {
+		t.Error("the clinic has no limit")
+	}
+	if s.put("Patient/1", m{"gender": "male"}) != nil {
+		t.Error("a full store still takes a change to a record")
+	}
+	s.from = "app"
+	big := s.held["clinic"]
+	before := s.copy()
+	if err := s.put("Patient/2", m{"x": strings.Repeat("a", 9<<20)}); err != nil || s.held["clinic"] >= big {
+		t.Error("the app's change is charged to the clinic:", err)
+	}
+	if before.held["clinic"] != big || before.whose["Patient/2"] != "clinic" {
+		t.Error("an undone bundle would leave the count wrong")
+	}
+	*s = before
+	if err := s.put("Patient/mine", m{}); err != nil {
+		t.Error("the app was shut out:", err)
+	}
+	if err := s.remove("Patient/1"); err != nil {
+		t.Error(err)
+	}
+	s.from = "clinic"
+	if err := s.put("Patient/more", m{}); err != nil {
+		t.Error("a removed record still took room:", err)
+	}
+}
+
+// The room is kept by who sends, as the marker on the request says.
+func TestTheStoreKnowsWhoSends(t *testing.T) {
+	l := open(t)
+	child := m{"resourceType": "Patient"}
+	for want, head := range map[string][]string{"app": nil, "clinic": {practice.From, "clinic"}} {
+		c, out := l.call("POST", "/fhir/Patient", child, head...)
+		if id, _ := out["id"].(string); c != 201 || l.s.store.whose["Patient/"+id] != want {
+			t.Error(want, c, l.s.store.whose)
+		}
 	}
 }

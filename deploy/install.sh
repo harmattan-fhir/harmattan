@@ -48,10 +48,7 @@ main() {
 
   platform
   if [ -e "$to/harmattan" ]; then
-    case "$("$to/harmattan" version 2>/dev/null || true)" in
-      "harmattan "*) ;;
-      *) stop "$to/harmattan is already there and is not Harmattan. Choose another folder with --to" ;;
-    esac
+    ours "$to/harmattan" || stop "$to/harmattan is already there and is not Harmattan. Choose another folder with --to"
   fi
   mkdir -p "$to" 2>/dev/null || stop "cannot make the folder $to. Choose one you own with --to"
   # Work beside the final place, so the last step is one move and a power cut leaves the old copy or the new one.
@@ -104,7 +101,7 @@ main() {
 
 # offer asks a person whether to open the demo clinic now. A script is never asked, and nothing extra is installed.
 offer() {
-  if [ "$demo" = ask ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
+  if [ "$demo" = ask ] && [ -z "${CI:-}" ] && [ -t 1 ] && (: </dev/tty) 2>/dev/null; then
     say ""
     say "Harmattan comes with a demo clinic: a pretend clinic system, with invented patients only."
     printf 'Open it now? [y/N] '
@@ -116,7 +113,7 @@ offer() {
   if [ "$demo" = yes ]; then
     rm -rf "$work"
     say ""
-    "$to/harmattan" demo
+    "$to/harmattan" demo || say "Harmattan is installed, but the demo clinic stopped. To try it again: harmattan demo"
   fi
 }
 
@@ -197,10 +194,21 @@ sum() {
   fi
 }
 
+# ours says whether a program is Harmattan, so that no other one is replaced or removed.
+ours() {
+  case "$("$1" version 2>/dev/null </dev/null || true)" in
+    "harmattan "*) return 0 ;;
+  esac
+  return 1
+}
+
 uninstall() {
-  if [ ! -e "$to/harmattan" ]; then
+  if [ ! -e "$to/harmattan" ] && [ ! -e "$to/harmattan.previous" ]; then
     say "Harmattan is not installed in $to"
     return 0
+  fi
+  if [ -e "$to/harmattan" ] && ! ours "$to/harmattan"; then
+    stop "$to/harmattan is not Harmattan, or no longer runs, so nothing was removed. If it is yours to remove, delete it by hand"
   fi
   rm -f "$to/harmattan" "$to/harmattan.previous" # the second is the copy an update keeps
   for d in "${XDG_CONFIG_HOME:-$HOME/.config}/harmattan" "$HOME/Library/Application Support/harmattan"; do

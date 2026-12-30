@@ -26,6 +26,9 @@ function Install-Harmattan {
   function Get-UserPath { @([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ }) }
 
   if ($Uninstall) {
+    if ((Test-Path $exe) -and "$(try { & $exe version 2>$null } catch { '' })" -notlike 'harmattan *') {
+      throw "$exe is not Harmattan, or no longer runs, so nothing was removed. If it is yours to remove, delete it by hand."
+    }
     # The second is the copy an update keeps, and the third holds the usage counts.
     foreach ($f in $exe, (Join-Path $To 'harmattan.previous.exe'), (Join-Path $env:APPDATA 'harmattan\counts.json')) {
       if (Test-Path $f) { Remove-Item $f }

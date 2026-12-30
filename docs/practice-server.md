@@ -27,7 +27,7 @@ To try it without any software, open **Try it from a terminal** on the page and 
 ## Who can reach it
 Other software can use any IP address, `localhost`, a one-word name such as a container's, or a name ending in `.local`, `.internal`, `.localhost` or `.test`. Software in a browser must itself be served from one of these, and a public IP address is refused. For any other name, add `--page-host name`. Without this, a website you happen to visit could read or fill your practice server.
 
-It holds 2,000 records or 64 MB, and a bundle can have 2,000 entries.
+It holds 2,000 records or 64 MB from your app, and a bundle can have 2,000 entries.
 
 ## Sign-in
 Off at first. When on, `/fhir` needs a token from `/auth/token`, which lasts 5 minutes. `/fhir/.well-known/smart-configuration` describes it. In the [demo](demo-clinic.md), both are under `/exchange`.

@@ -1,0 +1,61 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit leaves the first comments on a pull request. A maintainer decides what is merged.
+language: en-GB
+tone_instructions: "Be friendly, brief and plain. Many contributors are new to open source or work in clinics. Say what to change and why."
+
+reviews:
+  profile: chill
+  # Contributors write their own descriptions and commits, so it changes neither.
+  high_level_summary: false
+  high_level_summary_in_walkthrough: true
+  finishing_touches:
+    autofix: { enabled: false }
+    fix_ci: { enabled: false }
+    resolve_merge_conflict: { enabled: false }
+    unit_tests: { enabled: false }
+  # It asks for changes when something serious is wrong, and clears that once it is fixed. Its approval never merges anything.
+  auto_approvals:
+    enabled: true
+    min_blocking_severity: major
+    allow_author_approval: false
+  sequence_diagrams: true
+  estimate_code_review_effort: false
+  suggested_reviewers: false
+  in_progress_fortune: false
+  auto_review:
+    ignore_usernames: ["dependabot[bot]"]
+  path_filters:
+    - "!THIRD_PARTY_NOTICES.txt"
+    - "!docs/api.md" # made from api/*.json
+    - "!docs/research/demo-results.json"
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Follow each change through the code: who calls it, what it calls, and what reaches the person using it. Say which path breaks and with what input.
+        Look for errors that are ignored, work with no limit, two things happening at once, and a test that would pass without the change.
+        Ask for the change you want, and give the reason.
+        Every patient must be invented. If anything looks like a real person's record, say so first and do not repeat it.
+        Reports, logs and errors name the part of a record, never its value.
+        "not_checked" and errors are never a pass.
+    - path: "packs/**"
+      instructions: |
+        Every rule needs a source with a document, version and page, and a situation that shows it.
+        Reject only what is certainly wrong. If a real patient could look like this, the answer is a flag.
+        No rule may be marked as clinically reviewed unless a named clinician did it.
+    - path: "{docs/**,README.md,CONTRIBUTING.md,ROADMAP.md}"
+      instructions: |
+        Short, plain English. Point out claims the project cannot prove.
+    - path: ".github/workflows/**"
+      instructions: |
+        Actions are pinned to a full commit and each job has the fewest permissions it needs.
+
+chat:
+  art: false
+
+issue_enrichment:
+  planning: { enabled: false }
+
+knowledge_base:
+  code_guidelines:
+    filePatterns: ["AGENTS.md", "CONTRIBUTING.md"]
+  learnings: { scope: local }

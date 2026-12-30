@@ -1,6 +1,7 @@
 package receive
 
 import (
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -70,7 +71,7 @@ func TestStoreHoldsAFixedAmount(t *testing.T) {
 	if err := s.put("Patient/1", big()); err != nil {
 		t.Error("a new version counts twice")
 	}
-	if c.held != s.held {
+	if !maps.Equal(c.held, s.held) {
 		t.Error("the copy and the store count differently")
 	}
 	l := open(t)

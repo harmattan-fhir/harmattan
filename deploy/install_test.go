@@ -239,6 +239,49 @@ func TestUninstall(t *testing.T) {
 	}
 }
 
+func TestUninstallTakesOnlyWhatIsOurs(t *testing.T) {
+	installable(t)
+	m := machine{t, t.TempDir(), ""}
+	at := filepath.Join(m.home, ".local", "bin")
+	if err := os.MkdirAll(at, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(name, says string) {
+		if err := os.WriteFile(filepath.Join(at, name), []byte("#!/bin/sh\necho '"+says+"'\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("harmattan", "other 1.0")
+	if out, err := m.run("--uninstall"); err == nil || !strings.Contains(out, "is not Harmattan") {
+		t.Error(err, out)
+	}
+	if _, err := os.Stat(filepath.Join(at, "harmattan")); err != nil {
+		t.Error("it removed another program")
+	}
+	if err := os.Remove(filepath.Join(at, "harmattan")); err != nil {
+		t.Fatal(err)
+	}
+	write("harmattan.previous", "harmattan 1.0.0, rules x")
+	if out, err := m.run("--uninstall"); err != nil {
+		t.Error(err, out)
+	}
+	if left, _ := os.ReadDir(at); len(left) != 0 {
+		t.Error("the kept copy was left behind", left)
+	}
+}
+
+// Some build machines have a terminal and nobody at it.
+func TestABuildMachineIsNeverAsked(t *testing.T) {
+	installable(t)
+	raw, err := os.ReadFile("install.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `[ -z "${CI:-}" ] && [ -t 1 ]`) {
+		t.Error("the question does not look for CI")
+	}
+}
+
 // Half a script must do nothing, because a download can stop anywhere.
 func TestInstallScriptIsSafeWhenCutShort(t *testing.T) {
 	installable(t)

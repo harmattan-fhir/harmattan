@@ -17,6 +17,8 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - An answer in the checker fades as soon as the record changes, until you check again. **Tidy up** checks the record again, and keeps every digit and repeated field.
 - The practice exchange keeps the fault you choose until you switch it off, and has a traffic log whose lines open to show what happened. A new request no longer loses your click.
 - The practice exchange's log names medicines, claims, referrals and other common records, and shows which were flagged.
+- **Tidy up** leaves broken JSON as it was. It could close a gap inside a number and so change it.
+- Removing Harmattan leaves another program of the same name alone.
 - The checker page no longer scrolls past its end, and tables in the documentation no longer push a phone's screen sideways.
 
 ### Added

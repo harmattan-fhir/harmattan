@@ -16,7 +16,8 @@ import (
 
 type m = map[string]any
 
-// most is how many records one run may hold, so nothing can fill the computer's memory.
+// most is how many records one run may hold, so nothing can fill the computer's memory. The demo clinic and a
+// person's own app have a limit each, so neither can shut the other out.
 const (
 	most     = 2000
 	mostHeld = 64 << 20 // bytes, for all of them together
@@ -31,7 +32,9 @@ var (
 type store struct {
 	records  map[string]m // by Patient/12
 	sizes    map[string]int
-	held     int // bytes
+	held     map[string]int    // bytes, by who sent them
+	whose    map[string]string // who sent each record
+	from     string            // who is sending now
 	versions map[string]int
 	order    []string
 	n        int
@@ -40,13 +43,14 @@ type store struct {
 }
 
 func newStore() *store {
-	s := &store{records: map[string]m{}, sizes: map[string]int{}, versions: map[string]int{}, given: map[string]bool{}}
+	s := &store{records: map[string]m{}, sizes: map[string]int{}, held: map[string]int{}, whose: map[string]string{}, versions: map[string]int{}, given: map[string]bool{}}
 	for _, r := range patients.Facilities() {
 		kind, _ := r["resourceType"].(string)
 		id, _ := r["id"].(string)
 		_ = s.put(kind+"/"+id, r)
 		s.given[kind+"/"+id] = true
 	}
+	s.from = "app"
 	return s
 }
 
@@ -54,6 +58,7 @@ func newStore() *store {
 func (s *store) copy() store {
 	c := *s
 	c.records, c.sizes, c.versions, c.order = maps.Clone(s.records), maps.Clone(s.sizes), maps.Clone(s.versions), slices.Clone(s.order)
+	c.held, c.whose = maps.Clone(s.held), maps.Clone(s.whose)
 	return c
 }
 
@@ -80,17 +85,33 @@ func (s *store) put(at string, r m) error {
 	if err != nil {
 		return err
 	}
-	held := s.held - s.sizes[at] + len(raw)
+	// A change moves a record to whoever made it, so nobody can use up another's room.
+	who, before, had := s.from, s.whose[at], s.records[at] != nil
+	same := had && before == who
+	held := s.held[who] + len(raw)
+	if same {
+		held -= s.sizes[at]
+	}
 	if held > mostHeld {
 		return errFull
 	}
-	if s.records[at] == nil {
-		if len(s.records) >= most+len(s.given) {
+	if !same {
+		n := 0
+		for _, w := range s.whose {
+			if w == who {
+				n++
+			}
+		}
+		if n >= most {
 			return errFull
 		}
-		s.order = append(s.order, at)
 	}
-	s.held, s.sizes[at] = held, len(raw)
+	if !had {
+		s.order = append(s.order, at)
+	} else if !same {
+		s.held[before] -= s.sizes[at]
+	}
+	s.held[who], s.sizes[at], s.whose[at] = held, len(raw), who
 	s.versions[at]++ // a removed record's numbers are not used again
 	_, r["id"], _ = strings.Cut(at, "/")
 	meta := maps.Clone(asMap(r["meta"]))
@@ -117,7 +138,8 @@ func (s *store) remove(at string) error {
 			return errors.New("Another record still points to this one. Remove that one first.")
 		}
 	}
-	s.held -= s.sizes[at]
+	s.held[s.whose[at]] -= s.sizes[at]
+	delete(s.whose, at)
 	delete(s.sizes, at)
 	delete(s.records, at)
 	s.order = slices.DeleteFunc(s.order, func(x string) bool { return x == at })

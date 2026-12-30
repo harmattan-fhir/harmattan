@@ -17,9 +17,9 @@ docker run --rm -p 127.0.0.1:4880:4880 harmattan:dev demo --in-container
 Nothing on your machine? [Open it in GitHub Codespaces](https://codespaces.new/harmattan-fhir/harmattan?quickstart=1). It runs on the free hours of your own GitHub account, so delete it when you are done.
 
 ## Watch a day go by
-Press **Play**. The clinic log fills with patients, one line each: when, who, what happened, Harmattan's answer and where the record went. Click a line to see its record. They come in one after another, most with good records, some with flags, and a few with mistakes that the clinic holds back. Open the **Exchange** and the records arrive as you watch. Take the exchange down and the clinic keeps its records until it is back.
+Press **Play**. The clinic log fills with patients, one line each: when, who, what happened, Harmattan's answer and where the record went. Click a line to see its record. They come in one after another, most with good records, some with flags, and a few with mistakes that the clinic holds back. Open the **Exchange** and the records arrive as you watch. Take the exchange down and the clinic keeps its records until it is back. It keeps up to 500, then takes no new ones.
 
-Press **Pause** at any time. The day also stops a minute after you close or hide the page. Without Play, nothing happens until you do it yourself.
+Press **Pause** at any time. Nothing from the day arrives after that. The day also stops a minute after you close or hide the page, or when the exchange is full, after about 50 minutes. **Clear** empties it. Without Play, nothing happens until you do it yourself.
 
 ## Three pages, three jobs
 | Page | The question it answers | What you do there |

@@ -163,7 +163,7 @@ AI tools are welcome. Whoever merges a change should be able to understand it, s
 | Step | Who | What they look at |
 |---|---|---|
 | 1. Checks | GitHub | Tests on Linux, macOS and Windows, known weaknesses, code scanning, and sign-offs. On your first pull requests a maintainer has to start them |
-| 2. First review | An automated reviewer, when one is on | Likely mistakes. It only comments. Answer what is right, and say why the rest isn't |
+| 2. First review | [CodeRabbit](https://coderabbit.ai), an automated reviewer | It follows your change through the code and asks for fixes. If it hasn't started, comment `@coderabbitai review`. Fix what is right, and say why the rest isn't, before a maintainer looks |
 | 3. Review | A maintainer, and someone from the field when a rule is about care | Whether it is correct, its source holds up, and people will understand it |
 | 4. Merge | A maintainer | All checks pass, every conversation is settled and a maintainer approves. Your commits become one |
 

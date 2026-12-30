@@ -29,9 +29,11 @@ The second row is refused: Aninri is in Enugu, not Kaduna.
 | One dose in each row | Vaccine, Dose, Date given, Batch, Expiry |
 | One column for each vaccine, with the date in it | BCG, OPV 0, Penta 1, PCV 1, Rota 1, IPV 1, MR 1, Yellow fever and the others |
 
-- Titles above the headings are fine. In Excel, the first sheet with headings it knows is read.
-- Dates are read with the day first, as Nigeria writes them. Excel's own dates are read exactly.
+- Titles above the headings are fine. A sheet with two different tables is refused, so nobody in one of them is missed. In Excel, the first sheet with headings it knows is read.
+- Dates are read with the day first, as Nigeria writes them. If other dates in the file only fit the month first, a note says so. Excel's own dates are read exactly.
+- A time of day beside a date is left out, and a note says so.
 - Rows are joined as one person only when the card number, national ID, or full name and birth date match, and so does everything else about them.
+- A word such as Nil or Null in a name is kept, because it can be a name, and a note says so. Leave the cell blank if there is none.
 - Any column it can't read is named, so you know what was not checked.
 - Nothing is corrected. A date or number that makes no sense stays as it was typed, so the check finds it.
 
@@ -44,7 +46,11 @@ This checks the register, not your software's own FHIR. To test your software, c
 | PDF, photo or scan | Export the data from the software that made it, or type it into a register |
 | Older Excel (`.xls`), or one with a password | Save it as `.xlsx` or CSV |
 | FHIR in Turtle | Save it as JSON or XML |
+| CSV with a quote mark that never closes | Close it on the line Harmattan names. Left open, it would hide the people on the rows after it |
+| Excel with a formula that has no saved answer | Open it in Excel and save it again. Files made by other programs often need this |
 
 Two limits in XML: Harmattan doesn't check the order of the elements, and it refuses a file with a document type, as FHIR does.
+
+A register can have 200,000 people, and a cell 32,767 characters, as in Excel.
 
 Files are read on your own computer, up to 20 MB each. Use invented patients only.

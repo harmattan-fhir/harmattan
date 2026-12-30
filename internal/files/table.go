@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/harmattan-fhir/harmattan/packs"
 )
@@ -23,6 +24,10 @@ import (
 type row struct {
 	line  int
 	cells []string
+	lost  map[int]string // cells that could not be read, and why
+	// For a cell that runs over several lines: one more than the most separators on its later lines, and on
+	// those of them that hold a date, a long number or a single letter, as a row about a person does.
+	folds, alike int
 }
 
 // headings are the names registers give their columns, without spaces or marks, and what each one holds.
@@ -96,6 +101,9 @@ func plain(s string) string {
 }
 
 func heading(s string) string {
+	if len(s) > maxHeading {
+		return ""
+	}
 	n, known := plain(s), byHeading()
 	for _, start := range []string{"", "childs", "child", "patients", "patient"} {
 		if rest, ok := strings.CutPrefix(n, start); ok && known[rest] != "" {
@@ -109,20 +117,20 @@ func heading(s string) string {
 	return ""
 }
 
-var numbered = regexp.MustCompile(`^(.*?)([0-9]?)$`)
-
 // vaccine finds the national code for a name such as "OPV 1", or "" when the name does not settle it.
 func vaccine(name, dose string) string {
 	l := lists()
 	if code := l.vaccines[strings.ToLower(strings.TrimSpace(name))]; code != "" {
 		return code
 	}
-	m := numbered.FindStringSubmatch(strings.TrimSuffix(strings.TrimSuffix(plain(name), "dose"), "birth"))
-	series, ok := l.series[m[1]]
+	word, n := strings.TrimSuffix(strings.TrimSuffix(plain(name), "dose"), "birth"), ""
+	if i := len(word) - 1; i >= 0 && word[i] >= '0' && word[i] <= '9' {
+		word, n = word[:i], word[i:]
+	}
+	series, ok := l.series[word]
 	if !ok {
 		return ""
 	}
-	n := m[2]
 	if n == "" {
 		n = plain(dose)
 	}
@@ -149,7 +157,7 @@ func fromCSV(raw []byte) (File, error) {
 		return bytes.Count(head, []byte(string(a))) - bytes.Count(head, []byte(string(b)))
 	})
 	r := csv.NewReader(bytes.NewReader(raw))
-	r.Comma, r.FieldsPerRecord, r.LazyQuotes = mark, -1, true
+	r.Comma, r.FieldsPerRecord = mark, -1
 	var rows []row
 	parts := 0
 	for {
@@ -163,35 +171,73 @@ func fromCSV(raw []byte) (File, error) {
 			if errors.As(err, &p) {
 				line = p.StartLine
 			}
-			return File{}, fmt.Errorf("not valid CSV, near line %d", line)
+			return File{}, fmt.Errorf("not valid CSV, near line %d. A quote mark may be missing or extra: a cell that holds one starts and ends with \", and has \"\" for each one inside", line)
 		}
 		if parts += len(cells); parts > maxParts {
 			return File{}, errParts
 		}
 		line, _ := r.FieldPos(0)
-		rows = append(rows, row{line, cells})
+		folds, alike := 0, 0
+		for _, c := range cells {
+			_, rest, more := strings.Cut(c, "\n")
+			for more {
+				c, rest, more = strings.Cut(rest, "\n")
+				n := 1 + strings.Count(c, string(mark))
+				if folds = max(folds, n); slices.ContainsFunc(strings.Split(c, string(mark)), telling) {
+					alike = max(alike, n)
+				}
+			}
+		}
+		rows = append(rows, row{line: line, cells: cells, folds: folds, alike: alike})
 	}
 	return register(rows)
+}
+
+// telling reports whether a cell holds what registers have in cells of their own, and addresses seldom do.
+func telling(c string) bool {
+	c = strings.TrimSpace(c)
+	if len(c) == 1 {
+		return unicode.IsLetter(rune(c[0]))
+	}
+	b := builder{}
+	_, err := time.Parse(time.DateOnly, b.date(c))
+	return err == nil || b.monthFirst || len(c) >= 7 && strings.Trim(c, "0123456789") == ""
 }
 
 const headRows = 20 // titles may stand above the headings
 
 // register makes one document for each person, with their doses.
 func register(rows []row) (File, error) {
-	at, best := -1, 1
-	for i, r := range rows[:min(len(rows), headRows)] {
-		n := 0
+	text := 0
+	for _, r := range rows {
 		for _, c := range r.cells {
-			if heading(c) != "" {
-				n++
+			if len(c) > maxCell && utf8.RuneCountInString(c) > maxCell {
+				return File{}, fmt.Errorf("not a register Harmattan can read: row %d has a cell of over 32,767 characters", r.line)
 			}
+			text += len(c)
 		}
-		if n > best {
-			at, best = i, n
+	}
+	if text > maxText {
+		return File{}, errors.New("holding too much text to be a health record; split it into smaller files")
+	}
+	at, best, sure := -1, 1, false
+	for i, r := range rows[:min(len(rows), headRows)] {
+		if n, most := r.headings(); n > best || n == best && most && !sure {
+			at, best, sure = i, n, most
 		}
 	}
 	if at < 0 {
 		return File{}, other("a table with no headings Harmattan knows; name the columns, such as First name, Surname, Date of birth, Sex, State and LGA")
+	}
+	wide := len(rows[at].cells)
+	for i, r := range rows[at:] { // a quote mark left open hides the next rows inside one cell
+		if r.alike >= min(3, wide) || wide >= 6 && r.folds >= wide || i > 0 && r.folds > 0 && r.width() > wide {
+			return File{}, fmt.Errorf("not clear near line %d, where one cell seems to hold the rows after it. Look for a quote mark that was never closed", r.line)
+		}
+	}
+	again, err := tables(rows, at)
+	if err != nil {
+		return File{}, err
 	}
 	var cols, left []string
 	used := map[string]bool{}
@@ -211,8 +257,18 @@ func register(rows []row) (File, error) {
 			}
 		}
 	}
-	for _, r := range rows[at+1:] {
-		b.row(r)
+	for i, r := range rows[at+1:] {
+		if again[at+1+i] {
+			continue
+		}
+		for col, why := range r.lost {
+			if col < len(b.cols) && b.cols[col] != "" {
+				return File{}, fmt.Errorf(why, letter(col)+strconv.Itoa(r.line))
+			}
+		}
+		if b.row(r); len(b.docs) > maxPeople {
+			return File{}, errors.New("a register of over 200,000 people; split it into smaller files")
+		}
 	}
 	if len(b.docs) == 0 {
 		return File{}, errors.New("a register with no rows under its headings")
@@ -222,6 +278,9 @@ func register(rows []row) (File, error) {
 		f.Docs[i] = d.finish()
 	}
 	note := []string{fmt.Sprintf("Read as a register. Harmattan made the FHIR records from its %s, so this checks the register and not your software's FHIR.", count(b.rows, "row"))}
+	if slices.ContainsFunc(rows[:at], func(r row) bool { return r.width() > 1 }) {
+		note = append(note, fmt.Sprintf("Its headings are on row %d. Nothing above them was read.", rows[at].line))
+	}
 	for i := range len(cols) + 1 {
 		if b.left[i] {
 			left = append(left, letter(i))
@@ -236,8 +295,72 @@ func register(rows []row) (File, error) {
 	if b.dayFirst {
 		note = append(note, "Dates such as 03/04/2026 were read with the day first.")
 	}
+	if b.dayFirst && b.monthFirst {
+		note = append(note, "Other dates only make sense with the month first, so check every date. Dates such as 2026-04-03 are always clear.")
+	}
+	if b.oddName {
+		note = append(note, "Words such as Nil and Null in a name were kept, because they can be names. Leave the cell blank if there is none.")
+	}
+	if b.timed {
+		note = append(note, "Times of day were left out, because the register does not say in which time zone.")
+	}
 	f.Note = strings.Join(note, " ")
 	return f, nil
+}
+
+// headings counts the words of a row that are headings, and says whether most of its cells are. A row of vaccine
+// names alone counts as none: it is what one person was given.
+func (r row) headings() (n int, most bool) {
+	who, filled := false, 0
+	for _, c := range r.cells {
+		if strings.TrimSpace(c) == "" {
+			continue
+		}
+		filled++
+		if h := heading(c); h != "" {
+			n++
+			who = who || h[0] != '='
+		} else if filled == 2 && n == 0 && r.line > headRows {
+			return 0, false // rows of people are many, so this one is not read to its end
+		}
+	}
+	if !who {
+		return 0, false
+	}
+	return n, n > 1 && 2*n > filled
+}
+
+func (r row) width() int {
+	n := len(r.cells)
+	for n > 0 && strings.TrimSpace(r.cells[n-1]) == "" {
+		n--
+	}
+	return n
+}
+
+// tables refuses a sheet that holds two tables, because the people in one of them would be missed or misread. The
+// same headings again, as on each printed page, are fine: it gives those rows.
+func tables(rows []row, at int) (map[int]bool, error) {
+	again, between := map[int]bool{}, false
+	two := func(i int) error {
+		return fmt.Errorf("a sheet with two tables, because rows %d and %d both hold headings; put each table in its own file", rows[min(i, at)].line, rows[max(i, at)].line)
+	}
+	for i := at - 1; i >= 0; i-- {
+		if _, most := rows[i].headings(); most && between {
+			return nil, two(i)
+		}
+		between = between || rows[i].width() > 1
+	}
+	for i := at + 1; i < len(rows); i++ {
+		if _, most := rows[i].headings(); !most {
+			continue
+		}
+		if !slices.EqualFunc(rows[i].cells[:rows[i].width()], rows[at].cells[:rows[at].width()], func(a, b string) bool { return plain(a) == plain(b) }) {
+			return nil, two(i)
+		}
+		again[i] = true
+	}
+	return again, nil
 }
 
 func count(n int, what string) string {
@@ -271,20 +394,33 @@ type (
 		docs     []*person
 		rows     int
 		dayFirst bool
+
+		monthFirst, timed, oddName bool
 	}
 )
 
 var empty = map[string]bool{"": true, "-": true, "--": true, "na": true, "n/a": true, "nil": true, "none": true, "null": true}
 
+// kept says a word that often means nothing is still kept, because Null and Na are also names.
+func kept(h, c string) bool {
+	return (h == "given" || h == "family" || h == "name") && !strings.ContainsAny(c, "-/")
+}
+
 func (b *builder) row(r row) {
 	is, wide := map[string]string{}, []m{}
 	for i, c := range r.cells {
-		if c = strings.TrimSpace(c); empty[strings.ToLower(c)] {
-			continue
-		}
 		h := ""
 		if i < len(b.cols) {
 			h = b.cols[i]
+		}
+		if c = strings.TrimSpace(c); c == "" {
+			continue
+		}
+		if empty[strings.ToLower(c)] {
+			if !kept(h, c) {
+				continue
+			}
+			b.oddName = true
 		}
 		switch {
 		case h == "":
@@ -298,7 +434,7 @@ func (b *builder) row(r row) {
 		}
 	}
 	doses := wide
-	if name := is["vaccine"]; name != "" || is["day"] != "" {
+	if name := is["vaccine"]; name+is["day"]+is["dose"]+is["lot"]+is["expiry"] != "" {
 		d := dose(vaccine(name, is["dose"]), strings.TrimSpace(name+" "+is["dose"]), b.date(is["day"]))
 		set(d, "lotNumber", is["lot"])
 		set(d, "expirationDate", b.date(is["expiry"]))
@@ -440,14 +576,17 @@ func address(is map[string]string) m {
 	return a
 }
 
+var timeOfDay = regexp.MustCompile(`[ T][0-9]{1,2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?$`)
+
 var dayForms = []string{"2/1/2006", "2-1-2006", "2.1.2006"}
 
 // date writes a day as FHIR has it. Nigeria writes the day first. A date that fits no form stays as it
 // was, so that the check finds it.
 func (b *builder) date(s string) string {
 	s = strings.TrimSpace(s)
-	for _, end := range []string{" 00:00:00", " 00:00", "T00:00:00"} {
-		s = strings.TrimSuffix(s, end)
+	whole := s
+	if at := timeOfDay.FindStringIndex(s); at != nil {
+		s = s[:at[0]]
 	}
 	for _, form := range append([]string{time.DateOnly, "2006/1/2", "2 Jan 2006", "2-Jan-2006", "2 January 2006", "2-January-2006"}, dayForms...) {
 		t, err := time.Parse(form, s)
@@ -457,9 +596,17 @@ func (b *builder) date(s string) string {
 		if slices.Contains(dayForms, form) && t.Day() <= 12 && t.Day() != int(t.Month()) {
 			b.dayFirst = true
 		}
+		if strings.ContainsAny(whole[len(s):], "123456789") {
+			b.timed = true
+		}
 		return t.Format(time.DateOnly)
 	}
-	return s
+	for _, form := range []string{"1/2/2006", "1-2-2006", "1.2.2006"} {
+		if _, err := time.Parse(form, s); err == nil {
+			b.monthFirst = true
+		}
+	}
+	return whole
 }
 
 func (p *person) finish() Doc {
