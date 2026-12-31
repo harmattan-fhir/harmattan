@@ -105,6 +105,13 @@ func main() {
 	if files["card.png"], err = os.ReadFile(*card); err != nil {
 		log.Fatal(err)
 	}
+	server, err := os.ReadFile("server.json")
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := found(files, *base, server); err != nil {
+		log.Fatal(err)
+	}
 	if *show != "" {
 		mux := http.NewServeMux()
 		folder := at.EscapedPath() // a space would end the pattern
