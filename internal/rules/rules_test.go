@@ -117,6 +117,8 @@ func TestEdges(t *testing.T) {
 		{"30 February", dose("2026-02-30", "2027-01-01"), []string{"NG-DATE-004"}},
 		{"born today", born("2026-12-28"), nil},
 		{"born tomorrow", born("2026-12-29"), []string{"NG-DATE-001"}},
+		{"turns 120 today", born("1906-12-28"), nil},
+		{"over 120 by a day", born("1906-12-27"), []string{"NG-DATE-002"}},
 		{"NIN with other digits", person("NIN", "١٢٣٤٥٦٧٨٩٠١"), []string{"NG-ID-001"}},
 		{"phone with spaces and +234", person("MOBILE", "+234 803 000 0000"), nil},
 		{"phone with 0 after +234", person("MOBILE", "+2340803000000"), []string{"NG-PHONE-001"}},
