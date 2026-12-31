@@ -38,6 +38,7 @@ type Site struct {
 	Side     func(root string) []look.Link // the buttons at the end of the website's bar
 	Proof    *Proof                        // logos, numbers and quotes, shown only when given
 	Pictures map[string][]byte             // the Screens, by name
+	Catalog  string                        // the address of the MCP catalogue, for the site that has one
 	Live     bool                          // examples can be changed and checked, because the program is running
 
 	cases    []patients.Situation
@@ -344,6 +345,9 @@ func (s *Site) put(out Files, name, plain string, p look.Page) error {
 		if name != "404" {
 			at := template.HTMLEscapeString(s.Base + address(name))
 			fmt.Fprintf(&head, `<link rel="canonical" href="%s"><meta property="og:url" content="%s">`, at, at)
+		}
+		if s.Catalog != "" {
+			fmt.Fprintf(&head, `<link rel="ai-catalog" href="%s" type="application/ai-catalog+json">`, template.HTMLEscapeString(s.Catalog))
 		}
 		kind := "website"
 		if strings.HasPrefix(name, "insights/") {

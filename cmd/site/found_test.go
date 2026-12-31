@@ -25,7 +25,7 @@ func TestFound(t *testing.T) {
 	if got := string(files[indexNowKey+".txt"]); got != indexNowKey {
 		t.Errorf("the IndexNow key reads %q", got)
 	}
-	var catalog struct {
+	var list struct {
 		SpecVersion string
 		Entries     []struct {
 			Identifier, Type, Version string
@@ -35,14 +35,14 @@ func TestFound(t *testing.T) {
 			}
 		}
 	}
-	if err := json.Unmarshal(files["ai-catalog.json"], &catalog); err != nil {
+	if err := json.Unmarshal(files[catalog], &list); err != nil {
 		t.Fatal(err)
 	}
-	if catalog.SpecVersion == "" || len(catalog.Entries) != 1 {
-		t.Fatalf("the catalogue is incomplete: %+v", catalog)
+	if list.SpecVersion == "" || len(list.Entries) != 1 {
+		t.Fatalf("the catalogue is incomplete: %+v", list)
 	}
-	e := catalog.Entries[0]
-	if e.Identifier == "" || e.Type == "" || e.Version == "" || e.Version != e.Data.Version || e.Data.Name != "io.github.harmattan-fhir/harmattan" || len(e.Data.Packages) == 0 {
+	e := list.Entries[0]
+	if e.Identifier == "" || e.Type != "application/mcp-server+json" || e.Version == "" || e.Version != e.Data.Version || e.Data.Name != "io.github.harmattan-fhir/harmattan" || len(e.Data.Packages) == 0 {
 		t.Errorf("the entry does not match server.json: %+v", e)
 	}
 	if err := found(files, official, []byte("{")); err == nil {

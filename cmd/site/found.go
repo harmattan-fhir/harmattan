@@ -11,6 +11,9 @@ const (
 	indexNowKey = "d0af8bba505e8f45c2dbaa6f1a7cbe39" // IndexNow: Bing and others
 )
 
+// catalog is the list of our MCP servers. Every page links to it.
+const catalog = "ai-catalog.json"
+
 // found adds what search engines and MCP directories read. server is the project's server.json.
 func found(files map[string][]byte, base string, server []byte) error {
 	if base != official {
@@ -26,6 +29,8 @@ func found(files map[string][]byte, base string, server []byte) error {
 		"specVersion": "0.9",
 		"host":        map[string]string{"displayName": about.Title, "identifier": base + "/", "documentationUrl": base + "/docs/"},
 		"entries": []any{map[string]any{
+			// The better-known type, mcp-server-card, describes only servers that are reached over the internet.
+			// Harmattan runs on the reader's computer, so this is the type PulseMCP uses for a server.json.
 			"identifier":  "urn:air:harmattan-fhir.github.io:harmattan:mcp",
 			"type":        "application/mcp-server+json",
 			"displayName": about.Title,
@@ -34,6 +39,6 @@ func found(files map[string][]byte, base string, server []byte) error {
 			"data":        json.RawMessage(server),
 		}},
 	}, "", "  ")
-	files["ai-catalog.json"] = b
+	files[catalog] = b
 	return err
 }

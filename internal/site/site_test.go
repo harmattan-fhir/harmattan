@@ -209,6 +209,27 @@ func TestWebsite(t *testing.T) {
 	}
 }
 
+// Only the site that has an MCP catalogue says where it is.
+func TestCatalogLink(t *testing.T) {
+	s, f := build(t, nil)
+	for name, b := range f {
+		if bytes.Contains(b, []byte("ai-catalog")) {
+			t.Errorf("%s names a catalogue this site does not have", name)
+		}
+	}
+	s.Catalog, s.pages = s.Base+"/ai-catalog.json", nil
+	f, err := s.Public()
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `<link rel="ai-catalog" href="https://example.org/harmattan/ai-catalog.json" type="application/ai-catalog+json">`
+	for name, b := range f {
+		if path.Ext(name) == ".html" && bytes.Count(b, []byte(want)) != 1 {
+			t.Errorf("%s does not say where the catalogue is", name)
+		}
+	}
+}
+
 // Every documentation page carries search, Ask AI and the version. Report and edit links wait for a public repository.
 func TestDocsTools(t *testing.T) {
 	s, f := build(t, nil)

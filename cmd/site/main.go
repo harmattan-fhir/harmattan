@@ -98,6 +98,9 @@ func main() {
 		}
 		return []look.Link{start, {Text: "Star", Href: *source, Repo: true}}
 	}}
+	if *base == official {
+		s.Catalog = official + "/" + catalog
+	}
 	files, err := s.Public()
 	if err != nil {
 		log.Fatal(err)
