@@ -145,6 +145,39 @@ jobs:
 
 [The full version, GitLab and Jenkins](deploy/README.md)
 
+## Use it as an MCP server
+Harmattan is also an MCP server. MCP (Model Context Protocol) is a common way for AI assistants, such as Claude, Cursor and Copilot, to use other tools. With it, an assistant that helps you write health software can check its own work. Harmattan's fixed rules give the answer, not the assistant.
+
+Download Harmattan once:
+
+```bash
+docker pull ghcr.io/harmattan-fhir/harmattan:1.1.0
+```
+
+Then add this to your assistant's MCP settings:
+
+```json
+{
+  "mcpServers": {
+    "harmattan": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--network", "none", "--read-only", "ghcr.io/harmattan-fhir/harmattan:1.1.0", "agent"]
+    }
+  }
+}
+```
+
+| MCP tool | What it does |
+|---|---|
+| `check_record` | Checks one record or a bundle |
+| `explain_rule` | Says why a rule exists and how to fix what it found |
+| `list_rules` | Lists every rule |
+| `get_situation` | Gives a Nigerian situation to try on your software |
+| `invent_patients` | Makes invented children to test with |
+| `show_readiness` | Shows what saved reports prove, and what to do next |
+
+The server is built with the official [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk). It runs on your computer over stdio, needs no internet, and can't change a record or a rule. The assistant's own AI service sees what you send, so use invented patients only. [More about AI assistants](docs/agents.md)
+
 ## More ways to use it
 | You would like to | Go to |
 |---|---|
@@ -153,7 +186,6 @@ jobs:
 | Prepare for certification | [The readiness report](docs/readiness.md) |
 | Test OpenMRS | [The OpenMRS guide](deploy/openmrs.md) |
 | Add rules for a programme or a state | [Rule packs](docs/rule-packs.md) |
-| Let an AI coding assistant check its work | [AI agents](docs/agents.md) and [`AGENTS.md`](AGENTS.md) |
 | Check records from a Go program | [The Go library](docs/library.md) |
 
 ## Set it up for a team
