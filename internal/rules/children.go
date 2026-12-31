@@ -66,8 +66,9 @@ func children(records []Record) kids {
 }
 
 // sameChild numbers the children, so that a child sent more than once keeps one number. The full address
-// settles it. Without one, the patient number must match together with the birth date and either the ID
-// or the name, since a patient number alone may belong to someone else at another clinic.
+// settles it, so two different web addresses are never joined. Otherwise the patient number must match
+// together with the birth date and either the ID or the name, since a patient number alone may belong to
+// someone else at another clinic.
 func sameChild(records []Record) []int {
 	first := make([]int, len(records))
 	root := func(i int) int {
@@ -77,9 +78,12 @@ func sameChild(records []Record) []int {
 		}
 		return i
 	}
-	seen := map[string]int{}
+	seen, web := map[string]int{}, make([]string, len(records)) // web holds the web address of each group
 	for i, rec := range records {
 		first[i] = i
+		if strings.HasPrefix(rec.URL, "http://") || strings.HasPrefix(rec.URL, "https://") {
+			web[i] = rec.URL
+		}
 		if rec.Parent != "" || text(rec.Data, "resourceType") != "Patient" {
 			continue
 		}
@@ -88,11 +92,19 @@ func sameChild(records []Record) []int {
 			if err != nil {
 				return
 			}
-			if j, ok := seen[string(raw)]; ok {
-				first[root(i)] = root(j)
-			} else {
+			j, ok := seen[string(raw)]
+			if !ok {
 				seen[string(raw)] = i
+				return
 			}
+			a, b := root(i), root(j)
+			if web[a] != "" && web[b] != "" && web[a] != web[b] {
+				return
+			}
+			if web[b] == "" {
+				web[b] = web[a]
+			}
+			first[a] = b
 		}
 		if strings.Contains(rec.URL, ":") {
 			join("address", rec.URL)
@@ -101,8 +113,8 @@ func sameChild(records []Record) []int {
 		if id == "" || born == "" {
 			continue
 		}
-		if ids := rec.Data["identifier"]; ids != nil {
-			join("id", id, born, ids)
+		if hasID(rec.Data) {
+			join("id", id, born, rec.Data["identifier"])
 		} else if name := rec.Data["name"]; name != nil {
 			join("name", id, born, name)
 		}
@@ -111,4 +123,14 @@ func sameChild(records []Record) []int {
 		first[i] = root(i)
 	}
 	return first
+}
+
+// hasID says whether at least one ID was filled in.
+func hasID(d map[string]any) bool {
+	for _, id := range objects(d, "identifier") {
+		if strings.TrimSpace(text(id, "value")) != "" {
+			return true
+		}
+	}
+	return false
 }
