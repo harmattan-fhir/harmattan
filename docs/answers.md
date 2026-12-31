@@ -50,14 +50,16 @@ Compare these three babies. The first has no name yet, the second is recorded as
 The first baby is real and may need care today. If software refuses the record, staff have to invent a name to continue, and the invented name often stays.
 
 ## When Nigeria's draft guides are stricter
-Nigeria is writing its own guides to FHIR. Two drafts are out: Nigeria Core and Immunisation 0.9.0. As written today, they refuse a newborn with no name, a person with one name and a patient with no ID. The immunisation guide also refuses doses copied from old paper cards.
+Nigeria is writing its own guide to FHIR, called Nigeria Core. As written today, the draft refuses a newborn with no name, a person with one name and a patient with no ID.
+
+The older immunisation guide, 0.9.0, refuses the same patients. It also refuses a dose with no batch number or expiry date, such as one copied from an old paper card. Nigeria Core accepts that dose.
 
 FHIR itself allows all of these, and clinics meet them every day. Harmattan accepts them with a flag.
 
 ## When it says "not fully checked"
 Harmattan has Nigerian rules for patients, vaccine doses, medicines, prescriptions, dispensing, insurance cover and claims. For any other kind of record, or when something stops the check, it says so rather than guess.
 
-**For developers:** a record of another kind can still be checked against the national draft, [Nigeria Core](https://github.com/digitalhealth-gov-ng/Nigeria-Core). Name the guide's description of that record in `meta.profile`:
+**For developers:** a record of another kind can still be checked against the national draft, [Nigeria Core](https://digitalhealth-gov-ng.github.io/ng-core/en/). Name the guide's description of that record in `meta.profile`:
 ```json
 {"resourceType": "Flag", "meta": {"profile": ["https://fhir-ig.digitalhealth.gov.ng/StructureDefinition/ng-flag"]}}
 ```

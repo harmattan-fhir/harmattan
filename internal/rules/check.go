@@ -357,7 +357,7 @@ func (r *run) immunisation(i int, d map[string]any, records []Record) {
 		}
 	}
 	for _, part := range []string{"lotNumber", "expirationDate"} {
-		if given && strings.TrimSpace(text(d, part)) == "" {
+		if given && !v.Other && strings.TrimSpace(text(d, part)) == "" {
 			r.add(i, "NG-VAX-005", part, "")
 			break
 		}

@@ -47,6 +47,7 @@ type vaccine struct {
 	Name   string `json:"name"`
 	Series string `json:"series"`
 	Dose   int    `json:"dose"`
+	Other  bool   `json:"other"` // on the national list, but not a vaccine
 }
 
 // Set is a list of rules that can be looked up by code.

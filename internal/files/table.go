@@ -55,6 +55,9 @@ var byHeading = sync.OnceValue(func() map[string]string {
 	return m
 })
 
+// core is Nigeria Core, the national guide whose code lists a register's records use.
+const core = "https://fhir-ig.digitalhealth.gov.ng/"
+
 // lists holds the national names for states, areas and vaccines, as registers write them.
 var lists = sync.OnceValue(func() (l struct {
 	states, areas, vaccines, series map[string]string
@@ -66,6 +69,7 @@ var lists = sync.OnceValue(func() (l struct {
 		Vaccines map[string]struct {
 			Series string
 			Dose   int
+			Other  bool
 		}
 	}
 	if err := json.Unmarshal(packs.NGReference, &ref); err != nil {
@@ -91,7 +95,10 @@ var lists = sync.OnceValue(func() (l struct {
 	l.doses = map[string]int{}
 	for code, v := range ref.Vaccines {
 		l.doses[code] = v.Dose
-		l.vaccines[v.Series+strconv.Itoa(v.Dose)], l.vaccines[strings.ToLower(code)] = code, code
+		l.vaccines[strings.ToLower(code)] = code
+		if !v.Other {
+			l.vaccines[v.Series+strconv.Itoa(v.Dose)] = code
+		}
 	}
 	return l
 })
@@ -519,7 +526,7 @@ func set(r m, key, v string) {
 func dose(code, words, day string) m {
 	what := m{}
 	if code != "" {
-		what["coding"] = []m{{"system": "https://nphcda.gov.ng/ig/CodeSystem/ng-vaccine-local", "code": code}}
+		what["coding"] = []m{{"system": core + "CodeSystem/ng-vaccine-local-cs", "code": code}}
 	}
 	set(what, "text", words)
 	d := m{"resourceType": "Immunization", "status": "completed"}
@@ -537,8 +544,7 @@ func (b *builder) patient(is map[string]string) m {
 		ids = append(ids, m{"type": m{"text": "Number in the register"}, "value": v})
 	}
 	if v := is["nin"]; v != "" {
-		const guide = "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs"
-		ids = append(ids, m{"type": m{"coding": []m{{"system": guide, "code": "NIN"}}}, "system": guide, "value": v})
+		ids = append(ids, m{"type": m{"coding": []m{{"system": core + "CodeSystem/ng-patient-identifier-type-cs", "code": "NIN"}}}, "system": core + "identifier/nin", "value": v})
 	}
 	if len(ids) > 0 {
 		p["identifier"] = ids
@@ -612,7 +618,7 @@ func address(is map[string]string) m {
 		}
 	}
 	if ward := is["ward"]; ward != "" && l.areas[fmt.Sprint(a["district"])] != "" {
-		a["extension"] = []m{{"url": "https://nphcda.gov.ng/ig/StructureDefinition/nigeria-administrative-ward", "valueCodeableConcept": m{"text": ward}}}
+		a["extension"] = []m{{"url": core + "StructureDefinition/ng-administrative-ward", "valueCodeableConcept": m{"text": ward}}}
 	} else if ward != "" {
 		text = strings.TrimPrefix(text+", "+ward, ", ")
 	}

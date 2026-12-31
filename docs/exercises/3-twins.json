@@ -15,12 +15,12 @@
     "id": "a",
     "identifier": [
      {
-      "system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs",
+      "system": "https://fhir-ig.digitalhealth.gov.ng/identifier/mobile",
       "type": {
        "coding": [
         {
          "code": "MOBILE",
-         "system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs"
+         "system": "https://fhir-ig.digitalhealth.gov.ng/CodeSystem/ng-patient-identifier-type-cs"
         }
        ]
       },
@@ -30,7 +30,7 @@
     "meta": {
      "lastUpdated": "2026-12-28T09:00:00+01:00",
      "profile": [
-      "https://nphcda.gov.ng/ig/StructureDefinition/NgImmPatient"
+      "https://fhir-ig.digitalhealth.gov.ng/StructureDefinition/ng-patient"
      ],
      "tag": [
       {
@@ -65,12 +65,12 @@
     "id": "b",
     "identifier": [
      {
-      "system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs",
+      "system": "https://fhir-ig.digitalhealth.gov.ng/identifier/mobile",
       "type": {
        "coding": [
         {
          "code": "MOBILE",
-         "system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs"
+         "system": "https://fhir-ig.digitalhealth.gov.ng/CodeSystem/ng-patient-identifier-type-cs"
         }
        ]
       },
@@ -80,7 +80,7 @@
     "meta": {
      "lastUpdated": "2026-12-28T09:00:00+01:00",
      "profile": [
-      "https://nphcda.gov.ng/ig/StructureDefinition/NgImmPatient"
+      "https://fhir-ig.digitalhealth.gov.ng/StructureDefinition/ng-patient"
      ],
      "tag": [
       {

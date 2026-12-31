@@ -9,10 +9,14 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ## Unreleased
 
+### Rules
+- The vaccine list, states and local government areas now come from Nigeria Core 0.1.0. Only one entry is new: the day a mosquito net was given (`IMMZ.Z.DE30`). It was rejected as an unknown vaccine. It is now accepted, with no lot number or expiry date asked for.
+
 ### Added
 - [Insights](https://harmattan-fhir.github.io/harmattan/insights), a page of articles on the website. The first says what is built, what is tested and what comes next. Anyone can [propose an article](https://github.com/harmattan-fhir/harmattan/blob/main/CONTRIBUTING.md#write-an-article).
 
 ### Changed
+- Invented patients, the exercises, the demo clinic and records made from a spreadsheet now follow Nigeria Core, the national guide that covers immunisation. They followed the older NPHCDA immunisation guide 0.9.0. A record that names the older guide is still checked against it.
 - The first steps in the README, on the website and in the guides download Harmattan with one command. There is nothing to build.
 - The installers and `harmattan update` show the download as it arrives: dust settles into the Harmattan logo, with how much has come and how long is left. A script, a small window or `NO_COLOR` gets plain lines.
 - `harmattan`, `serve`, `demo` and the practice server open with the logo in a terminal. The container's log starts with it too, as plain text. The log of `harmattan live` is the same as before.

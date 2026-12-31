@@ -704,3 +704,25 @@ func TestExcelRowsComeInOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestARegisterFollowsNigeriaCore(t *testing.T) {
+	f, err := Read("", []byte("Surname,NIN,State,LGA,Ward,Vaccine,Dose\nObi,00001234567,Enugu,Aninri,Mpu,Td,1\nEze,00001234568,Enugu,Aninri,Mpu,IMMZ.Z.DE30,\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var all strings.Builder
+	for _, d := range f.Docs {
+		all.Write(d.Raw)
+	}
+	for _, want := range []string{"CodeSystem/ng-vaccine-local-cs", "CodeSystem/ng-patient-identifier-type-cs", "identifier/nin", "StructureDefinition/ng-administrative-ward", "IMMZ.Z.DE28", "IMMZ.Z.DE30"} {
+		if strings.Count(all.String(), want) < 1 {
+			t.Errorf("no %s in %s", want, all.String())
+		}
+	}
+	if strings.Contains(all.String(), "nphcda.gov.ng") {
+		t.Error("the older immunisation guide is still named")
+	}
+	if strings.Count(all.String(), `"code": "IMMZ.Z.DE30"`) != 1 {
+		t.Error("a tetanus dose was read as a mosquito net")
+	}
+}

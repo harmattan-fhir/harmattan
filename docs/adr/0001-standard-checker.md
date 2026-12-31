@@ -52,3 +52,5 @@ Published on 20 December 2026, on a branch our weekly check did not watch. It wa
 - Every built-in situation got the same answer. Start time and memory did not change.
 
 **Decided:** the old address is refused, as the guide asks, and the answer gives the new one.
+
+**Decided, 31 Dec 2026:** immunisation is now part of Nigeria Core, so invented records, the exercises and records made from a spreadsheet follow it. The immunisation guide 0.9.0 stays built in, so software that names it gets the same answers.

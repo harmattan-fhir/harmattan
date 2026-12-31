@@ -1,8 +1,8 @@
 {
  "source": {
-  "name": "NPHCDA Immunization guide 0.9.0 (draft), CC0-1.0",
-  "url": "https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/",
-  "checked": "2026-12-28"
+  "name": "Nigeria Core 0.1.0 (draft), CC0-1.0",
+  "url": "https://digitalhealth-gov-ng.github.io/ng-core/en/immunization-artefacts.html",
+  "checked": "2026-12-31"
  },
  "corrections": [
   {
@@ -16,7 +16,11 @@
   },
   {
    "code": "patient-identifier-cs",
-   "why": "The guide publishes this code list under CodeSystem/ but its own patient rule demands the address under ValueSet/. Harmattan knows both, so the codes can be checked."
+   "why": "The older immunisation guide, 0.9.0, publishes this code list under CodeSystem/ but its own patient rule demands the address under ValueSet/. Harmattan knows both, so the codes can be checked."
+  },
+  {
+   "code": "IMMZ.Z.DE30",
+   "why": "This code is the day a mosquito net was given, not a vaccine. It is accepted, and no lot number, expiry date or dose order is asked for."
   }
  ],
  "states": {
@@ -3301,6 +3305,12 @@
    "name": "Human PapillomaVirus (HPV)",
    "series": "Human PapillomaVirus (HPV)",
    "dose": 1
+  },
+  "IMMZ.Z.DE30": {
+   "name": "Date LLIN was provided",
+   "series": "",
+   "dose": 0,
+   "other": true
   }
  }
 }

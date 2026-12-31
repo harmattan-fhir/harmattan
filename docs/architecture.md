@@ -56,8 +56,8 @@ The core never touches the network, the clock or the disk, and Harmattan keeps n
  "answer": "reject",
  "why": "Each local government area belongs to exactly one state.",
  "fix": "Correct the state or the local government area.",
- "source": "NPHCDA Immunization guide 0.9.0 (draft)",
- "date": "2026-12-28",
+ "source": "Nigeria Core 0.1.0 (draft)",
+ "date": "2026-12-31",
  "review": "awaiting_clinician"
 }
 ```

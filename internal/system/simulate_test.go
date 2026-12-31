@@ -101,7 +101,7 @@ func (f *careful) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			num, _, _ = strings.Cut(num, `"`)
 			f.n++
 			at := fmt.Sprintf("Patient/%d", f.n)
-			f.kept[at] = map[string]any{"resourceType": "Patient", "id": fmt.Sprint(f.n), "identifier": []any{map[string]any{"system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs", "value": num}}}
+			f.kept[at] = map[string]any{"resourceType": "Patient", "id": fmt.Sprint(f.n), "identifier": []any{map[string]any{"system": "https://clinic.example.org/numbers", "value": num}}}
 			f.order = append(f.order, at)
 		}
 		return

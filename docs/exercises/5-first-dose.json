@@ -15,12 +15,12 @@
     "id": "a",
     "identifier": [
      {
-      "system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs",
+      "system": "https://fhir-ig.digitalhealth.gov.ng/identifier/nin",
       "type": {
        "coding": [
         {
          "code": "NIN",
-         "system": "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs"
+         "system": "https://fhir-ig.digitalhealth.gov.ng/CodeSystem/ng-patient-identifier-type-cs"
         }
        ]
       },
@@ -30,7 +30,7 @@
     "meta": {
      "lastUpdated": "2026-12-28T09:00:00+01:00",
      "profile": [
-      "https://nphcda.gov.ng/ig/StructureDefinition/NgImmPatient"
+      "https://fhir-ig.digitalhealth.gov.ng/StructureDefinition/ng-patient"
      ],
      "tag": [
       {
@@ -65,7 +65,7 @@
     "meta": {
      "lastUpdated": "2026-12-28T09:00:00+01:00",
      "profile": [
-      "https://nphcda.gov.ng/ig/StructureDefinition/NgImmImmunization"
+      "https://fhir-ig.digitalhealth.gov.ng/StructureDefinition/ng-immunization"
      ],
      "tag": [
       {
@@ -84,7 +84,7 @@
      "coding": [
       {
        "code": "IMMZ.Z.DE1",
-       "system": "https://nphcda.gov.ng/ig/CodeSystem/ng-vaccine-local"
+       "system": "https://fhir-ig.digitalhealth.gov.ng/CodeSystem/ng-vaccine-local-cs"
       }
      ]
     }

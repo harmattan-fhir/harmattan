@@ -16,8 +16,8 @@
    "answer": "reject",
    "why": "The code is not in the national vaccine list.",
    "fix": "Choose the vaccine from the national list.",
-   "source": "NPHCDA Immunization guide 0.9.0 (draft)",
-   "date": "2026-12-28",
+   "source": "Nigeria Core 0.1.0 (draft)",
+   "date": "2026-12-31",
    "review": "awaiting_clinician"
   },
   {

@@ -125,7 +125,7 @@ Every record is first checked against the FHIR standard (release 4, called R4). 
 
 The last rule tells you when a kind of record has no Nigerian rules yet. `harmattan rules` lists them all, each with its reason and source.
 
-**With the national guides:** Nigeria is writing its own guides to FHIR. The drafts of [Nigeria Core](https://github.com/digitalhealth-gov-ng/ng-core/tree/published) 0.1.0 and the [NPHCDA immunisation guide](https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/) 0.9.0 are built in. A record that names one of their profiles is checked against it too. Harmattan works beside your FHIR server and does not replace it.
+**With the national guides:** Nigeria is writing its own guide to FHIR. The draft of [Nigeria Core](https://digitalhealth-gov-ng.github.io/ng-core/en/) 0.1.0, which now covers [immunisation](https://digitalhealth-gov-ng.github.io/ng-core/en/immunization-artefacts.html), is built in. So is the older [NPHCDA immunisation guide](https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/) 0.9.0, for software that still uses it. A record that names one of their profiles is checked against it too. Harmattan works beside your FHIR server and does not replace it.
 
 ## Check every code change
 If your project is on GitHub, Harmattan can check your test records each time somebody changes the software. Save this as `.github/workflows/harmattan.yml`, and put your invented records in `test-records`. Problems show on the lines that caused them.

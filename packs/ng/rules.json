@@ -133,8 +133,8 @@
    "answer": "reject",
    "why": "The state code is not one of the 36 states or the FCT.",
    "fix": "Use the two-letter code from the national list.",
-   "source": "NPHCDA Immunization guide 0.9.0 (draft)",
-   "date": "2026-12-28",
+   "source": "Nigeria Core 0.1.0 (draft)",
+   "date": "2026-12-31",
    "review": "awaiting_clinician"
   },
   {
@@ -143,8 +143,8 @@
    "answer": "reject",
    "why": "Each local government area belongs to exactly one state.",
    "fix": "Correct the state or the local government area.",
-   "source": "NPHCDA Immunization guide 0.9.0 (draft)",
-   "date": "2026-12-28",
+   "source": "Nigeria Core 0.1.0 (draft)",
+   "date": "2026-12-31",
    "review": "awaiting_clinician"
   },
   {
@@ -153,8 +153,8 @@
    "answer": "reject",
    "why": "The code is not one of the 774 local government areas.",
    "fix": "Choose the area from the national list.",
-   "source": "NPHCDA Immunization guide 0.9.0 (draft)",
-   "date": "2026-12-28",
+   "source": "Nigeria Core 0.1.0 (draft)",
+   "date": "2026-12-31",
    "review": "awaiting_clinician"
   },
   {

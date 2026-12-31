@@ -18,10 +18,10 @@ Nigeria's exchange is not open for testing yet, so this one follows the publishe
 |---|---|
 | A sandbox for makers, invented data, simplified sign-in allowed | Nigeria draft core guide, sandbox capability (0.1.0, 9 Aug 2026) |
 | Conditional create, versioned updates, all-or-nothing transactions, batches | Same guide, server requirements |
-| Patients and doses in transaction bundles | Nigeria draft immunisation guide 0.9.0 |
+| Patients and doses in transaction bundles | Same guide, [example vaccination visit](https://digitalhealth-gov-ng.github.io/ng-core/en/Bundle-NgVaccinationEncounterWeek10Bundle01.html) (0.1.0, 20 Dec 2026) |
 | Signed-key sign-in between systems | [SMART Backend Services](https://hl7.org/fhir/smart-app-launch/backend-services.html) |
 
-Both guides are drafts, so a real exchange may differ. Test against its own sandbox too when you have one.
+The national guide is a draft, so a real exchange may differ. Test against its own sandbox too when you have one.
 
 To try it without any software of your own, open **Try it from a terminal** on the page and copy the command.
 

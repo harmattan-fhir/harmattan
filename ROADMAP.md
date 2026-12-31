@@ -60,7 +60,7 @@ We can build these once someone who does the work agrees the design.
 
 Point out a dose given before the schedule's age, or a dose number that doesn't match the vaccine. Never refuse a late vaccine.
 
-- **Why:** The draft [national immunisation guide](https://build.fhir.org/ig/Nigeria-FHIR-Community/NPHCDA-ImmunizationIG/health-interventions-recommendations.html) gives an age for each dose.
+- **Why:** The draft national guide, [Nigeria Core](https://digitalhealth-gov-ng.github.io/ng-core/en/immunization.html), gives an age for each dose.
 - **How to help:** We need a nurse or doctor who runs immunisation.
 
 ### Lab samples and results

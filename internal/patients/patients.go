@@ -16,10 +16,11 @@ import (
 
 type m = map[string]any
 
-const (
-	idSystem  = "https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs"
-	vaxSystem = "https://nphcda.gov.ng/ig/CodeSystem/ng-vaccine-local"
-)
+// core is Nigeria Core, the national guide that the invented records follow.
+const core = "https://fhir-ig.digitalhealth.gov.ng/"
+
+// numbers says who gave each kind of ID. A clinic has its own numbers; the guide names the others.
+var numbers = map[string]string{"NIN": core + "identifier/nin", "MOBILE": core + "identifier/mobile", "MRN": "https://clinic.example.org/numbers"}
 
 // Situation is one real-life case that health software must handle.
 type Situation struct {
@@ -110,11 +111,11 @@ func bundle(records []m) m {
 }
 
 func meta(profile string) m {
-	return m{"lastUpdated": "2026-12-28T09:00:00+01:00", "profile": []any{"https://nphcda.gov.ng/ig/StructureDefinition/" + profile}, "tag": []any{m{"system": "https://github.com/harmattan-fhir/harmattan/tags", "code": privacy.InventedTag}}}
+	return m{"lastUpdated": "2026-12-28T09:00:00+01:00", "profile": []any{core + "StructureDefinition/" + profile}, "tag": []any{m{"system": "https://github.com/harmattan-fhir/harmattan/tags", "code": privacy.InventedTag}}}
 }
 
 func id(kind, value string) m {
-	return m{"type": m{"coding": []any{m{"system": idSystem, "code": kind}}}, "system": idSystem, "value": value}
+	return m{"type": m{"coding": []any{m{"system": core + "CodeSystem/ng-patient-identifier-type-cs", "code": kind}}}, "system": numbers[kind], "value": value}
 }
 
 func name(family string, given ...string) []any {
@@ -133,7 +134,7 @@ func name(family string, given ...string) []any {
 }
 
 func patient(key, born string, names []any, ids ...any) m {
-	p := m{"resourceType": "Patient", "id": key, "meta": meta("NgImmPatient"), "active": true, "gender": "female", "birthDate": born, "address": []any{m{"district": "en-aninri", "state": "EN"}}}
+	p := m{"resourceType": "Patient", "id": key, "meta": meta("ng-patient"), "active": true, "gender": "female", "birthDate": born, "address": []any{m{"district": "en-aninri", "state": "EN"}}}
 	if names != nil {
 		p["name"] = names
 	}
@@ -144,19 +145,14 @@ func patient(key, born string, names []any, ids ...any) m {
 }
 
 func dose(key, who, code, day string) m {
-	return m{"resourceType": "Immunization", "id": key, "meta": meta("NgImmImmunization"), "status": "completed",
-		"vaccineCode": m{"coding": []any{m{"system": vaxSystem, "code": code}}}, "patient": m{"reference": "Patient/" + who},
+	return m{"resourceType": "Immunization", "id": key, "meta": meta("ng-immunization"), "status": "completed",
+		"vaccineCode": m{"coding": []any{m{"system": core + "CodeSystem/ng-vaccine-local-cs", "code": code}}}, "patient": m{"reference": "Patient/" + who},
 		"occurrenceDateTime": day, "lotNumber": "INVENTED-1", "expirationDate": "2027-12-31",
 		"doseQuantity": m{"value": 0.5, "unit": "mL", "system": "http://unitsofmeasure.org", "code": "mL"}}
 }
 
 // invented marks a record as made up, for kinds that no national guide in use describes.
 func invented() m { return m{"tag": meta("")["tag"]} }
-
-// national marks a record as made up and names its Nigeria Core profile, for kinds only that guide covers.
-func national(profile string) m {
-	return with(meta(""), "profile", []any{"https://fhir-ig.digitalhealth.gov.ng/StructureDefinition/" + profile})
-}
 
 func to(link string) m { return m{"reference": link} }
 
@@ -207,12 +203,12 @@ func claim(key, who, by, day string) m {
 }
 
 func diagnosis(code m) m {
-	return m{"resourceType": "Condition", "id": "a", "meta": national("ng-condition"), "code": code, "subject": to("Patient/p"),
+	return m{"resourceType": "Condition", "id": "a", "meta": meta("ng-condition"), "code": code, "subject": to("Patient/p"),
 		"clinicalStatus": m{"coding": []any{m{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "active"}}}}
 }
 
 func result(code m) m {
-	return m{"resourceType": "Observation", "id": "a", "meta": national("ng-observation-results-laboratory-pathology"), "status": "final",
+	return m{"resourceType": "Observation", "id": "a", "meta": meta("ng-observation-results-laboratory-pathology"), "status": "final",
 		"category": []any{m{"coding": []any{m{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "laboratory", "display": "Laboratory"}}}},
 		"code":     code, "subject": to("Patient/p"), "effectiveDateTime": "2026-12-20", "performer": []any{to("Practitioner/q")},
 		"valueQuantity": m{"value": 11.2, "unit": "g/dL", "system": "http://unitsofmeasure.org", "code": "g/dL"}}
@@ -222,7 +218,7 @@ func result(code m) m {
 func line(c m, n int) m { return c["item"].([]any)[n].(m) }
 
 func ward(name string) m {
-	return m{"url": "https://nphcda.gov.ng/ig/StructureDefinition/nigeria-administrative-ward", "valueCodeableConcept": m{"text": name}}
+	return m{"url": core + "StructureDefinition/ng-administrative-ward", "valueCodeableConcept": m{"text": name}}
 }
 
 func with(r m, key string, value any) m {
@@ -368,7 +364,6 @@ func Dose(child, day, number string) map[string]any {
 // Facilities invents a small facility list: an Organization and a Location for each place.
 // The numbers copy the draft guide's own placeholder form, because no official form was found.
 func Facilities() []map[string]any {
-	const ig, codes = "https://nphcda.gov.ng/ig/StructureDefinition/", "https://nphcda.gov.ng/ig/CodeSystem/"
 	var out []map[string]any
 	for i, x := range []struct{ name, kind, town, area, state string }{
 		{"Practice Health Centre Aninri", "phc-center-l2", "Ndeaboh", "en-aninri", "EN"},
@@ -379,15 +374,15 @@ func Facilities() []map[string]any {
 		{"Practice Hospital Enugu", "hospital", "Ndeaboh", "en-aninri", "EN"},
 	} {
 		key := fmt.Sprintf("practice-%d", i+1)
-		number := []any{m{"system": codes + "nigeria-facility-registry", "value": fmt.Sprintf("HCF-0000%d", i+1)}}
-		sort := []any{m{"coding": []any{m{"system": codes + "nigeria-facility-type", "code": x.kind}}}}
+		number := []any{m{"system": core + "CodeSystem/ng-facility-identifier-cs", "value": fmt.Sprintf("HCF-0000%d", i+1)}}
+		sort := []any{m{"coding": []any{m{"system": core + "CodeSystem/ng-facility-type-cs", "code": x.kind}}}}
 		where := func() m {
 			return m{"line": []any{"1 Invented Road"}, "city": x.town, "district": x.area, "state": x.state, "country": "NG"}
 		}
 		call := []any{m{"system": "phone", "value": fmt.Sprintf("0800000090%d", i+1)}}
 		out = append(out,
-			m{"resourceType": "Organization", "id": key, "meta": meta("ng-imm-organization"), "active": true, "identifier": number, "type": sort, "name": x.name, "telecom": call, "address": []any{where()}},
-			m{"resourceType": "Location", "id": key, "meta": meta("nigeria-location"), "status": "active", "identifier": number, "type": sort, "name": x.name, "telecom": call, "address": where(), "managingOrganization": m{"reference": "Organization/" + key}})
+			m{"resourceType": "Organization", "id": key, "meta": meta("ng-organization"), "active": true, "identifier": number, "type": sort, "name": x.name, "telecom": call, "address": []any{where()}},
+			m{"resourceType": "Location", "id": key, "meta": meta("ng-location"), "status": "active", "identifier": number, "type": sort, "name": x.name, "telecom": call, "address": where(), "managingOrganization": m{"reference": "Organization/" + key}})
 	}
 	return out
 }

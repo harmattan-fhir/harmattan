@@ -14,7 +14,7 @@ type m = map[string]any
 
 const (
 	core          = "https://fhir-ig.digitalhealth.gov.ng/"
-	vaccineCodes  = "https://nphcda.gov.ng/ig/CodeSystem/ng-vaccine-local"
+	vaccineCodes  = core + "CodeSystem/ng-vaccine-local-cs"
 	clinicNumbers = "https://clinic.example.org/numbers"
 )
 
