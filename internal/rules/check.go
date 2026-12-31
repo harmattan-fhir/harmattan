@@ -239,7 +239,7 @@ func (r *run) patient(i int, d map[string]any) {
 	default:
 		if born.After(r.now) {
 			r.add(i, "NG-DATE-001", "birthDate", "")
-		} else if born.AddDate(120, 0, 0).Format("2006-01-02") < r.now.Format("2006-01-02") {
+		} else if bornDay := time.Date(born.Year(), born.Month(), born.Day(), 0, 0, 0, 0, time.UTC); bornDay.AddDate(120, 0, 0).Before(time.Date(r.now.Year(), r.now.Month(), r.now.Day(), 0, 0, 0, 0, time.UTC)) {
 			r.add(i, "NG-DATE-002", "birthDate", "")
 		}
 		if !exact {
