@@ -178,6 +178,8 @@ Then add this to your assistant's MCP settings:
 
 The server is built with the official [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk). It runs on your computer over stdio, needs no internet, and can't change a record or a rule. The assistant's own AI service sees what you send, so use invented patients only. [More about AI assistants](docs/agents.md)
 
+Harmattan is also [listed on Glama](https://glama.ai/mcp/servers/harmattan-fhir/harmattan), a directory of MCP servers, where you can read about its tools before you install it.
+
 ## More ways to use it
 | You would like to | Go to |
 |---|---|
