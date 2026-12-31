@@ -103,3 +103,21 @@ func TestTheNetOnTheVaccineListIsAccepted(t *testing.T) {
 		t.Error("a code that is not on the list was not rejected")
 	}
 }
+
+// Beside a real vaccine, the net code must not hide the checks that vaccine needs, whichever comes first.
+func TestTheNetDoesNotHideAVaccine(t *testing.T) {
+	const list = "https://fhir-ig.digitalhealth.gov.ng/CodeSystem/ng-vaccine-local-cs"
+	for _, order := range [][]any{{"IMMZ.Z.DE30", "IMMZ.Z.DE11"}, {"IMMZ.Z.DE11", "IMMZ.Z.DE30"}} {
+		d := coreDose()
+		delete(d, "lotNumber")
+		d["vaccineCode"] = obj{"coding": []any{obj{"system": list, "code": order[0]}, obj{"system": list, "code": order[1]}}}
+		res := check(t, inBundle(corePatient(), d))
+		for _, want := range []string{"NG-VAX-005", "NG-VAX-006"} { // no lot number, and a second dose with no first
+			if !slices.ContainsFunc(res, func(r rules.Result) bool {
+				return slices.ContainsFunc(r.Findings, func(f rules.Finding) bool { return f.Code == want })
+			}) {
+				t.Errorf("%v: %s did not speak", order, want)
+			}
+		}
+	}
+}

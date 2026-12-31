@@ -16,7 +16,7 @@
    "answer": "reject",
    "why": "The code is not in the national vaccine list.",
    "fix": "Choose the vaccine from the national list.",
-   "source": "Nigeria Core 0.1.0 (draft)",
+   "source": "Nigeria Core 0.1.0 (draft), vaccine list, ng-vaccine-local-cs",
    "date": "2026-12-31",
    "review": "awaiting_clinician"
   },
