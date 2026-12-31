@@ -69,6 +69,12 @@ func TestMedicinesAndInsurance(t *testing.T) {
 		{"good until the last day of the month", "medicine-given", func(r []m) { batch(r)["expirationDate"] = "2026-12" }, nil},
 		{"handed over on the expiry day", "medicine-given", func(r []m) { batch(r)["expirationDate"] = "2026-12-20" }, nil},
 		{"handed over the day after", "medicine-given", func(r []m) { batch(r)["expirationDate"] = "2026-12-19" }, []string{"NG-MED-002"}},
+		{"hand-over shows month only, after the expiry", "medicine-given", func(r []m) {
+			r[3]["whenHandedOver"], batch(r)["expirationDate"] = "2026-12", "2026-11-30"
+		}, []string{"NG-MED-002"}},
+		{"hand-over shows month only, in the expiry month", "medicine-given", func(r []m) {
+			r[3]["whenHandedOver"], batch(r)["expirationDate"] = "2026-12", "2026-12-10"
+		}, nil},
 		{"expiry that cannot be read", "medicine-given", func(r []m) { batch(r)["expirationDate"] = "12/2028" }, []string{"NG-DATE-004"}},
 		{"written up an hour later the same day", "medicine-given", func(r []m) {
 			r[2]["authoredOn"], r[3]["whenHandedOver"] = "2026-12-20T10:00:00+01:00", "2026-12-20T09:00:00+01:00"

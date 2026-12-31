@@ -98,7 +98,7 @@ func (r *run) handover(i int, d map[string]any) {
 		if strings.TrimSpace(text(batch, "lotNumber")) == "" || strings.TrimSpace(expiry) == "" {
 			r.add(i, "NG-MED-005", "medication", "")
 		}
-		if exp, whole, good := r.date(expiry); good && ok && exact && !day.Before(end(exp, expiry, whole)) {
+		if exp, whole, good := r.date(expiry); good && ok && !day.Before(end(exp, expiry, whole)) {
 			r.add(i, "NG-MED-002", "whenHandedOver", "")
 		}
 	}

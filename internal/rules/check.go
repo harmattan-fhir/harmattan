@@ -331,7 +331,7 @@ func (r *run) immunisation(i int, d map[string]any, records []Record) {
 		r.add(i, "NG-VAX-001", "vaccineCode", "")
 	}
 	when := text(d, "occurrenceDateTime")
-	day, exact, ok := r.date(when)
+	day, _, ok := r.date(when)
 	if when != "" && !ok {
 		r.add(i, "NG-DATE-004", "occurrenceDateTime", "")
 	}
@@ -343,7 +343,7 @@ func (r *run) immunisation(i int, d map[string]any, records []Record) {
 		switch {
 		case !good:
 			r.add(i, "NG-DATE-004", "expirationDate", "")
-		case given && ok && exact && !day.Before(end(exp, s, whole)):
+		case given && ok && !day.Before(end(exp, s, whole)): // a month or a year counts from its first day, the earliest the dose can be
 			r.add(i, "NG-VAX-002", "expirationDate", "")
 		}
 	}

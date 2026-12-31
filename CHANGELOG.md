@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ### Rules
 - The vaccine list, states and local government areas now come from Nigeria Core 0.1.0. Only one entry is new: the day a mosquito net was given (`IMMZ.Z.DE30`). It was rejected as an unknown vaccine. It is now accepted, with no lot number or expiry date asked for.
+- An expired vaccine or medicine is now rejected when the day it was given shows only a month or a year, if all of that time is after the expiry date (`NG-VAX-002`, `NG-MED-002`). It was accepted.
 - Someone turning 120 today is no longer flagged as over 120 (`NG-DATE-002`). Thanks to @aayushprsingh.
 
 ### Added
