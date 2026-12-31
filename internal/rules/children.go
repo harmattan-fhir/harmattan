@@ -115,8 +115,8 @@ func sameChild(records []Record) []int {
 		}
 		if hasID(rec.Data) {
 			join("id", id, born, rec.Data["identifier"])
-		} else if name := rec.Data["name"]; name != nil {
-			join("name", id, born, name)
+		} else if hasName(rec.Data) {
+			join("name", id, born, rec.Data["name"])
 		}
 	}
 	for i := range first {
@@ -129,6 +129,22 @@ func sameChild(records []Record) []int {
 func hasID(d map[string]any) bool {
 	for _, id := range objects(d, "identifier") {
 		if strings.TrimSpace(text(id, "value")) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// hasName says whether any part of a name was filled in. A newborn may have none yet.
+func hasName(d map[string]any) bool {
+	for _, n := range objects(d, "name") {
+		words := text(n, "family") + text(n, "text")
+		given, _ := n["given"].([]any)
+		for _, g := range given {
+			s, _ := g.(string)
+			words += s
+		}
+		if strings.TrimSpace(words) != "" {
 			return true
 		}
 	}
