@@ -27,7 +27,7 @@
    "why": "The expiry date is before the day of the dose.",
    "fix": "Check both dates. If they are right, tell the clinic lead: the child may need another dose.",
    "source": "Harmattan's judgement",
-   "date": "2026-12-28",
+   "date": "2026-12-31",
    "review": "awaiting_clinician"
   },
   {

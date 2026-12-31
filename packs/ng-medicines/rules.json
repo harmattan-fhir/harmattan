@@ -23,7 +23,7 @@
    "why": "The hand-over is dated after the batch expired.",
    "fix": "Check both dates against the pack. If they are right, tell the patient and the pharmacist.",
    "source": "HL7 FHIR R4 Medication.batch and MedicationDispense.whenHandedOver; Harmattan's judgement",
-   "date": "2026-12-28",
+   "date": "2026-12-31",
    "review": "awaiting_clinician"
   },
   {
