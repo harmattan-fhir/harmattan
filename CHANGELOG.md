@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 
 ### Rules
 - The vaccine list, states and local government areas now come from Nigeria Core 0.1.0. Only one entry is new: the day a mosquito net was given (`IMMZ.Z.DE30`). It was rejected as an unknown vaccine. It is now accepted, with no lot number or expiry date asked for.
+- Someone turning 120 today is no longer flagged as over 120 (`NG-DATE-002`). Thanks to @aayushprsingh.
 
 ### Added
 - [Insights](https://harmattan-fhir.github.io/harmattan/insights), a page of articles on the website. The first says what is built, what is tested and what comes next. Anyone can [propose an article](https://github.com/harmattan-fhir/harmattan/blob/main/CONTRIBUTING.md#write-an-article).
@@ -22,6 +23,8 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - `harmattan`, `serve`, `demo` and the practice server open with the logo in a terminal. The container's log starts with it too, as plain text. The log of `harmattan live` is the same as before.
 
 ### Fixed
+- Files from two clinics that both have a `Patient/1` no longer mix up their children. A right dose could be rejected, and a dose dated before birth could be let through.
+- A patient summary inside a search result is no longer accepted without the Nigerian rules having read it. It is now "not checked".
 - A copy made with `go install` shows the release it came from, such as 1.1.0. It showed 1.1.0-dev, and `harmattan update` refused to update it.
 - Closing the window during an install no longer leaves a hidden folder behind.
 

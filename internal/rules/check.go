@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -26,6 +27,7 @@ type Record struct {
 	Name   string
 	URL    string
 	Parent string
+	Doc    int // which document it came in
 	Data   map[string]any
 }
 
@@ -90,7 +92,7 @@ type run struct {
 	res    []Result
 	phones map[string][]phoneAt
 	people []person
-	kids   map[string]int
+	kids   map[string][]int               // every patient by the links that may lead to them
 	doses  map[string]map[string][]doseAt // patient, series
 	recs   []Record
 	links  map[string]int // every record by its address, or -1 when two share one
@@ -105,7 +107,7 @@ type phoneAt struct {
 
 // Check answers for every record. now is passed in so the same input always gives the same answer.
 func (p *Pack) Check(records []Record, now time.Time) []Result {
-	r := &run{pack: p, now: now.In(lagos), phones: map[string][]phoneAt{}, kids: map[string]int{}, doses: map[string]map[string][]doseAt{}}
+	r := &run{pack: p, now: now.In(lagos), phones: map[string][]phoneAt{}, kids: map[string][]int{}, doses: map[string]map[string][]doseAt{}}
 	r.recs, r.links = records, addresses(records)
 	r.res = make([]Result, len(records))
 	for i, rec := range records {
@@ -119,12 +121,12 @@ func (p *Pack) Check(records []Record, now time.Time) []Result {
 			switch {
 			case id == "":
 			case rec.Parent != "":
-				r.kids[rec.Parent+"#"+id] = i
+				r.kids[rec.Parent+"#"+id] = append(r.kids[rec.Parent+"#"+id], i)
 			default:
-				r.kids["Patient/"+id] = i
+				r.kids["Patient/"+id] = append(r.kids["Patient/"+id], i)
 			}
 			if rec.URL != "" {
-				r.kids[rec.URL] = i
+				r.kids[rec.URL] = append(r.kids[rec.URL], i)
 			}
 		}
 	}
@@ -372,13 +374,15 @@ func (r *run) immunisation(i int, d map[string]any, records []Record) {
 	if strings.HasPrefix(who, "#") {
 		who = records[i].Name + who
 	}
-	if k, found := r.kids[who]; found {
-		who = records[k].Name
+	if k, found := r.child(who, records[i].Doc); found {
+		who = r.same(k)
 		s := text(records[k].Data, "birthDate")
 		born, whole, good := r.date(s)
 		if good && whole && ok && day.Before(born) {
 			r.add(i, "NG-VAX-004", "occurrenceDateTime", "")
 		}
+	} else if len(r.kids[who]) > 0 {
+		return // more than one patient answers to this link, so the dose belongs to nobody certain
 	}
 	if given && known && v.Series != "" {
 		if r.doses[who] == nil {
@@ -386,6 +390,44 @@ func (r *run) immunisation(i int, d map[string]any, records []Record) {
 		}
 		r.doses[who][v.Series] = append(r.doses[who][v.Series], doseAt{i, v.Dose})
 	}
+}
+
+// child finds the one patient a dose belongs to. Two clinics may both have a Patient/1, so a patient
+// in the dose's own document comes first. It gives false when more than one other patient answers.
+func (r *run) child(link string, doc int) (int, bool) {
+	all := r.kids[link]
+	var own []int
+	for _, k := range all {
+		if r.recs[k].Doc == doc {
+			own = append(own, k)
+		}
+	}
+	if len(own) > 0 {
+		all = own
+	}
+	if len(all) == 0 {
+		return 0, false
+	}
+	for _, k := range all[1:] {
+		if r.same(k) != r.same(all[0]) {
+			return 0, false
+		}
+	}
+	return all[0], true
+}
+
+// same gives one key for a patient who was sent more than once, and different keys for different patients.
+func (r *run) same(k int) string {
+	rec := r.recs[k]
+	id := text(rec.Data, "id")
+	if rec.Parent != "" || id == "" {
+		return "record " + strconv.Itoa(k)
+	}
+	who, err := json.Marshal([]any{id, rec.Data["birthDate"], rec.Data["name"], rec.Data["identifier"]})
+	if err != nil {
+		return "record " + strconv.Itoa(k)
+	}
+	return string(who)
 }
 
 // together finds what only shows when records are read side by side.

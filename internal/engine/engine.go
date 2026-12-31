@@ -89,7 +89,8 @@ func (e *Engine) Check(ctx context.Context, b intake.Batch, now time.Time) []rul
 			results[i].Kind = "" // the sender's own word, which could be anything
 		}
 		if b.Records[i].Parent == "" {
-			if results[i].Guide = e.guided(b.Records[i].Data); results[i].Guide != "" {
+			if results[i].Guide = e.guided(b.Records[i].Data); results[i].Guide != "" && results[i].Kind != "Bundle" {
+				// A bundle inside a bundle keeps it: the Nigerian rules did not read the records it holds.
 				results[i].Drop("NG-KIND-001") // the guide it names is the Nigerian rule for it
 			}
 		}

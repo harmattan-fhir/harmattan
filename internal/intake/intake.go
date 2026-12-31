@@ -234,7 +234,7 @@ func (b *Batch) most() int {
 func (b *Batch) push(name, url, place string, m map[string]any) int {
 	at := len(b.Records)
 	b.Places = append(b.Places, Place{len(b.Docs), place})
-	b.Records = append(b.Records, rules.Record{Name: name, URL: url, Data: m})
+	b.Records = append(b.Records, rules.Record{Name: name, URL: url, Data: m, Doc: len(b.Docs)})
 	b.Invented = b.Invented && privacy.Marked(m)
 	inside, _ := m["contained"].([]any)
 	for i, x := range inside {
@@ -242,7 +242,7 @@ func (b *Batch) push(name, url, place string, m map[string]any) int {
 			break // Add refuses it all
 		}
 		if c, _ := x.(map[string]any); c["resourceType"] == "Patient" || c["resourceType"] == "Immunization" {
-			b.Records = append(b.Records, rules.Record{Name: fmt.Sprintf("%s, inside %d", name, i+1), Parent: name, Data: c})
+			b.Records = append(b.Records, rules.Record{Name: fmt.Sprintf("%s, inside %d", name, i+1), Parent: name, Data: c, Doc: len(b.Docs)})
 			b.Places = append(b.Places, Place{len(b.Docs), strings.TrimPrefix(fmt.Sprintf("%s.contained[%d]", place, i), ".")})
 		}
 	}
