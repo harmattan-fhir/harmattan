@@ -2,7 +2,7 @@
 
 OpenMRS is an open source medical record system used in many clinics. This guide shows how to test yours with Harmattan, to see what it does with a baby who has no name yet, or a vaccine dose sent twice.
 
-You need someone who can sign in to OpenMRS as an administrator, and to its database. These steps were run on OpenMRS 2.8.10 with its [FHIR2 module](https://github.com/openmrs/openmrs-module-fhir2) 4.3.0. Your version may differ.
+You need someone who can sign in to OpenMRS as an administrator, and to its database. These steps were run as an administrator on OpenMRS 2.8.10 with its [FHIR2 module](https://github.com/openmrs/openmrs-module-fhir2) 4.3.0. Your version may differ. The rights a test user needs have not been worked out yet.
 
 Use a test copy only. Harmattan writes invented patients, then deletes them. OpenMRS keeps a deleted patient as voided, so they stay in the database.
 
@@ -28,6 +28,11 @@ Make one identifier type for each system. This makes the one named `NIN`:
 curl -u name:password -H 'Content-Type: application/json' -d '{"name":"NIN","description":"National Identification Number","locationBehavior":"NOT_USED","uniquenessBehavior":"NON_UNIQUE"}' https://your-test-openmrs/openmrs/ws/rest/v1/patientidentifiertype
 ```
 Keep `"locationBehavior":"NOT_USED"`. Without it, OpenMRS refuses every patient with "Identifier Location cannot be null". Keep `"uniquenessBehavior":"NON_UNIQUE"` too. Harmattan sends the same number in several cases, and twins share a phone. Without it, OpenMRS refuses those patients because the number is already in use. For later versions, make two more types the same way: `Mobile number`, and one named `https://clinic.example.org/numbers`. That name lets OpenMRS find a child by clinic number, which `simulate` needs.
+
+If a type with one of these names already exists, find its uuid in the list at `https://your-test-openmrs/openmrs/ws/rest/v1/patientidentifiertype`. Then change its two settings with this call, with that uuid in place of `TYPE_UUID`:
+```bash
+curl -u name:password -H 'Content-Type: application/json' -d '{"locationBehavior":"NOT_USED","uniquenessBehavior":"NON_UNIQUE"}' https://your-test-openmrs/openmrs/ws/rest/v1/patientidentifiertype/TYPE_UUID
+```
 
 Then link each system to its type in the database, since OpenMRS has no screen or web call for this. This links the 1.1.0 system to `NIN`:
 ```sql
