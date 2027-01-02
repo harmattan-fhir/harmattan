@@ -18,7 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org). Within version 1:
 - [Insights](https://harmattan-fhir.github.io/harmattan/insights), a page of articles on the website. The first says what is built, what is tested and what comes next. Anyone can [propose an article](https://github.com/harmattan-fhir/harmattan/blob/main/CONTRIBUTING.md#write-an-article).
 
 ### Changed
-- The OpenMRS guide was run on a working system. It now says how to let OpenMRS keep the NIN, where to see the two vaccine settings, that deleted patients stay in the database as voided, and that OpenMRS cannot keep a dose from Harmattan yet.
+- The OpenMRS guide was run on a working system. It now says how to let OpenMRS keep the patient's numbers in each Harmattan version, where to see the two vaccine settings, that deleted patients stay in the database as voided, and that OpenMRS cannot keep a dose from Harmattan yet or pass the first check of `harmattan simulate`.
 - Invented patients, the exercises, the demo clinic and records made from a spreadsheet now follow Nigeria Core, the national guide that covers immunisation. They followed the older NPHCDA immunisation guide 0.9.0. A record that names the older guide is still checked against it.
 - The first steps in the README, on the website and in the guides download Harmattan with one command. There is nothing to build.
 - The installers and `harmattan update` show the download as it arrives: dust settles into the Harmattan logo, with how much has come and how long is left. A script, a small window or `NO_COLOR` gets plain lines.

@@ -7,7 +7,7 @@ You need someone who can sign in to OpenMRS as an administrator, and to its data
 Use a test copy only. Harmattan writes invented patients, then deletes them. OpenMRS keeps a deleted patient as voided, so they stay in the database.
 
 1. Open `https://your-test-openmrs/openmrs/ws/fhir2/R4/metadata`. It should answer without a sign-in, and lists what that system supports.
-2. Let OpenMRS keep the patient's NIN, as [Keeping the NIN](#keeping-the-nin) shows. Without it, OpenMRS refuses every patient Harmattan sends.
+2. Let OpenMRS keep the patient's numbers, as [Keeping the numbers](#keeping-the-numbers) shows. Without it, OpenMRS refuses every patient Harmattan sends.
 3. For vaccine doses, the module reads two global properties: `fhir2.immunizationsEncounterTypeUuid` and `fhir2.administeringEncounterRoleUuid`. See their values at `https://your-test-openmrs/openmrs/ws/rest/v1/systemsetting?q=fhir2.` and check that both point to things that exist in your system. The default values may not.
 4. Make a test user who may add, read and delete patients and doses. Put its sign-in in a file only you can read, as `Basic ` followed by `name:password` in base64. Then run:
 ```bash
@@ -17,23 +17,30 @@ HARMATTAN_AUTH_FILE=openmrs-auth.txt harmattan test https://your-test-openmrs/op
 HARMATTAN_AUTH_FILE=openmrs-auth.txt harmattan simulate https://your-test-openmrs/openmrs/ws/fhir2/R4 --test-system
 ```
 
-## Keeping the NIN
-Harmattan sends the NIN with the system `https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs`. OpenMRS drops any identifier whose system it does not know, then refuses the patient with "Select a preferred identifier".
+## Keeping the numbers
+OpenMRS drops any identifier whose system it does not know, then refuses the patient with "Select a preferred identifier". The systems Harmattan sends depend on its version, which `harmattan version` shows:
 
-To stop that, add an identifier type named `NIN`:
+- 1.1.0 and earlier send every number with `https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs`.
+- Later versions send the NIN with `https://fhir-ig.digitalhealth.gov.ng/identifier/nin`, the phone number with `https://fhir-ig.digitalhealth.gov.ng/identifier/mobile`, and the clinic number with `https://clinic.example.org/numbers`.
+
+Make one identifier type for each system. This makes the one named `NIN`:
 ```bash
-curl -u name:password -H 'Content-Type: application/json' -d '{"name":"NIN","description":"National Identification Number"}' https://your-test-openmrs/openmrs/ws/rest/v1/patientidentifiertype
+curl -u name:password -H 'Content-Type: application/json' -d '{"name":"NIN","description":"National Identification Number","locationBehavior":"NOT_USED"}' https://your-test-openmrs/openmrs/ws/rest/v1/patientidentifiertype
 ```
-Then link the system to it in the database, since OpenMRS has no screen or web call for this:
+Keep `"locationBehavior":"NOT_USED"`. Without it, OpenMRS refuses every patient with "Identifier Location cannot be null". For later versions, make two more types the same way: `Mobile number`, and one named `https://clinic.example.org/numbers`. That name lets OpenMRS find a child by clinic number, which `simulate` needs.
+
+Then link each system to its type in the database, since OpenMRS has no screen or web call for this. This links the 1.1.0 system to `NIN`:
 ```sql
 INSERT INTO fhir_patient_identifier_system (patient_identifier_type_id, url, name, creator, date_created, uuid)
 SELECT patient_identifier_type_id, 'https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs', 'NIN', 1, NOW(), UUID()
 FROM patient_identifier_type WHERE name = 'NIN';
 ```
+For later versions, run it once for each system, with that system's URL and its type's name.
 
 ## Reading the result
-- "Not tested" means the ordinary child and their dose were not both kept, so nothing else was judged. If the patient was refused, look at [Keeping the NIN](#keeping-the-nin) first.
-- OpenMRS cannot keep a dose from Harmattan yet. It needs the dose to name a visit of that patient's, and a vaccine code that is the id of an OpenMRS concept, with no system. Harmattan sends neither, so OpenMRS answers "No encounter was specified for this request" and every other case shows as not tested.
-- OpenMRS refuses the `If-None-Exist` header, so Harmattan sends repeats without it. The report says so; it is not a fault in your setup.
+- "Not tested" means the first check failed, so nothing else was judged. If the patient was refused, look at [Keeping the numbers](#keeping-the-numbers) first.
+- With `harmattan test`, OpenMRS keeps the patient but cannot keep a dose from Harmattan yet. It needs the dose to name a visit of that patient's, and a vaccine code that is the id of an OpenMRS concept, with no system. Harmattan sends neither, so OpenMRS answers, "No encounter was specified for this request", and every other case shows as not tested.
+- `harmattan simulate` cannot pass its first check on OpenMRS yet, so its other cases show as not tested. It finds each child by number, and OpenMRS compares the number's system with the identifier type's name, not with the link above. A type name can have at most 50 characters, and the 1.1.0 system is longer, so that report says it lost an ordinary child. With later versions and the type named `https://clinic.example.org/numbers`, OpenMRS finds the child, but the report says it altered the child, because OpenMRS sends back its own identifier type.
+- The simulate report says OpenMRS refuses the `If-None-Exist` header whenever its first check fails, so on OpenMRS that note tells you nothing. OpenMRS ignores the header. It refuses a repeated patient only because the number is already in use.
 - A refusal of an unnamed baby or a patient with no ID is a real finding: such patients exist.
 - To see how a sender copes with faults, put Harmattan in front: `harmattan practice --in-front-of <address> --test-system`.
