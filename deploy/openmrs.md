@@ -51,6 +51,7 @@ If the type already has a link, change it rather than adding a second one, as lo
 UPDATE fhir_patient_identifier_system SET url = 'https://fhir-ig.digitalhealth.gov.ng/identifier/nin'
 WHERE url = 'https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs';
 ```
+OpenMRS keeps the old link in memory until nothing has used it for about 100 seconds. So leave OpenMRS alone for two minutes after the change, or restart it, before you run Harmattan. Until then it sends patients back with the old system.
 
 ## Reading the result
 - "Not tested" means the first check failed, so nothing else was judged. If the patient was refused, look at [Keeping the numbers](#keeping-the-numbers) first.
