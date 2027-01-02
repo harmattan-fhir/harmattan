@@ -20,8 +20,8 @@ HARMATTAN_AUTH_FILE=openmrs-auth.txt harmattan simulate https://your-test-openmr
 ## Keeping the numbers
 OpenMRS drops any identifier whose system it does not know, then refuses the patient with "Select a preferred identifier". The systems Harmattan sends depend on its version, which `harmattan version` shows:
 
-- 1.1.0 and earlier send every number with `https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs`.
-- Later versions send the NIN with `https://fhir-ig.digitalhealth.gov.ng/identifier/nin`, the phone number with `https://fhir-ig.digitalhealth.gov.ng/identifier/mobile`, and the clinic number with `https://clinic.example.org/numbers`.
+- The 1.1.0 release and earlier send every number with `https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs`.
+- Later versions, and a build from the current source (it shows `1.1.0-dev`), send the NIN with `https://fhir-ig.digitalhealth.gov.ng/identifier/nin`, the phone number with `https://fhir-ig.digitalhealth.gov.ng/identifier/mobile`, and the clinic number with `https://clinic.example.org/numbers`.
 
 Make one identifier type for each system. This makes the one named `NIN`:
 ```bash
@@ -36,6 +36,12 @@ SELECT patient_identifier_type_id, 'https://nphcda.gov.ng/ig/ValueSet/patient-id
 FROM patient_identifier_type WHERE name = 'NIN';
 ```
 For later versions, run it once for each system, with that system's URL and its type's name.
+
+Each type must have one link only. With two, OpenMRS fails to read patients with that type. If you linked the 1.1.0 system to `NIN` and then move to a later version, change that link rather than adding a second one:
+```sql
+UPDATE fhir_patient_identifier_system SET url = 'https://fhir-ig.digitalhealth.gov.ng/identifier/nin'
+WHERE url = 'https://nphcda.gov.ng/ig/ValueSet/patient-identifier-cs';
+```
 
 ## Reading the result
 - "Not tested" means the first check failed, so nothing else was judged. If the patient was refused, look at [Keeping the numbers](#keeping-the-numbers) first.
