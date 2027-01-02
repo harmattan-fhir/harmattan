@@ -2,7 +2,7 @@
 
 OpenMRS is an open source medical record system used in many clinics. This guide shows how to test yours with Harmattan, to see what it does with a baby who has no name yet, or a vaccine dose sent twice.
 
-You need someone who can sign in to OpenMRS as an administrator, and to its database. These steps were run on OpenMRS 2.8.10 with its [FHIR2 module](https://github.com/openmrs/openmrs-module-fhir2) 4.3.0, signed in as an administrator. Your version may differ.
+You need someone who can sign in to OpenMRS as an administrator, and to its database. These steps were run on OpenMRS 2.8.10 with its [FHIR2 module](https://github.com/openmrs/openmrs-module-fhir2) 4.3.0. Your version may differ.
 
 Use a test copy only. Harmattan writes invented patients, then deletes them. OpenMRS keeps a deleted patient as voided, so they stay in the database.
 
@@ -25,9 +25,9 @@ OpenMRS drops any identifier whose system it does not know, then refuses the pat
 
 Make one identifier type for each system. This makes the one named `NIN`:
 ```bash
-curl -u name:password -H 'Content-Type: application/json' -d '{"name":"NIN","description":"National Identification Number","locationBehavior":"NOT_USED"}' https://your-test-openmrs/openmrs/ws/rest/v1/patientidentifiertype
+curl -u name:password -H 'Content-Type: application/json' -d '{"name":"NIN","description":"National Identification Number","locationBehavior":"NOT_USED","uniquenessBehavior":"NON_UNIQUE"}' https://your-test-openmrs/openmrs/ws/rest/v1/patientidentifiertype
 ```
-Keep `"locationBehavior":"NOT_USED"`. Without it, OpenMRS refuses every patient with "Identifier Location cannot be null". For later versions, make two more types the same way: `Mobile number`, and one named `https://clinic.example.org/numbers`. That name lets OpenMRS find a child by clinic number, which `simulate` needs.
+Keep `"locationBehavior":"NOT_USED"`. Without it, OpenMRS refuses every patient with "Identifier Location cannot be null". Keep `"uniquenessBehavior":"NON_UNIQUE"` too. Harmattan sends the same number in several cases, and twins share a phone. Without it, OpenMRS refuses those patients because the number is already in use. For later versions, make two more types the same way: `Mobile number`, and one named `https://clinic.example.org/numbers`. That name lets OpenMRS find a child by clinic number, which `simulate` needs.
 
 Then link each system to its type in the database, since OpenMRS has no screen or web call for this. This links the 1.1.0 system to `NIN`:
 ```sql
@@ -39,8 +39,8 @@ For later versions, run it once for each system, with that system's URL and its 
 
 ## Reading the result
 - "Not tested" means the first check failed, so nothing else was judged. If the patient was refused, look at [Keeping the numbers](#keeping-the-numbers) first.
-- With `harmattan test`, OpenMRS keeps the patient but cannot keep a dose from Harmattan yet. It needs the dose to name a visit of that patient's, and a vaccine code that is the id of an OpenMRS concept, with no system. Harmattan sends neither, so OpenMRS answers, "No encounter was specified for this request", and every other case shows as not tested.
-- `harmattan simulate` cannot pass its first check on OpenMRS yet, so its other cases show as not tested. It finds each child by number, and OpenMRS compares the number's system with the identifier type's name, not with the link above. A type name can have at most 50 characters, and the 1.1.0 system is longer, so that report says it lost an ordinary child. With later versions and the type named `https://clinic.example.org/numbers`, OpenMRS finds the child, but the report says it altered the child, because OpenMRS sends back its own identifier type.
-- The simulate report says OpenMRS refuses the `If-None-Exist` header whenever its first check fails, so on OpenMRS that note tells you nothing. OpenMRS ignores the header. It refuses a repeated patient only because the number is already in use.
+- With `harmattan test`, OpenMRS keeps the patient but cannot keep a dose from Harmattan yet. It needs the dose to name a visit of that patient's, and a vaccine code that is the uuid of an OpenMRS concept, with no system. Harmattan sends neither, so OpenMRS answers, "No encounter was specified for this request", and every other case shows as not tested.
+- `harmattan simulate` cannot pass its first check on OpenMRS yet, so its other cases show as not tested. It finds each child by number, and OpenMRS compares the number's system with the identifier type's name, not with the link made in [Keeping the numbers](#keeping-the-numbers). A type name can have at most 50 characters, and the 1.1.0 system is longer, so that report says it lost an ordinary child. With later versions and the type named `https://clinic.example.org/numbers`, OpenMRS finds the child, but the report says it altered the child, because OpenMRS sends back its own identifier type.
+- The simulate report says OpenMRS refuses the `If-None-Exist` header whenever its first check fails, so on OpenMRS that note tells you nothing. OpenMRS ignores the header, so with non-unique identifier types a repeated patient is kept as a second patient.
 - A refusal of an unnamed baby or a patient with no ID is a real finding: such patients exist.
 - To see how a sender copes with faults, put Harmattan in front: `harmattan practice --in-front-of <address> --test-system`.
